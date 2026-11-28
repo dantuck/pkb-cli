@@ -11,8 +11,10 @@ module-level `SOURCE_META` dict:
 SOURCE_META = {
     "cli_tool": "gh",                        # external CLI this source needs, or omit if none
     "auth_check": ["gh", "auth", "status"],  # argv whose exit 0 means authenticated; omit if cli_tool needs none
-    "not_found_hint": "gh CLI not found -- ...",   # doctor/setup todo text when cli_tool is missing
-    "not_authed_hint": "gh is installed but not authenticated -- ...",  # todo text when auth_check fails
+    "not_found_hint": "gh CLI not found -- ...",   # doctor/setup text when cli_tool is missing
+    "not_found_fix": "brew install gh",      # command doctor/setup print for it
+    "not_authed_hint": "gh is installed but not authenticated -- ...",  # text when auth_check fails
+    "not_authed_fix": "gh auth login",       # command doctor/setup print for it
     "env_keys": ["PKB_GITHUB_REPO"],         # env vars that must be set for this source to be "configured"
     "uses_sops": True,                       # wrap the subprocess in `sops exec-env` when secrets.enc.env exists
 }

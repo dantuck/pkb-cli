@@ -43,10 +43,10 @@ def cmd_sync(args):
     return index_rc or rc
 
 
-def reindex(root, full=False):
+def reindex(root, full=False, quiet=False):
     """Run the indexer in-process (no fresh interpreter). Its warnings and errors go to stdout, as the
     old subprocess run's did, so kb web's stdout capture still shows them."""
-    return index_fts.run(root, full=full, err=sys.stdout)
+    return index_fts.run(root, full=full, err=sys.stdout, quiet=quiet)
 
 
 def cmd_index(args):

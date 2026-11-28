@@ -7,7 +7,7 @@ import argparse
 import os
 import re
 
-from . import agentfiles, project, specs
+from . import agentfiles, project, report, specs
 from . import pkb_common as pc
 
 QUADRANT_DIR = {"tutorial": "tutorials", "how-to": "how-to", "reference": "reference",
@@ -66,7 +66,8 @@ def docs_check(root):
     """Structural problems in docs/: [{path, issue}]. Heuristic, so advice rather than errors."""
     base = os.path.join(root, specs.DOCS_DIR)
     if not os.path.isdir(base):
-        return [{"path": specs.DOCS_DIR, "issue": "no docs/ directory (run `kb project init`)"}]
+        issue = report.Note("no docs/ directory", fix="kb project init", text="no docs/ directory (run `kb project init`)")
+        return [{"path": specs.DOCS_DIR, "issue": issue}]
     findings = [{"path": f"{specs.DOCS_DIR}/{q}", "issue": "missing Diataxis directory"}
                 for q in project.DIATAXIS_DIRS if not os.path.isdir(os.path.join(base, q))]
     texts = {path: _read(path) for path in _docs(root)}  # each page read once
@@ -90,8 +91,10 @@ def docs_check(root):
                 findings.append({"path": rel, "issue": f"broken link: {target}"})
     for kind in specs.KINDS:
         for i, paths in specs.duplicate_ids(root, kind).items():
-            findings.append({"path": paths[0], "issue": f"duplicate {kind} id {i} (also {', '.join(paths[1:])}); "
-                                                        f"run `kb {kind} renumber <slug>`"})
+            summary = f"duplicate {kind} id {i} (also {', '.join(paths[1:])})"
+            fix = f"kb {kind} renumber <slug>"
+            findings.append({"path": paths[0],
+                             "issue": report.Note(summary, fix=fix, text=f"{summary}; run `{fix}`")})
     return findings
 
 
@@ -103,8 +106,7 @@ def doctor_lines(start=None):
     uses_kb = os.path.isdir(specs.kind_dir(root, "spec")) or agentfiles.MARK_BEGIN in _read(os.path.join(root, "AGENTS.md"))
     if not uses_kb:
         return [], []
-    todo = [f"{f['issue']} (fix: {f['fix']})" for f in agentfiles.agents_check(root)["findings"]]
-    todo += [f"{f['path']}: {f['issue']}" for f in docs_check(root)]
+    todo = [report.from_finding(f) for f in agentfiles.agents_check(root)["findings"] + docs_check(root)]
     ok = [f"project {root} uses kb specs/AGENTS.md"]
     return ok + ([] if todo else ["project docs, specs and agent files look consistent"]), todo
 
@@ -138,7 +140,10 @@ def cmd_docs(args):
         text = r.get("path")
     elif args.action == "check":
         r = docs_check(root)
-        text = "\n".join(f"{f['path']}: {f['issue']}" for f in r) or "ok"
+        if not args.json:
+            report.print_report("kb docs check", [], [report.from_finding(f) for f in r])
+            return 0
+        text = None  # --json prints r itself
     else:  # search
         r = docs_search(root, " ".join(args.query), args.limit)
         text = "\n".join(f"{h['path']}:{h['line']}  {h['title']}\n    {h['snippet']}" for h in r) or "no matches"

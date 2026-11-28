@@ -99,6 +99,12 @@ failure the exit code is 1 and stderr is `{"error": "..."}`. The shape of each
 result is tabulated in the [Claude Code skill](../../pkb_cli/skills/kb/SKILL.md),
 which is what an agent driving `kb` reads.
 
+Both, along with `kb agents check` and `kb docs check`, print one line per
+finding, with any fix command on the line below it. Optional extras are listed separately and don't count as problems: `kb doctor`
+exits 1 only when something needs attention. On a terminal the lines are marked
+with colored symbols (set `NO_COLOR` to turn color off); piped output uses plain
+`[ok]`, `[todo]` and `[opt]` markers.
+
 `kb doctor` and `kb setup` share the same detection logic (hook state, index
 freshness, tool presence) — `setup` acts on it, `doctor` only reports, plus a
 few deeper checks `setup` doesn't do: a hook pointing at a pkb-cli install

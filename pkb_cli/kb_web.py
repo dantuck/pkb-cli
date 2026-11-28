@@ -129,7 +129,11 @@ class _StdoutRouter:
         buf = getattr(self._local, "buf", None)
         return (self._real if buf is None else buf).write(text)
 
-    def __getattr__(self, name):  # flush, isatty, encoding, ... -> the real stream
+    def isatty(self):
+        # captured output goes to the browser: no color codes, even with kb web in a terminal
+        return getattr(self._local, "buf", None) is None and self._real.isatty()
+
+    def __getattr__(self, name):  # flush, encoding, ... -> the real stream
         return getattr(self._real, name)
 
     def capture(self, fn, *a, **kw):

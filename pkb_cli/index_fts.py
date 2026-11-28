@@ -133,8 +133,8 @@ def index_repo(root, full=False, quiet=False, allow_download=False, err=None):
     if not quiet:
         extra = f", {embedded} embedded" if embedded else ""
         print(f"index: {added} added, {updated} updated, {len(stale_ids)} pruned, {skipped} unchanged{extra}")
-        if note:
-            print(f"semantic index skipped: {note}", file=err or sys.stderr)
+    if note and (not quiet or allow_download):
+        print(f"semantic index skipped: {note}", file=err or sys.stderr)
 
 
 def _embed(conn, model_ref, wanted, allow_download):
@@ -152,12 +152,12 @@ def _embed(conn, model_ref, wanted, allow_download):
         return 0, str(e)
 
 
-def run(root, full=False, err=None):
+def run(root, full=False, err=None, quiet=False):
     """Index `root` for the CLI/web entry points; returns an exit code instead of raising, so callers
     that used to shell out to `python -m pkb_cli.index_fts` can run it in-process and keep the same
     contract (progress on stdout, 0 on success, nonzero plus a message on failure)."""
     try:
-        index_repo(root, full=full, allow_download=True, err=err)
+        index_repo(root, full=full, quiet=quiet, allow_download=True, err=err)
     except Exception as e:
         print(f"error: index failed: {e}", file=err or sys.stderr)
         return 1

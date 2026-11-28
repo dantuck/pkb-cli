@@ -4,6 +4,7 @@ import shutil
 import sys
 
 from . import notifier
+from . import report
 from . import service
 
 
@@ -50,24 +51,29 @@ def reminder_status_line(kind=None, state=None):
     save asking launchctl/systemctl again."""
     kind = kind or service.service_kind()
     if kind is None:
-        return False, f"reminders can't be scheduled on {sys.platform} -- run `kb remind check` from your own scheduler"
+        return False, report.Note(f"reminders can't be scheduled on {sys.platform} -- run this from your own "
+                                  "scheduler", fix="kb remind check", optional=True)
     info = state or service._service_state(kind, "remind")
     if not info["installed"]:
-        return False, ("TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop "
-                       "notification when a TODO with a due date comes due")
+        return False, report.Note(
+            "TODO reminders aren't scheduled (desktop notifications for due TODOs)",
+            fix="kb remind install", optional=True,
+            text="TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop "
+                 "notification when a TODO with a due date comes due")
     if kind == "launchd" and info["detail"]:
         return False, f"reminder job is {info['detail']}"
     if kind == "systemd" and not info["running"]:
-        return False, f"reminder timer is {info['detail'] or 'inactive'} -- run `kb remind install` again"
+        return False, report.Note(f"reminder timer is {info['detail'] or 'inactive'}", fix="kb remind install")
     if kind == "launchd" and notifier.notifier_binary():
         auth = notifier.notifier_authorization()
         if not notifier.notifier_allowed(auth):
-            return False, (f"reminders are scheduled but notifications for \"kb reminders\" are "
-                           f"{auth or 'in an unknown state'} -- System Settings -> Notifications -> "
-                           f"kb reminders -> Allow, then `kb remind test`")
+            problem = (f"reminders are scheduled but notifications for \"kb reminders\" are "
+                       f"{auth or 'in an unknown state'} -- System Settings -> Notifications -> "
+                       "kb reminders -> Allow, then")
+            return False, report.Note(f"{problem} test", fix="kb remind test", text=f"{problem} `kb remind test`")
     elif kind == "launchd" and notifier._terminal_notifier_app():
-        return False, ("terminal-notifier is installed but the \"kb reminders\" app isn't built -- run "
-                       "`kb remind install` (gives notifications kb's own icon)")
+        return False, report.Note("terminal-notifier is installed but the \"kb reminders\" app isn't built "
+                                  "(it gives notifications kb's own icon)", fix="kb remind install")
     else:
         notifier_tool = "osascript" if kind == "launchd" else "notify-send"
         if not shutil.which(notifier_tool):
