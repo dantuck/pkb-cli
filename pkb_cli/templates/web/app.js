@@ -28,6 +28,7 @@ function htmlInline(node) {
     const t = n.tagName.toLowerCase();
     if (t === "br") { s += " "; continue; }
     if (t === "ul" || t === "ol") continue;  // nested lists are handled by the list serialiser
+    if (t === "input" && n.type === "checkbox") { s += n.checked ? "[x]" : "[ ]"; continue; }
     const inner = htmlInline(n);
     if (t === "strong" || t === "b") s += mdMark(inner, "**");
     else if (t === "em" || t === "i") s += mdMark(inner, "*");
@@ -60,7 +61,7 @@ function htmlBlocks(node) {
       const lines = htmlBlocks(n).flatMap((b) => b.split("\n")).map((l) => "> " + l);
       if (lines.length) out.push(lines.join("\n"));
     } else if (t === "pre") {
-      out.push("```\n" + n.textContent.replace(/\n$/, "") + "\n```");
+      out.push("```" + (n.dataset.lang || "") + "\n" + n.textContent.replace(/\n$/, "") + "\n```");
     } else if (t === "li") {
       const text = htmlInline(n).trim();
       if (text) out.push(text);
@@ -101,7 +102,8 @@ function richEditable(body) {
     prevKind = kind;
   }
   const el = document.createElement("div");
-  el.innerHTML = renderMarkdown(rest);
+  el.innerHTML = renderMarkdown(rest, { editable: true });
+  if (el.querySelector("table")) return false;  // the serialiser doesn't write tables
   const squash = (s) => s.replace(/\s+/g, " ").trim();
   return squash(htmlToMarkdown(el)) === squash(rest);
 }
@@ -339,9 +341,9 @@ function mdPaste(e) {
 
 // ---------- markdown rendering ----------
 // Small hand-rolled renderer (headers, bold/italic, inline code, fenced
-// code blocks, links, lists, blockquotes, paragraphs) -- enough for the
-// plain notes this tool stores, without pulling in a library and breaking
-// the single-static-directory, no-build-step design.
+// code blocks, links, lists and task lists, tables, blockquotes, paragraphs)
+// -- enough for the plain notes this tool stores, without pulling in a library
+// and breaking the single-static-directory, no-build-step design.
 
 function escapeHtml(s) {
   return String(s)
@@ -391,11 +393,90 @@ function renderInline(s, mediaCounter) {
   return s;
 }
 
-function renderMarkdown(md) {
+// ---------- code colouring ----------
+// Just enough to make comments, strings, numbers and keywords stand out in the
+// languages notes tend to hold. A fence with no (or an unknown) language stays plain.
+const HL_LANGS = {
+  sh: { comment: "#", words: "if then else elif fi for while until do done case esac function in return export local source" },
+  yaml: { comment: "#", words: "true false null yes no on off", keys: true },
+  toml: { comment: "#", words: "true false", keys: true },
+  python: { comment: "#", words: "and as assert async await break class continue def del elif else except finally for from global if import in is lambda None nonlocal not or pass raise return True False try while with yield" },
+  js: { comment: "//", block: true, words: "async await break case catch class const continue default delete do else export extends false finally for from function if import in instanceof interface let new null of return static switch this throw true try type typeof undefined var void while yield" },
+  go: { comment: "//", block: true, words: "break case chan const continue default defer else false for func go if import interface map nil package range return select struct switch true type var" },
+  rust: { comment: "//", block: true, words: "as async await break const continue crate else enum false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while" },
+  json: { words: "true false null" },
+  sql: { comment: "--", block: true, nocase: true, words: "select from where insert into values update set delete create table view index drop alter join left right inner outer on group by order having limit offset and or not null as distinct union primary key references with match" },
+};
+const HL_ALIASES = {
+  bash: "sh", shell: "sh", zsh: "sh", fish: "sh", console: "sh", dockerfile: "sh", yml: "yaml", ini: "toml", py: "python",
+  javascript: "js", jsx: "js", ts: "js", tsx: "js", typescript: "js", golang: "go", rs: "rust", jsonc: "json", sqlite: "sql",
+};
+
+function highlightCode(code, lang) {
+  const name = String(lang || "").toLowerCase();
+  const spec = HL_LANGS[HL_ALIASES[name] || name];
+  if (!spec) return escapeHtml(code);
+  const parts = [];
+  if (spec.block) parts.push("(?<com>/\\*[\\s\\S]*?\\*/)");
+  // "#" only starts a comment at the start of a line or after a space ($#, a#b don't)
+  if (spec.comment) parts.push(`(?<line>${spec.comment === "#" ? "(?<![^\\s])#" : spec.comment}.*)`);
+  // a quote straight after a letter is an apostrophe, not the start of a string
+  parts.push("(?<str>(?<!\\w)(?:\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'|`(?:\\\\.|[^`\\\\])*`))");
+  if (spec.keys) parts.push("(?<key>(?<=^[ \\t]*(?:- )?)[\\w.-]+(?=[ \\t]*[:=](?:\\s|$)))");
+  parts.push("(?<num>(?<![\\w.-])\\d+(?:\\.\\d+)?(?![\\w.-]))");
+  parts.push("(?<word>(?<![\\w-])[A-Za-z_]\\w*(?![\\w-]))");
+  const words = new Set(spec.words.split(" ").map((w) => (spec.nocase ? w.toLowerCase() : w)));
+  let out = "", last = 0;
+  for (const m of code.matchAll(new RegExp(parts.join("|"), "gm"))) {
+    const g = m.groups;
+    let cls = g.com || g.line ? "com" : g.str ? "str" : g.key ? "key" : g.num ? "num" : "";
+    if (g.word && words.has(spec.nocase ? g.word.toLowerCase() : g.word)) cls = "kw";
+    if (!cls) continue;
+    out += escapeHtml(code.slice(last, m.index)) + `<span class="hl-${cls}">${escapeHtml(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + escapeHtml(code.slice(last));
+}
+
+// A table row's cells. A "|" that is escaped or inside `code` doesn't split.
+function splitTableRow(line) {
+  const text = line.trim().replace(/^\|/, "");
+  const cells = [];
+  let cell = "", inCode = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\" && text[i + 1] === "|") { cell += "|"; i++; continue; }
+    if (c === "`") inCode = !inCode;
+    if (c === "|" && !inCode) { cells.push(cell.trim()); cell = ""; continue; }
+    cell += c;
+  }
+  if (cell.trim()) cells.push(cell.trim());
+  return cells;
+}
+
+const TABLE_RULE_RE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const TASK_RE = /^\[([ xX])\](?:\s+|$)(.*)$/;
+
+// Ticks or unticks the `index`th task in `md`, counting them the way
+// renderMarkdown does: list items outside fenced code.
+function toggleTaskInMarkdown(md, index) {
+  let inCode = false, seen = 0;
+  return String(md || "").split("\n").map((line) => {
+    if (line.trim().startsWith("```")) { inCode = !inCode; return line; }
+    const m = !inCode && line.match(/^(\s*(?:[-*]|\d+\.)\s+\[)([ xX])(\](?:\s.*)?)$/);
+    if (!m || seen++ !== index) return line;
+    return m[1] + (m[2] === " " ? "x" : " ") + m[3];
+  }).join("\n");
+}
+
+// opts.editable: bare markup for the visual editor (no colouring or copy buttons,
+// which would end up in the saved markdown). opts.tasks: checkboxes can be ticked.
+function renderMarkdown(md, opts = {}) {
   const lines = String(md || "").split("\n");
   let html = "";
-  let inCode = false;
-  let listType = null;
+  let code = null;  // { lang, lines } while inside a fence
+  const lists = [];  // open lists, outermost first: { indent, type }
+  let tasks = 0;
   let inBlockquote = false;
   let paragraph = [];
 
@@ -413,20 +494,31 @@ function renderMarkdown(md) {
     }
   };
   const closeList = () => {
-    if (listType) { html += `</${listType}>`; listType = null; }
+    while (lists.length) html += `</li></${lists.pop().type}>`;
   };
   const closeBlockquote = () => {
     if (inBlockquote) { html += "</blockquote>"; inBlockquote = false; }
   };
+  const closeCode = () => {
+    const text = code.lines.map((l) => l + "\n").join("");
+    const lang = /^[\w+#.-]+$/.test(code.lang) ? code.lang : "";
+    html += opts.editable
+      ? `<pre${lang ? ` data-lang="${lang}"` : ""}><code>${escapeHtml(text)}</code></pre>`
+      // the button has no text of its own (CSS draws it), so character offsets
+      // into the view still line up with the editor's (see viewClick)
+      : `<div class="code-block"><pre><code>${highlightCode(text, lang)}</code></pre>`
+        + `<button type="button" class="code-copy" aria-label="Copy code"></button></div>`;
+    code = null;
+  };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.trim().startsWith("```")) {
-      if (!inCode) { flushParagraph(); closeList(); closeBlockquote(); html += "<pre><code>"; }
-      else { html += "</code></pre>"; }
-      inCode = !inCode;
+      if (code) closeCode();
+      else { flushParagraph(); closeList(); closeBlockquote(); code = { lang: line.trim().slice(3).trim(), lines: [] }; }
       continue;
     }
-    if (inCode) { html += escapeHtml(line) + "\n"; continue; }
+    if (code) { code.lines.push(line); continue; }
 
     const headerMatch = line.match(/^(#{1,6})\s+(.*)$/);
     if (headerMatch) {
@@ -436,13 +528,26 @@ function renderMarkdown(md) {
       continue;
     }
 
-    const ulMatch = line.match(/^\s*[-*]\s+(.*)$/);
-    const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
-    if (ulMatch || olMatch) {
+    const item = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+    if (item) {
       flushParagraph(); closeBlockquote();
-      const wantType = ulMatch ? "ul" : "ol";
-      if (listType !== wantType) { closeList(); html += `<${wantType}>`; listType = wantType; }
-      html += `<li>${renderInline((ulMatch || olMatch)[1])}</li>`;
+      const indent = item[1].replace(/\t/g, "    ").length;
+      const type = /\d/.test(item[2]) ? "ol" : "ul";
+      while (lists.length > 1 && indent <= lists[lists.length - 2].indent) html += `</li></${lists.pop().type}>`;
+      const top = lists[lists.length - 1];
+      if (!top || indent >= top.indent + 2) {  // first item, or nested under the previous one
+        html += `<${type}>`; lists.push({ indent, type });
+      } else {
+        html += "</li>";
+        if (top.type !== type) { html += `</${top.type}><${type}>`; top.type = type; }
+      }
+      const task = item[3].match(TASK_RE);
+      if (task) {
+        const attrs = `type="checkbox" data-task="${tasks++}"${task[1] === " " ? "" : " checked"}${opts.tasks || opts.editable ? "" : " disabled"}`;
+        html += `<li class="task"><input ${attrs} aria-label="${escapeHtml(task[2] || "task")}"> ${renderInline(task[2])}`;
+      } else {
+        html += `<li>${renderInline(item[3])}`;
+      }
       continue;
     }
     closeList();
@@ -456,13 +561,28 @@ function renderMarkdown(md) {
     }
     closeBlockquote();
 
+    const rule = lines[i + 1] || "";
+    if (line.includes("|") && rule.includes("|") && TABLE_RULE_RE.test(rule)
+        && splitTableRow(line).length === splitTableRow(rule).length) {
+      flushParagraph();
+      const align = splitTableRow(rule).map((c) => (/^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : ""));
+      const row = (cells, tag) => "<tr>" + align.map((a, n) =>
+        `<${tag}${a ? ` class="align-${a}"` : ""}>${renderInline(cells[n] || "")}</${tag}>`).join("") + "</tr>";
+      let body = "";
+      const head = row(splitTableRow(line), "th");
+      for (i += 2; i < lines.length && lines[i].includes("|"); i++) body += row(splitTableRow(lines[i]), "td");
+      i--;
+      html += `<div class="table-wrap"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+      continue;
+    }
+
     if (!line.trim()) { flushParagraph(); continue; }
     paragraph.push(line.trim());
   }
   flushParagraph();
   closeList();
   closeBlockquote();
-  if (inCode) html += "</code></pre>";
+  if (code) closeCode();
   return html;
 }
 
@@ -481,6 +601,29 @@ function formatRelative(iso) {
   if (days < 14) return `${days}d ago`;
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
+
+// A frontmatter timestamp as a Date. A bare "2026-11-28" means that day here,
+// not midnight UTC (which is the day before west of Greenwich).
+function parseStamp(iso) {
+  if (!iso) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+// "Today" / "Yesterday" / "Tue, Nov 3" -- the feed's day headings.
+function formatDay(iso) {
+  const d = parseStamp(iso);
+  if (!d) return "Undated";
+  const today = new Date();
+  const days = Math.round((new Date(today).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const year = d.getFullYear() === today.getFullYear() ? undefined : "numeric";
+  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year });
+}
+
+// The server's messages are written for a terminal; give them real dashes here.
+function dashes(text) { return String(text || "").replace(/ -- /g, " — "); }
 
 // Generic JSON fetch wrapper -- every mutating call (tag/link edits, capture,
 // inbox actions, todo actions, admin actions) is a fetch with an optional
@@ -529,8 +672,6 @@ function newEntryDefaults() {
   };
 }
 
-const CAPTURE_SCROLL_RANGE = 100; // px of scroll over which the capture box collapses
-
 document.addEventListener("alpine:init", () => {
   Alpine.data("kbApp", () => ({
     CORE_TYPES,
@@ -542,9 +683,11 @@ document.addEventListener("alpine:init", () => {
     mdApply,
     mdKeydown,
     mdPaste,
+    formatDay,
+    dashes,
 
     // ---------- status ----------
-    statusText: "checking server...",
+    statusText: "checking server…",
     statusClass: "",
 
     // ---------- theme ----------
@@ -565,18 +708,13 @@ document.addEventListener("alpine:init", () => {
     captureText: "",
     captureMsg: "",
     captureBusy: false,
-    // The capture box lives in the pinned header and shrinks as the page
-    // scrolls: scroll position drives a 0..1 CSS variable (--p) so the box
-    // tracks the scroll one-to-one. Focusing it (captureOpen) pins it open.
+    // The capture box lives in the pinned header as a one-line bar and opens
+    // over the feed while focused (--p: 0 open .. 1 compact, see style.css).
     captureOpen: false,
-    captureCompact: false,
+    captureCompact: true,
     updateCaptureProgress() {
-      // Wide layouts start collapsed to a one-line bar (see style.css); the
-      // box then only expands while focused, not as a function of scroll.
-      const wide = window.matchMedia("(min-width: 820px)").matches;
-      const p = this.captureOpen ? 0 : wide ? 1 : Math.min(1, Math.max(0, window.scrollY / CAPTURE_SCROLL_RANGE));
-      document.getElementById("site-header")?.style.setProperty("--p", p);
-      this.captureCompact = p > 0.5;
+      document.getElementById("site-header")?.style.setProperty("--p", this.captureOpen ? 0 : 1);
+      this.captureCompact = !this.captureOpen;
     },
     captureFocusOut(e) {
       if (e.currentTarget.contains(e.relatedTarget)) return;
@@ -586,12 +724,14 @@ document.addEventListener("alpine:init", () => {
       const text = this.captureText.trim();
       if (!text) return;
       this.captureBusy = true;
-      this.captureMsg = "adding...";
+      this.captureMsg = "adding…";
       try {
         const { ok, data } = await apiFetch("/api/capture", "POST", { text });
         if (!ok) throw new Error();
         this.captureText = "";
-        this.captureMsg = `added -> ${data.path}`;
+        // shown as the closed bar's placeholder for a moment
+        this.captureMsg = "Added to today's journal";
+        setTimeout(() => { this.captureMsg = ""; }, 3000);
         this.captureOpen = false;
         document.activeElement?.blur();
         // Reload rather than insert a synthetic card: today's capture lands
@@ -600,7 +740,7 @@ document.addEventListener("alpine:init", () => {
         // the server now has, not a second one-off card standing in for it.
         if (!this.activeTag) this.loadFeed(false);
       } catch {
-        this.captureMsg = "failed to add -- try again";
+        this.captureMsg = "Failed to add — try again";
       } finally {
         this.captureBusy = false;
       }
@@ -616,8 +756,25 @@ document.addEventListener("alpine:init", () => {
     activeTag: null,
     activeType: null,
 
-    itemStamp(item) {
-      return `${formatRelative(item.created)} · ${item.type}`;
+    // Under a day heading the time is what's left to say (nothing, for a bare date).
+    itemTime(item) {
+      const d = parseStamp(item.created);
+      if (!d || item.created.length <= 10) return "";
+      if (Date.now() - d < 86400000) return formatRelative(item.created);
+      return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    },
+    // The heading above feed row `i`: set only where the day changes.
+    dayHeading(i) {
+      const day = formatDay(this.feedItems[i]?.created);
+      return i && formatDay(this.feedItems[i - 1]?.created) === day ? "" : day;
+    },
+    // Long entries are clamped in the feed (style.css); this marks the ones that
+    // actually overflow, so only they get the fade and "Show more".
+    watchClip(el) {
+      this._clipObserver ||= new ResizeObserver((entries) => {
+        for (const { target } of entries) target.classList.toggle("clipped", target.scrollHeight > target.clientHeight + 1);
+      });
+      this._clipObserver.observe(el);
     },
 
     async loadFeed(append) {
@@ -934,6 +1091,7 @@ document.addEventListener("alpine:init", () => {
       this.todoModalDeleteConfirm = false;
       this.todoModalLoading = true;
       this.todoModalOpen = true;
+      this.afterShown(() => document.querySelector(".todo-detail-head .icon-btn")?.focus({ preventScroll: true }));
       const requestedId = item.id;
       const [r] = await Promise.all([
         this.todoAction(item.id, "show"),
@@ -977,8 +1135,13 @@ document.addEventListener("alpine:init", () => {
       else this.todoModalDepError = (data && data.error) || "failed to remove dependency";
     },
     closeTodoModal() {
+      const id = this.todoModalItem?.id;
+      const hadFocus = !!document.activeElement?.closest?.("#todo-detail");
       this.todoModalOpen = false;
       this.todoModalItem = null;
+      if (id && hadFocus) {
+        this.afterShown(() => document.querySelector(`#todo-list li[data-id="${CSS.escape(id)}"] .todo-title`)?.focus());
+      }
     },
     async submitTodoModalComment() {
       const text = this.todoModalComment.trim();
@@ -1006,7 +1169,7 @@ document.addEventListener("alpine:init", () => {
     },
     // Priority/type live on the issue itself, not behind show/close/comment --
     // PATCHes straight to the item object backing both the modal and its row
-    // in the drawer list, so the pri-dot/border color update the moment the
+    // in the drawer list, so the row's priority colour updates the moment the
     // edit lands instead of needing a full todo list reload.
     async todoPatch(id, payload) {
       const { ok, data } = await apiFetch(`/api/todo/${encodeURIComponent(id)}`, "PATCH", payload);
@@ -1110,6 +1273,9 @@ document.addEventListener("alpine:init", () => {
     // source (see _readonly_source_info in the kb script) -- null for any
     // normal, editable entry. Set from the GET response in openEntryModal.
     modalReadonly: null,
+    modalType: "",
+    modalCreated: "",
+    entryOpener: null,  // what had focus when the entry opened; gets it back on close
     modalTitle: "",
     modalBody: "",
     modalTags: [],
@@ -1241,7 +1407,7 @@ document.addEventListener("alpine:init", () => {
       let shown = String(this.modalBody || "").replace(/^\n+/, "");
       const firstLine = shown.split("\n", 1)[0];
       if (/^#\s+\S/.test(firstLine)) shown = shown.slice(firstLine.length).replace(/^\n+/, "");
-      return renderMarkdown(shown);
+      return renderMarkdown(shown, { tasks: !this.modalReadonly });
     },
     get modalPreviewHtml() {
       return renderMarkdown(this.modalBody);
@@ -1263,6 +1429,7 @@ document.addEventListener("alpine:init", () => {
       // Clicking the already-expanded row collapses it.
       if (row && this.modalOpen && this.modalEntryId === item.id) { this.requestCloseEntry(); return; }
       if (!this.guardUnsaved()) return;
+      if (!this.modalOpen) this.entryOpener = document.activeElement;
       this.undockEntryPanel();
       this.entryInline = !!row && window.matchMedia("(min-width: 820px)").matches;
       if (this.entryInline) this.dockEntryPanel(row);
@@ -1272,6 +1439,9 @@ document.addEventListener("alpine:init", () => {
       this.modalStamp = item.title || item.id;
       this.modalEditing = false;
       this.modalReadonly = null;
+      this.modalType = "";
+      this.modalCreated = "";
+      this.modalTags = [];
       this.modalLoading = true;
       this.modalLoadError = "";
       this.modalTagInput = "";
@@ -1284,6 +1454,8 @@ document.addEventListener("alpine:init", () => {
       this.modalTagHighlight = -1;
       this.modalLinkHighlight = -1;
       this.modalOpen = true;
+      // an overlay takes the keyboard with it; an inline entry leaves focus on its row
+      if (!this.entryInline) this.$nextTick(() => document.querySelector("#entry-panel .entry-close")?.focus({ preventScroll: true }));
       this.loadModalBacklinks(item.id);  // not awaited: the entry shows without waiting for its backlinks
       try {
         const res = await fetch(`/api/entries/${encodeURIComponent(item.id)}`);
@@ -1295,6 +1467,8 @@ document.addEventListener("alpine:init", () => {
         this.modalTitle = data.frontmatter.title || "";
         this.modalBody = data.body || "";
         this.modalReadonly = data.readonly || null;
+        this.modalType = data.frontmatter.type || item.type || "";
+        this.modalCreated = String(data.frontmatter.created || "");
       } catch {
         this.modalLoadError = "couldn't load";
       } finally {
@@ -1313,17 +1487,26 @@ document.addEventListener("alpine:init", () => {
     // Opens a linking entry as the overlay, the way the command palette does; openEntryModal refuses
     // (and says so) while there are unsaved edits.
     openBacklink(b) { this.openEntryModal({ id: b.id, title: b.title || b.id }); },
+    linkTitle(id) { return this.allEntries.find((e) => e.id === id)?.title || id; },
+    // A link chip in the editor: same as following a backlink.
+    openLinkedEntry(id) { this.openBacklink({ id, title: this.linkTitle(id) }); },
     // Warns instead of silently dropping edits when the user navigates away.
     guardUnsaved() {
       if (!this.modalDirty) return true;
       this.modalSaveErr = true;
-      this.modalSaveMsg = "Unsaved changes -- save or cancel first";
+      this.modalSaveMsg = "Unsaved changes — save or cancel first";
       return false;
     },
     requestCloseEntry() {
       if (this.guardUnsaved()) this.closeEntryModal();
     },
     closeEntryModal() {
+      const focused = document.activeElement;
+      const opener = this.entryOpener;
+      if (opener?.isConnected && (focused === document.body || focused?.closest("#entry-panel"))) {
+        this.$nextTick(() => opener.focus({ preventScroll: true }));
+      }
+      this.entryOpener = null;
       this.modalOpen = false;
       this.modalEditing = false;
       this.undockEntryPanel();
@@ -1346,14 +1529,18 @@ document.addEventListener("alpine:init", () => {
         this.modalMode = "rich";
       } else {
         this.modalMode = "split";
-        this.modalSaveMsg = "Edited as source -- this entry has formatting visual editing can't preserve";
+        this.modalSaveMsg = "Edited as source — this entry has formatting visual editing can't preserve";
       }
       this.modalEditing = true;
-      this.$nextTick(() => this.$nextTick(() => {
+      this.afterShown(() => {
         if (this.modalMode === "rich") this.focusRich(opts.offset);
         else { const ta = document.querySelector("#entry-panel .edit-body"); autosizeTextarea(ta); ta?.focus(); }
-      }));
+      });
     },
+    // Runs `fn` once the elements x-show is about to reveal are on screen. Alpine
+    // reveals them on the next animation frame, which $nextTick alone can beat --
+    // and a hidden textarea measures 0 high and can't take focus.
+    afterShown(fn) { this.$nextTick(() => requestAnimationFrame(fn)); },
     richEl() { return document.querySelector("#entry-panel .rich-edit"); },
     loadRich() {
       const { h1, rest } = splitLeadingH1(this.modalBody);
@@ -1361,7 +1548,7 @@ document.addEventListener("alpine:init", () => {
       // Written straight into the element (not via x-html) so the content is
       // there synchronously -- focusRich() runs right after and needs it.
       const el = this.richEl();
-      if (el) el.innerHTML = renderMarkdown(rest);
+      if (el) el.innerHTML = renderMarkdown(rest, { editable: true });
     },
     // `offset` is a character offset into the entry's text (see viewClick): the
     // view and the editor render the same content, so the same offset lands on
@@ -1434,7 +1621,8 @@ document.addEventListener("alpine:init", () => {
     },
     // Clicking the rendered entry starts editing right where you clicked.
     viewClick(e) {
-      if (this.modalReadonly || e.target.closest("a, .media-thumb, .media-video")) return;
+      if (e.target.matches("input[data-task]")) { this.toggleTask(e); return; }
+      if (this.modalReadonly || e.target.closest("a, button, .media-thumb, .media-video")) return;
       let offset = null;
       const hit = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
       if (hit && e.currentTarget.contains(hit.startContainer)) {
@@ -1445,21 +1633,38 @@ document.addEventListener("alpine:init", () => {
       }
       this.showModalEdit({ offset });
     },
+    // Ticking a box in the open entry saves straight away.
+    async toggleTask(e) {
+      if (this.modalReadonly || this.modalSaving) { e.preventDefault(); return; }
+      const index = Number(e.target.dataset.task);
+      const id = this.modalEntryId, item = this.modalItem, before = this.modalBody;
+      this.modalBody = toggleTaskInMarkdown(before, index);
+      // the view was re-rendered under the keyboard: put focus back on the box
+      this.$nextTick(() => document.querySelector(`#entry-panel .view-editable input[data-task="${index}"]`)?.focus({ preventScroll: true }));
+      this.modalSaving = true;
+      const { ok, data } = await apiFetch(`/api/entries/${encodeURIComponent(id)}`, "PATCH", { body: this.modalBody });
+      this.modalSaving = false;
+      if (ok && item?.snippet) item.snippet = toggleTaskInMarkdown(item.snippet, index);
+      if (this.modalEntryId !== id) return;
+      this.modalSaveErr = !ok;
+      this.modalSaveMsg = ok ? "" : (data && data.error) || "save failed";
+      if (!ok) this.modalBody = before;
+    },
     setEditMode(mode) {
       if (mode === this.modalMode) return;
       if (mode === "rich") {
         if (!richEditable(this.modalBody)) {
           this.modalSaveErr = true;
-          this.modalSaveMsg = "This entry has formatting the visual editor can't preserve -- stay in Source";
+          this.modalSaveMsg = "This entry has formatting the visual editor can't preserve — stay in Source";
           return;
         }
         this.loadRich();
       }
       this.modalMode = mode;
-      this.$nextTick(() => this.$nextTick(() => {
+      this.afterShown(() => {
         if (mode === "rich") this.focusRich();
         else { const ta = document.querySelector("#entry-panel .edit-body"); autosizeTextarea(ta); ta?.focus(); }
-      }));
+      });
     },
     // Recomputes which toolbar buttons show as pressed for the current selection.
     updateToolActive() {
@@ -1492,7 +1697,7 @@ document.addEventListener("alpine:init", () => {
       if (this.modalDirty && !this.modalDiscardArmed) {
         this.modalDiscardArmed = true;
         this.modalSaveErr = true;
-        this.modalSaveMsg = "Unsaved changes -- press Esc again to discard";
+        this.modalSaveMsg = "Unsaved changes — press Esc again to discard";
         return;
       }
       this.cancelModalEdit();
@@ -1800,7 +2005,7 @@ document.addEventListener("alpine:init", () => {
       const data = await this.adminRun("reminders install",
         () => apiFetch("/api/admin/reminders/install", "POST", { interval_minutes: interval }));
       if (data && data.ok && data.notifications_ok === false) {
-        this.adminSay("reminders installed -- but macOS isn't allowing notifications yet, see the steps below", true);
+        this.adminSay("reminders installed — but macOS isn't allowing notifications yet, see the steps below", true);
       }
       this.adminReminderTestMsg = "";
       this.loadAdminReminders();
@@ -1823,7 +2028,7 @@ document.addEventListener("alpine:init", () => {
         if (ok && data.reminders) this.adminReminders = data.reminders;
         // the steps are already on screen: don't repeat them as a wall of red text
         if (!this.adminReminderTestOk && this.reminderNeedsPermission()) {
-          this.adminReminderTestMsg = "Still blocked -- macOS hasn't been told to allow it yet. Follow the steps above.";
+          this.adminReminderTestMsg = "Still blocked — macOS hasn't been told to allow it yet. Follow the steps above.";
         }
       } finally {
         this.adminBusy = false;
@@ -1863,7 +2068,7 @@ document.addEventListener("alpine:init", () => {
       if (this.adminTab === "settings") this.loadAdminConfig();
     },
     adminSay(msg, err = false) {
-      this.adminMsg = msg;
+      this.adminMsg = dashes(msg);
       this.adminMsgErr = err;
     },
     adminSetTab(tab) {
@@ -1885,7 +2090,7 @@ document.addEventListener("alpine:init", () => {
     async adminRun(label, fn) {
       if (this.adminBusy) return null;
       this.adminBusy = true;
-      this.adminSay(`${label}...`);
+      this.adminSay(`${label}…`);
       this.adminOutput = "";
       let data = null;
       try {
@@ -1894,7 +2099,7 @@ document.addEventListener("alpine:init", () => {
         if (!res.ok || data.error) {
           this.adminSay(`${label}: ${data.error || "failed"}`, true);
         } else {
-          this.adminSay(`${label}: ${data.ok === false ? "issues found" : "done"}${data.note ? ` -- ${data.note}` : ""}`,
+          this.adminSay(`${label}: ${data.ok === false ? "issues found" : "done"}${data.note ? ` — ${data.note}` : ""}`,
             data.ok === false);
         }
         if (data.output) this.adminOutput = data.output;
@@ -1929,7 +2134,7 @@ document.addEventListener("alpine:init", () => {
     adminPush() {
       this.adminRun("push", () => apiFetch("/api/push", "POST").then((r) => {
         const { ok, message } = r.data;
-        return { ok: r.ok, data: ok ? { ok, note: `pushed -> ${message}` } : { ok, error: message } };
+        return { ok: r.ok, data: ok ? { ok, note: `pushed → ${message}` } : { ok, error: message } };
       }));
     },
     adminSetup() {
@@ -1947,7 +2152,7 @@ document.addEventListener("alpine:init", () => {
     // response, so wait that out first -- otherwise the old process answers.
     async adminAwaitRestart(label) {
       this.adminBusy = true;
-      this.adminSay(`${label}: restarting kb web...`);
+      this.adminSay(`${label}: restarting kb web…`);
       await new Promise((r) => setTimeout(r, 3000));
       for (let i = 0; i < 40; i++) {
         try {
@@ -1957,7 +2162,7 @@ document.addEventListener("alpine:init", () => {
         await new Promise((r) => setTimeout(r, 1500));
       }
       this.adminBusy = false;
-      this.adminSay(`${label}: kb web didn't come back -- check the service logs`, true);
+      this.adminSay(`${label}: kb web didn't come back — check the service logs`, true);
     },
     async adminService(name, action) {
       if ((action === "uninstall" || (name === "web" && action === "refresh")) && this.adminNeedsConfirm(`${name}:${action}`)) return;
@@ -1966,7 +2171,7 @@ document.addEventListener("alpine:init", () => {
         () => apiFetch(`/api/admin/services/${name}/${action}`, "POST", body));
       if (data && data.ok && data.restart_scheduled) {
         if (name === "web" && action === "uninstall") {
-          this.adminSay("web service removed -- this page stops working once kb web exits");
+          this.adminSay("web service removed — this page stops working once kb web exits");
         } else {
           this.adminAwaitRestart(`${name} service ${action}`);
         }
@@ -1982,7 +2187,7 @@ document.addEventListener("alpine:init", () => {
 
     // ---------- lightbox ----------
     // Opened by clicking any `.media-thumb` (image or video) rendered inside
-    // a `.md-view` block -- see handleMediaClick below and renderInline's
+    // a `.md-view` block -- see handleContentClick below and renderInline's
     // markup for the media it targets. `lightboxItems` is built fresh from
     // whichever `.md-view` container was clicked (there's no separate JSON
     // media array per post -- see renderMarkdown), so next/prev only ever
@@ -2013,7 +2218,15 @@ document.addEventListener("alpine:init", () => {
     // per-element Alpine directives. Capture phase so a click on a post's
     // media is claimed -- and, for the feed, kept from also opening the
     // entry modal -- before it bubbles to the feed <li>'s own click handler.
-    handleMediaClick(e) {
+    async copyCode(button) {
+      const code = button.previousElementSibling?.textContent.replace(/\n$/, "") || "";
+      try { await navigator.clipboard.writeText(code); button.dataset.state = "copied"; }
+      catch { button.dataset.state = "failed"; }
+      setTimeout(() => delete button.dataset.state, 1500);
+    },
+    handleContentClick(e) {
+      const copy = e.target.closest(".code-copy");
+      if (copy) { e.stopPropagation(); this.copyCode(copy); return; }
       const el = e.target.closest(".media-thumb");
       if (!el) return;
       const container = el.closest(".md-view");
@@ -2027,6 +2240,7 @@ document.addEventListener("alpine:init", () => {
     // ---------- global keydown ----------
     onKeydown(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        if (e.defaultPrevented) return;  // an editor used it for "link"
         e.preventDefault();
         this.paletteOpen ? this.closePalette() : this.openPalette();
         return;
@@ -2036,7 +2250,7 @@ document.addEventListener("alpine:init", () => {
         this.lightboxStep(e.key === "ArrowLeft" ? -1 : 1);
         return;
       }
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape") { this.onShortcut(e); return; }
       if (this.lightboxOpen) { this.closeLightbox(); return; }
       if (this.modalOpen && this.modalEditing && !this.paletteOpen) { this.escapeEditing(); return; }
       if (this.paletteOpen) this.closePalette();
@@ -2046,6 +2260,43 @@ document.addEventListener("alpine:init", () => {
       if (this.todoDrawerOpen) this.todoDrawerOpen = false;
       if (this.modalOpen) this.closeEntryModal();
       if (this.newEntryOpen) this.closeNewEntryModal();
+    },
+
+    // Single-key shortcuts for the feed: n new entry, j/k move, e edit. Off
+    // while typing, and while anything is open on top of the feed.
+    onShortcut(e) {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented) return;
+      // (a ticked task box keeps focus, and isn't somewhere you type)
+      if (e.target.closest?.("input:not([type='checkbox']), textarea, select, [contenteditable='true']")) return;
+      if (this.paletteOpen || this.newEntryOpen || this.adminOpen || this.inboxDrawerOpen
+        || this.todoDrawerOpen || this.lightboxOpen || this.modalEditing) return;
+      const overlay = this.modalOpen && !this.entryInline;
+      if (e.key === "e") { e.preventDefault(); this.editFromKeyboard(); }
+      else if (overlay) return;
+      else if (e.key === "n") { e.preventDefault(); this.openNewEntryModal(); }
+      else if (e.key === "j" || e.key === "k") { e.preventDefault(); this.moveFeedFocus(e.key === "j" ? 1 : -1); }
+    },
+    currentFeedRow() {
+      return document.activeElement?.closest?.("#feed > li") || document.querySelector("#feed > li.expanded");
+    },
+    moveFeedFocus(delta) {
+      const rows = [...document.querySelectorAll("#feed > li[data-id]")];
+      if (!rows.length) return;
+      const at = rows.indexOf(this.currentFeedRow());
+      const row = rows[at < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, at + delta))];
+      row.querySelector(":scope > .title").focus({ preventScroll: true });
+      row.scrollIntoView({ block: "start" });
+    },
+    // `e` edits the focused feed entry, or else the open one.
+    async editFromKeyboard() {
+      const row = this.entryInline || !this.modalOpen ? this.currentFeedRow() : null;
+      if (row && !(this.modalOpen && this.modalEntryId === row.dataset.id)) {
+        const item = this.feedItems.find((i) => i.id === row.dataset.id);
+        if (!item) return;
+        await this.openEntryModal(item, row);
+        if (this.modalEntryId !== item.id) return;
+      }
+      if (this.modalOpen && !this.modalLoading && !this.modalLoadError) this.showModalEdit();
     },
 
     // ---------- boot ----------
@@ -2076,11 +2327,7 @@ document.addEventListener("alpine:init", () => {
       this.$watch("modalMode", () => this.$nextTick(() => this.updateToolActive()));
       this.$watch("modalEditing", () => this.$nextTick(() => this.updateToolActive()));
 
-      window.addEventListener("scroll", () => this.updateCaptureProgress(), { passive: true });
-      window.addEventListener("resize", () => this.updateCaptureProgress());
-      // Scroll-driven changes must not be eased (they'd lag the scroll), but a
-      // click/focus-driven open or close should glide -- so transitions are
-      // only switched on briefly around that change.
+      // Transitions are only switched on briefly around an open or close.
       this.$watch("captureOpen", () => {
         const el = document.getElementById("site-header");
         el?.classList.add("snap");
@@ -2121,7 +2368,7 @@ document.addEventListener("alpine:init", () => {
       fetch("/api/health")
         .then((r) => r.json())
         .then((data) => {
-          this.statusText = "server up -- data repo: " + data.root;
+          this.statusText = "";
           this.statusClass = "ok";
         })
         .catch(() => {
