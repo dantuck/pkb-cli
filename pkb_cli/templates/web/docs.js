@@ -88,8 +88,6 @@ function projectDocs() {
     docsFolders: [],
     docsOpen: false,
     docsProject: "",
-    docsDocsDir: "",
-    docsPages: [],
     docsTree: { top: [], groups: [], rest: [] },
     docsOpenGroups: {},
     docsPage: null,
@@ -100,15 +98,11 @@ function projectDocs() {
     _docsSeq: 0,
 
     docsInit() {
-      // init() runs twice (see bootHashDone), so listen only once
-      if (window.__kbDocsListeners) return;
-      window.__kbDocsListeners = true;
       window.addEventListener("popstate", () => this.showDocRoute());
       // pages change outside kb: look again when the tab comes back
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible" && this.docsOpen) this.showDocRoute({ keepScroll: true });
       });
-      this.loadFolders();
       if (parseDocHash(location.hash)) this.showDocRoute();
     },
     async loadFolders() {
@@ -148,7 +142,6 @@ function projectDocs() {
       this.docsError = "";
       if (entering) {
         this.docsProject = route.project;
-        this.docsPages = [];
         this.docsTree = docTree([]);
         this.docsOpenGroups = {};
         this.docsPage = null;
@@ -159,16 +152,15 @@ function projectDocs() {
       const folder = await apiFetch(base, "GET");
       if (seq !== this._docsSeq) return;
       if (!folder.ok) { this.docFailed(folder.data?.error || "couldn't load this project"); return; }
-      this.docsDocsDir = folder.data.docs;
-      this.docsPages = folder.data.pages;
-      this.docsTree = docTree(this.docsPages);
+      const pages = folder.data.pages;
+      this.docsTree = docTree(pages);
       const path = route.path || (this.docsTree.top[0] || this.docsTree.groups[0]?.pages[0] || this.docsTree.rest[0])?.path;
       if (!path) { this.docFailed("This folder has no Markdown pages."); return; }
       const page = await apiFetch(`${base}/page?path=${encodeURIComponent(path)}`, "GET");
       if (seq !== this._docsSeq) return;
       if (!page.ok) { this.docFailed(page.data?.error || "couldn't load this page"); return; }
       const html = renderMarkdown(page.data.body,
-        docRenderOptions(route.project, page.data.path, new Set(this.docsPages.map((p) => p.path))));
+        docRenderOptions(route.project, page.data.path, new Set(pages.map((p) => p.path))));
       const unchanged = html === this.docsHtml;
       this.docsPage = page.data;
       this.docsHtml = html;

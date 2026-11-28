@@ -116,7 +116,6 @@ body {
 /* Pinned to the top so the feed scrolls underneath. Negative margins let the
    opaque background span body's side padding; the top padding replaces body's. */
 #site-header {
-  --p: 1;
   position: sticky; top: 0; z-index: 20;
   margin: -2.5rem -1.25rem 1rem; padding: 1rem 1.25rem 0.9rem;
   /* The capture slot below is a fixed size, so opening the box lays it over the
@@ -143,8 +142,7 @@ h1::before {
   content: ""; width: 0.55rem; height: 0.55rem; border-radius: 999px;
   background: var(--accent); display: inline-block;
 }
-#status { color: var(--muted); font-size: 0.85rem; margin: 0; }
-#status.err { color: var(--danger); }
+#status { color: var(--danger); font-size: 0.85rem; margin: 0; }
 
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -193,40 +191,35 @@ h1::before {
    when doctor-style checks actually found something. */
 .pill-count-warn { background: var(--danger-soft); color: var(--danger-text); }
 
-/* --p is 0 (open) or 1 (the one-line bar), set by app.js on focus and blur;
-   every size below is derived from it. */
-/* Fixed-size slot = the closed bar's height; the box inside grows past it. */
+/* A one-line bar until app.js adds .open on focus. The fixed-size slot is the
+   bar's height; the open box grows past it. */
 #capture-slot { height: calc(3.5rem + 2px); pointer-events: none; }
 #capture {
-  pointer-events: auto;
+  pointer-events: auto; cursor: text;
   display: flex; flex-direction: column; margin-top: 0.9rem;
   background: var(--surface); border-radius: var(--radius-sm);
-  /* border firms up as it collapses so the bar still reads as an input */
-  border: 1px solid color-mix(in srgb, var(--border-strong) calc(var(--p) * 100%), var(--border));
-  padding: calc(0.5rem + (1 - var(--p)) * 0.5rem) calc(0.8rem + (1 - var(--p)) * 0.2rem);
+  /* the firmer border keeps the bar reading as an input */
+  border: 1px solid var(--border-strong);
+  padding: 0.5rem 0.8rem;
   box-shadow: var(--shadow-md);
+  transition: padding 0.25s ease;
 }
 #capture textarea {
-  font: inherit; padding: calc((1 - var(--p)) * 0.4rem) 0.2rem; border: none; resize: none;
-  height: calc(1.6rem + (1 - var(--p)) * 2.9rem);
+  font: inherit; padding: 0 0.2rem; border: none; resize: none; height: 1.6rem;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: text;
   background: transparent; color: inherit;
+  transition: padding 0.25s ease, height 0.25s ease;
 }
-.capture-controls-wrap {
-  height: calc((1 - var(--p)) * 2.9rem); overflow: hidden;
-  opacity: clamp(0, calc(1 - var(--p) * 1.8), 1);
-}
+.capture-controls-wrap { height: 0; overflow: hidden; opacity: 0; transition: height 0.25s ease, opacity 0.2s ease; }
+#capture.open { cursor: auto; border-color: var(--border); padding: 1rem; }
+#capture.open textarea { padding: 0.4rem 0.2rem; height: 4.5rem; overflow: auto; white-space: pre-wrap; text-overflow: clip; }
+#capture.open .capture-controls-wrap { height: 2.9rem; opacity: 1; }
 .capture-controls {
   height: 2.9rem; padding-top: 0.6rem;
   display: flex; justify-content: space-between; align-items: center;
 }
 .capture-left { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
 .capture-left .link-btn { font-size: 0.8rem; white-space: nowrap; }
-/* Only while focus/click opens or closes the box (see app.js) */
-#site-header.snap::before, #site-header.snap #capture, #site-header.snap textarea, #site-header.snap .capture-controls-wrap {
-  transition: padding 0.25s ease, height 0.25s ease, opacity 0.2s ease;
-}
-#capture.compact { cursor: text; }
-#capture.compact textarea { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: text; }
 /* The global textarea:focus ring is an accent glow -- none wanted here. */
 #capture textarea:focus { outline: none; box-shadow: none; border-color: transparent; }
 #capture-msg { font-size: 0.82rem; color: var(--muted); min-height: 1.2em; }
@@ -416,12 +409,6 @@ input[type=text]:focus, input[type=search]:focus, textarea:focus, select:focus {
 #feed > li .title {
   display: block; font-family: inherit; font-weight: 600; line-height: inherit; letter-spacing: -0.01em;
   color: var(--heading); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere;
-}
-#feed > li .snippet {
-  margin: 0.5rem 0 0; color: var(--muted); font-size: 0.87rem;
-  max-height: 9rem; overflow: hidden; position: relative;
-  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
 }
 #feed > li .snippet :first-child { margin-top: 0; }
 #feed > li .snippet :last-child { margin-bottom: 0; }
@@ -843,8 +830,7 @@ button.tag { font-family: inherit; line-height: inherit; border: 0; }
 #feed > li:active { transform: none; box-shadow: none; }
 #feed > li .title { margin: 0.2rem 0 0; font-size: 1.05rem; }
 #feed > li .snippet {
-  margin: 0.45rem 0 0; font-size: 0.92rem; color: var(--text); max-height: 20rem; overflow: hidden;
-  -webkit-mask-image: none; mask-image: none;
+  margin: 0.45rem 0 0; font-size: 0.92rem; color: var(--text); max-height: 20rem; overflow: hidden; position: relative;
 }
 #feed > li .snippet.clipped {
   -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
@@ -1057,7 +1043,8 @@ h1 { font-size: 1.3rem; }
 /* ---------- projects: documentation from added folders (docs.js) ---------- */
 .side-project > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docs-count { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 0.5rem; }
-.docs-picker { font: inherit; font-size: 0.82rem; padding: 0.3rem 0.6rem; border-radius: var(--radius-xs); border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+/* only what differs from the global select, whose chevron and padding stay */
+select.docs-picker { font-size: 0.82rem; padding-block: 0.3rem; border-radius: var(--radius-xs); background-color: var(--surface); color: var(--muted); }
 body.docs-open :is(#capture-slot, #type-row, #filter-bar, #feed, #feed-more, #feed-empty) { display: none !important; }
 .docs-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-bottom: 1rem; }
 .docs-crumbs { flex: 1 1 12rem; min-width: 0; font-size: 0.85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1075,11 +1062,7 @@ body.docs-open :is(#capture-slot, #type-row, #filter-bar, #feed, #feed-more, #fe
 .docs-group { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--heading); }
 .docs-group::before { content: "▸"; width: 0.7rem; color: var(--muted); }
 .docs-group[aria-expanded="true"]::before { content: "▾"; }
-.docs-group > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
-.docs-group[data-type="tutorial"] > span:first-of-type { color: var(--t-tutorial); }
-.docs-group[data-type="how-to"] > span:first-of-type { color: var(--t-how-to); }
-.docs-group[data-type="reference"] > span:first-of-type { color: var(--t-reference); }
-.docs-group[data-type="explanation"] > span:first-of-type { color: var(--t-explanation); }
+.docs-group > span:first-of-type { flex: 1; overflow-wrap: anywhere; color: var(--type, inherit); }
 .docs-pages { padding-left: 1.2rem; }
 .docs-page { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem 2rem; overflow-wrap: break-word; }
 .docs-page .md-view :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 5rem; color: var(--heading); line-height: 1.3; }
