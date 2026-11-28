@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/dantuck/pkb-cli/compare/v0.16.0...v0.17.0) (2026-11-28)
+
+
+### Features
+
+* **folders:** ignore folders in scans and mark new additions ([1741bff](https://github.com/dantuck/pkb-cli/commit/1741bff2c9abf70fa33d562bf4b18ee3187279b7))
+
 ## [0.16.0](https://github.com/dantuck/pkb-cli/compare/v0.15.0...v0.16.0) (2026-11-28)
 
 
