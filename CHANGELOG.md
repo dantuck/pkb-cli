@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/dantuck/pkb-cli/compare/v0.18.0...v0.19.0) (2026-11-28)
+
+
+### Features
+
+* **web:** edit entries in place and save on click away ([d1a0ef6](https://github.com/dantuck/pkb-cli/commit/d1a0ef6089326e6450e7a0bd0ae2cc50c110e810))
+
 ## [0.18.0](https://github.com/dantuck/pkb-cli/compare/v0.17.0...v0.18.0) (2026-11-28)
 
 
