@@ -89,6 +89,28 @@ def _make_snippet(body, limit=600):
     return cut.rstrip() + "…"
 
 
+_SEARCH_OPERATORS = {"and", "or", "not", "near"}
+
+
+def _make_excerpt(body, query, width=140):
+    """One plain-text line of `body` for a search result, starting a little
+    before the first word of `query` found in it (or at the top, when the match
+    was in the title or came from semantic ranking)."""
+    text = _SNIPPET_TITLE_RE.sub("", (body or "").lstrip("\n"), count=1)
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)  # links and images -> their text
+    text = re.sub(r"(?m)^\s*(?:#{1,6}|>|[-*]|\d+\.)\s+(?:\[[ xX]\]\s+)?", "", text)  # line markers
+    text = re.sub(r"(?m)^\s*(?:```.*|[|:\s-]*-{3,}[|:\s-]*)$", "", text)  # fences, table rules
+    text = " ".join(re.sub(r"[`|]|\*\*", " ", text).split())
+    lowered = text.lower()
+    hits = [lowered.find(term) for term in re.findall(r"\w+", query.lower()) if term not in _SEARCH_OPERATORS]
+    at = min((h for h in hits if h >= 0), default=0)
+    start = text.rfind(" ", 0, max(0, at - 40)) + 1 if at > 40 else 0
+    cut = text[start:start + width]
+    if start + width < len(text) and " " in cut:
+        cut = cut.rsplit(" ", 1)[0] + "…"
+    return ("…" if start else "") + cut
+
+
 class _StdoutRouter:
     """sys.stdout stand-in that sends each thread's prints to that thread's own
     capture buffer, and everything else to the real stream. contextlib's
@@ -194,18 +216,18 @@ def api_search(h, root):
     # concern purely a kb web thing.
     db_path = os.path.join(root, ".pkb", "fts.db")
     ids = [r[0] for r in rows]
-    snippets = {}
+    bodies = {}
     if ids:
         conn = sqlite3.connect(db_path)
         placeholders = ",".join("?" for _ in ids)
-        snippets = dict(conn.execute(
+        bodies = dict(conn.execute(
             f"SELECT id, body FROM fts WHERE id IN ({placeholders})", ids
         ).fetchall())
         conn.close()
 
     h.send_json({"items": [
         {"id": r[0], "title": r[1], "type": r[2], "path": r[3],
-         "snippet": _make_snippet(snippets.get(r[0]))}
+         "snippet": _make_snippet(bodies.get(r[0])), "excerpt": _make_excerpt(bodies.get(r[0]), query)}
         for r in rows
     ]})
 

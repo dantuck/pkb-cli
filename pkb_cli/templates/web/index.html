@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23ff8c00'/%3E%3Cpath d='M7 5h7a3 3 0 0 1 3 3v11H10a3 3 0 0 1-3-3z' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7 16a3 3 0 0 1 3-3h7' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
-<body :class="{ 'dock-todos': dockTodos }" x-data="kbApp()" x-init="init()" x-on:keydown.window="onKeydown($event)" x-on:click.window.capture="handleMediaClick($event)">
+<body :class="{ 'dock-todos': dockTodos }" x-data="kbApp()" x-init="init()" x-on:keydown.window="onKeydown($event)" x-on:click.window.capture="handleContentClick($event)">
 
 <header id="site-header">
 <div id="header-row">
@@ -15,17 +15,17 @@
   <span>
     <button class="pill-btn pill-inbox" title="Inbox" @click="inboxDrawerOpen = true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-      Inbox <span class="pill-count" :class="{ 'pill-count-hidden': !inboxLoaded, 'pill-count-empty': inboxLoaded && !inboxItems.length }"
+      <span class="pill-label">Inbox</span> <span class="pill-count" :class="{ 'pill-count-hidden': !inboxLoaded, 'pill-count-empty': inboxLoaded && !inboxItems.length }"
                   x-text="inboxLoaded ? inboxItems.length : ''"></span>
     </button>
     <button class="pill-btn" title="Todos" x-show="!dockTodos" @click="todoDrawerOpen = true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      Todos <span class="pill-count" :class="{ 'pill-count-hidden': !todoLoaded, 'pill-count-empty': todoLoaded && !todoItems.length }"
+      <span class="pill-label">Todos</span> <span class="pill-count" :class="{ 'pill-count-hidden': !todoLoaded, 'pill-count-empty': todoLoaded && !todoItems.length }"
                   x-text="todoLoaded ? todoItems.length : ''"></span>
     </button>
     <button class="pill-btn" title="Manage" @click="adminOpen = true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      Manage <span class="pill-count" :class="{ 'pill-count-hidden': !adminStatusLoaded, 'pill-count-empty': adminStatusLoaded && !adminStatus.needs_attention, 'pill-count-warn': adminStatus.needs_attention }"
+      <span class="pill-label">Manage</span> <span class="pill-count" :class="{ 'pill-count-hidden': !adminStatusLoaded, 'pill-count-empty': adminStatusLoaded && !adminStatus.needs_attention, 'pill-count-warn': adminStatus.needs_attention }"
                   x-text="adminStatusLoaded ? adminStatus.todo.length : ''"></span>
     </button>
     <button class="icon-btn" :title="themeLabel" @click="toggleTheme()">
@@ -38,11 +38,12 @@
     </button>
   </span>
 </div>
-<p id="status" :class="statusClass" x-text="statusText"></p>
+<p id="status" :class="statusClass" x-show="statusClass === 'err'" x-text="statusText" role="alert" style="display: none"></p>
 <div id="capture-slot">
 <div id="capture" :class="{ compact: captureCompact }"
      @focusout="captureFocusOut($event)">
-  <textarea id="capture-text" placeholder="Jot something down -- goes into today's journal..."
+  <textarea id="capture-text" aria-label="Add to today's journal"
+            :placeholder="captureMsg && !captureOpen ? captureMsg : 'Jot something down for today’s journal…'"
             x-model="captureText" @focus="captureOpen = true" @keydown="captureKeydown($event)"></textarea>
   <div class="capture-controls-wrap" :inert="captureCompact">
     <div class="capture-controls">
@@ -68,7 +69,7 @@
   <p class="side-label">Types</p>
   <button class="side-nav" :class="{ active: !activeType }" @click="activeType && setTypeFilter(activeType)">All</button>
   <template x-for="t in ALL_TYPES" :key="t">
-    <button class="side-nav" :class="{ active: activeType === t }" @click="setTypeFilter(t)" x-text="t"></button>
+    <button class="side-nav typed" :data-type="t" :class="{ active: activeType === t }" @click="setTypeFilter(t)"><span class="side-type" x-text="t"></span></button>
   </template>
   <template x-if="allTags.length">
     <div>
@@ -103,10 +104,10 @@
       <div class="admin-card-head">
         <strong>kb <span x-text="adminStatus.version"></span></strong>
         <button class="btn" @click="checkAdminUpdate()" :disabled="adminUpdateChecking || adminBusy"
-                x-text="adminUpdateChecking ? 'Checking...' : 'Check for updates'"></button>
+                x-text="adminUpdateChecking ? 'Checking…' : 'Check for updates'"></button>
       </div>
-      <p class="admin-hint" x-show="adminUpdate && adminUpdate.detail" x-text="adminUpdate && adminUpdate.detail"></p>
-      <p class="admin-hint warn" x-show="adminUpdate && adminUpdate.error" x-text="adminUpdate && adminUpdate.error"></p>
+      <p class="admin-hint" x-show="adminUpdate && adminUpdate.detail" x-text="dashes(adminUpdate && adminUpdate.detail)"></p>
+      <p class="admin-hint warn" x-show="adminUpdate && adminUpdate.error" x-text="dashes(adminUpdate && adminUpdate.error)"></p>
       <button class="btn btn-primary" x-show="adminUpdate && adminUpdate.update_available && adminUpdate.can_update"
               @click="adminApplyUpdate()" :disabled="adminBusy"
               x-text="adminConfirm === 'update' ? 'Click again to confirm update' : 'Update now'"></button>
@@ -119,7 +120,7 @@
       <div class="admin-card-head">
         <strong>Data repo</strong>
         <button class="btn" x-show="adminStatus.push.ahead" @click="adminPush()" :disabled="adminBusy">
-          Push <span x-text="adminStatus.push.ahead"></span> commit(s)
+          <span x-text="adminStatus.push.ahead === 1 ? 'Push 1 commit' : `Push ${adminStatus.push.ahead} commits`"></span>
         </button>
       </div>
       <p class="admin-hint">
@@ -131,13 +132,13 @@
 
     <div id="admin-status" x-show="adminStatusLoaded">
       <p id="admin-status-summary" :class="{ warn: adminStatus.needs_attention }"
-         x-text="adminStatus.needs_attention ? `${adminStatus.todo.length} thing(s) need attention` : 'all clear'"></p>
+         x-text="!adminStatus.needs_attention ? 'all clear' : adminStatus.todo.length === 1 ? '1 thing needs attention' : `${adminStatus.todo.length} things need attention`"></p>
       <ul id="admin-check-list">
         <template x-for="line in adminStatus.todo" :key="'todo:' + line">
-          <li class="todo" x-text="line"></li>
+          <li class="todo" x-text="dashes(line)"></li>
         </template>
         <template x-for="line in adminStatus.ok" :key="'ok:' + line">
-          <li class="ok" x-text="line"></li>
+          <li class="ok" x-text="dashes(line)"></li>
         </template>
       </ul>
       <button class="btn" x-show="adminStatus.needs_attention" @click="adminSetup()" :disabled="adminBusy"
@@ -286,7 +287,7 @@
     </div>
     <div class="admin-card">
       <strong>Credentials</strong>
-      <p class="admin-hint">Encrypted sync credentials are edited with <code>kb secrets</code> in a terminal -- they never pass through the browser.</p>
+      <p class="admin-hint">Encrypted sync credentials are edited with <code>kb secrets</code> in a terminal — they never pass through the browser.</p>
     </div>
   </div>
 
@@ -335,7 +336,7 @@
   </div>
   <div id="todo-list-view" x-show="!todoModalOpen">
   <div id="todo-filter-row">
-    <input type="text" placeholder="filter by title, id, label..." x-model="todoFilter">
+    <input type="text" placeholder="filter by title, id, label…" aria-label="Filter todos" x-model="todoFilter">
     <label class="todo-show-closed">
       <input type="checkbox" :checked="todoShowClosed" @change="toggleTodoShowClosed()"> show closed
     </label>
@@ -360,31 +361,34 @@
   </div>
   <ul id="todo-list">
     <template x-for="item in filteredTodos()" :key="item.id">
-      <li :class="[item.status !== 'closed' ? 'pri-' + priorityLevel(item.priority) : 'pri-closed', { closed: item.status === 'closed', snoozed: isSnoozed(item) }]"
+      <li :data-id="item.id" :class="[item.status !== 'closed' ? 'pri-' + priorityLevel(item.priority) : 'pri-closed', { closed: item.status === 'closed', snoozed: isSnoozed(item) }]"
           @click="openTodoModal(item)">
-        <span class="pri-dot" :title="`P${item.priority}`"></span>
-        <span class="todo-title" x-text="item.title"></span>
-        <span class="row-badge" :class="{ active: todoTypeFilter === item.type }" @click.stop="setTodoTypeFilter(item.type)" x-text="item.type"></span>
-        <span class="row-badge" x-show="item.status === 'closed'" x-text="item.status"></span>
-        <span class="row-badge due-badge" :class="{ overdue: isOverdue(item), snoozed: isSnoozed(item) }"
-              x-show="dueLabel(item)" x-text="dueLabel(item)"></span>
-        <button class="icon-btn todo-close" title="Reopen" x-show="item.status === 'closed'" @click.stop="reopenTodo(item)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+        <button type="button" class="todo-check" :class="{ confirming: todoConfirmId === item.id }"
+                :title="item.status === 'closed' ? 'Reopen' : todoConfirmId === item.id ? 'Click again to close' : `Close (P${item.priority})`"
+                :aria-label="`${item.status === 'closed' ? 'Reopen' : todoConfirmId === item.id ? 'Confirm close' : 'Close'}: ${item.title}`"
+                @click.stop="item.status === 'closed' ? reopenTodo(item) : confirmCloseTodo(item)"
+                @mouseleave="todoConfirmId = ''" @blur="todoConfirmId = ''">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
         </button>
-        <button class="icon-btn todo-close" :class="{ confirming: todoConfirmId === item.id }"
-                :title="todoConfirmId === item.id ? 'Click again to close' : 'Close'"
-                x-show="item.status !== 'closed'" @click.stop="confirmCloseTodo(item)" @mouseleave="todoConfirmId = ''">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+        <div class="todo-main">
+          <button type="button" class="todo-title" x-text="item.title"></button>
+          <span class="todo-meta">
+            <button type="button" class="row-badge" x-show="item.type && item.type !== 'task'" :class="{ active: todoTypeFilter === item.type }"
+                    @click.stop="setTodoTypeFilter(item.type)" x-text="item.type"></button>
+            <span class="row-badge" x-show="item.status === 'closed'" x-text="item.status"></span>
+            <span class="row-badge due-badge" :class="{ overdue: isOverdue(item), snoozed: isSnoozed(item) }"
+                  x-show="dueLabel(item)" x-text="dueLabel(item)"></span>
+          </span>
+        </div>
       </li>
     </template>
   </ul>
   <p id="todo-empty" x-show="todoItems.length === 0">No open todos.</p>
   <p id="todo-empty" x-show="todoItems.length > 0 && filteredTodos().length === 0">No todos match this filter.</p>
   <div id="todo-add-row">
-    <input id="todo-add-title" type="text" placeholder="new todo title..." x-model="todoAdd.title" @keydown.enter="addTodo()">
+    <input id="todo-add-title" type="text" placeholder="new todo title…" x-model="todoAdd.title" @keydown.enter="addTodo()">
     <input id="todo-add-due" type="text" placeholder="reminder (optional), e.g. 2h or tomorrow 9am" x-model="todoAdd.due"
-           @keydown.enter="addTodo()" title="optional: when to be reminded -- 30m, 2h, 3d, tomorrow, friday 5pm, 2026-11-02">
+           @keydown.enter="addTodo()" title="optional: when to be reminded — 30m, 2h, 3d, tomorrow, friday 5pm, 2026-11-02">
     <template x-if="todoAddExpanded">
       <div class="todo-add-details">
         <textarea rows="3" placeholder="description (optional)" x-model="todoAdd.description"></textarea>
@@ -441,7 +445,7 @@
           <template x-for="l in (todoModalItem ? todoModalItem.labels : []) || []" :key="l">
             <span class="tag">
               <span x-text="l"></span>
-              <span class="x" @click.stop="removeTodoLabel(l)">×</span>
+              <button type="button" class="x" aria-label="Remove" @click.stop="removeTodoLabel(l)">×</button>
             </span>
           </template>
         </span>
@@ -456,7 +460,7 @@
           <template x-for="d in todoModalBlockedBy" :key="d.id">
             <span class="tag" :class="{ closed: d.status !== 'open' }" :title="d.title">
               <span x-text="d.id"></span>
-              <span class="x" @click.stop="removeTodoDep(d.id, 'blocked_by')">×</span>
+              <button type="button" class="x" aria-label="Remove" @click.stop="removeTodoDep(d.id, 'blocked_by')">×</button>
             </span>
           </template>
           <span class="edit-msg" x-show="!todoModalDepsLoading && !todoModalBlockedBy.length">none</span>
@@ -468,7 +472,7 @@
           <template x-for="d in todoModalBlocks" :key="d.id">
             <span class="tag" :class="{ closed: d.status !== 'open' }" :title="d.title">
               <span x-text="d.id"></span>
-              <span class="x" @click.stop="removeTodoDep(d.id, 'blocks')">×</span>
+              <button type="button" class="x" aria-label="Remove" @click.stop="removeTodoDep(d.id, 'blocks')">×</button>
             </span>
           </template>
           <span class="edit-msg" x-show="!todoModalDepsLoading && !todoModalBlocks.length">none</span>
@@ -533,7 +537,7 @@
     <span id="entry-modal-actions">
       <span class="edit-msg header-msg" :class="{ err: modalSaveErr }" x-show="!modalEditing && modalSaveMsg" x-text="modalSaveMsg" role="status"></span>
       <button class="link-btn" x-show="!modalLoadError && !modalReadonly && !modalEditing" @click="showModalEdit()">edit</button>
-      <button class="icon-btn" title="Close" @click="requestCloseEntry()">
+      <button class="icon-btn entry-close" title="Close" aria-label="Close" @click="requestCloseEntry()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </span>
@@ -548,6 +552,14 @@
     <div class="readonly-banner" x-show="!modalLoading && !modalLoadError && modalReadonly">
       <span>Synced from <span x-text="modalReadonly && modalReadonly.label"></span> — read-only here.</span>
       <a x-show="modalReadonly && modalReadonly.url" :href="modalReadonly && modalReadonly.url" target="_blank" rel="noopener">Edit at the source →</a>
+    </div>
+    <!-- an expanded feed row already shows these; the overlay needs its own -->
+    <div class="entry-meta" x-show="!entryInline && !modalEditing && !modalLoading && !modalLoadError && modalType">
+      <span class="type-badge typed" :data-type="modalType" x-text="modalType"></span>
+      <span x-show="modalCreated" x-text="modalCreated && formatDay(modalCreated)"></span>
+      <template x-for="t in modalTags" :key="t">
+        <button type="button" class="tag" @click="setTagFilter(t); requestCloseEntry()" x-text="t"></button>
+      </template>
     </div>
     <div class="edit-panel" :class="{ editing: modalEditing }" x-show="!modalLoading && !modalLoadError">
       <div class="md-view view-editable" :class="{ 'is-readonly': modalReadonly }" x-show="!modalEditing" x-html="modalViewHtml" @click="viewClick($event)"></div>
@@ -578,7 +590,7 @@
           </span>
         </div>
         <div class="edit-split" :class="'mode-' + modalMode">
-        <textarea class="edit-body" rows="6" placeholder="Write in markdown..." x-model="modalBody" x-show="modalMode === 'split'"
+        <textarea class="edit-body" rows="6" placeholder="Write in markdown…" x-model="modalBody" x-show="modalMode === 'split'"
                   @input="autosizeTextarea($event.target); modalDiscardArmed = false"
                   @keyup="updateToolActive()" @click="updateToolActive()" @select="updateToolActive()"
                   @keydown="mdKeydown($event)" @paste="mdPaste($event)"
@@ -596,7 +608,7 @@
             <template x-for="t in modalTags" :key="t">
               <span class="tag" @click.stop="setTagFilter(t)">
                 <span x-text="t"></span>
-                <span class="x" @click.stop="removeModalTag(t)">×</span>
+                <button type="button" class="x" aria-label="Remove" @click.stop="removeModalTag(t)">×</button>
               </span>
             </template>
           </span>
@@ -616,9 +628,9 @@
           <span class="label">links</span>
           <span>
             <template x-for="l in modalLinks" :key="l">
-              <span class="tag" @click.stop="setTagFilter(l)">
-                <span x-text="l"></span>
-                <span class="x" @click.stop="removeModalLink(l)">×</span>
+              <span class="tag">
+                <button type="button" class="tag-open" x-text="l" :title="`Open ${linkTitle(l)}`" @click.stop="openLinkedEntry(l)"></button>
+                <button type="button" class="x" aria-label="Remove" @click.stop="removeModalLink(l)">×</button>
               </span>
             </template>
           </span>
@@ -675,7 +687,7 @@
                       @mousedown.prevent @click="mdApply($el.closest('.edit-form').querySelector('textarea.edit-body'), b.id)" x-text="b.label"></button>
             </template>
         </span>
-        <textarea class="edit-body" rows="10" placeholder="body (markdown)..." x-model="newEntryBody" x-show="!newEntryPreview"
+        <textarea class="edit-body" rows="10" placeholder="body (markdown)…" x-model="newEntryBody" x-show="!newEntryPreview"
                   @keydown="mdKeydown($event)" @paste="mdPaste($event)"></textarea>
         <div class="md-view" x-show="newEntryPreview" x-html="renderMarkdown(newEntryBody)"></div>
 
@@ -692,7 +704,7 @@
             <template x-for="t in newEntryTags" :key="t">
               <span class="tag">
                 <span x-text="t"></span>
-                <span class="x" @click.stop="newEntryTags = newEntryTags.filter((x) => x !== t)">×</span>
+                <button type="button" class="x" aria-label="Remove" @click.stop="newEntryTags = newEntryTags.filter((x) => x !== t)">×</button>
               </span>
             </template>
           </span>
@@ -714,7 +726,7 @@
             <template x-for="l in newEntryLinks" :key="l">
               <span class="tag">
                 <span x-text="l"></span>
-                <span class="x" @click.stop="newEntryLinks = newEntryLinks.filter((x) => x !== l)">×</span>
+                <button type="button" class="x" aria-label="Remove" @click.stop="newEntryLinks = newEntryLinks.filter((x) => x !== l)">×</button>
               </span>
             </template>
           </span>
@@ -741,7 +753,7 @@
 <div class="palette-panel" role="dialog" aria-modal="true" :class="{ open: paletteOpen }" :aria-hidden="!paletteOpen" :inert="!paletteOpen">
   <div class="palette-input-row">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-    <input type="text" placeholder="Jump to an entry..." x-ref="paletteInput"
+    <input type="text" placeholder="Jump to an entry…" x-ref="paletteInput"
            x-model="paletteQuery" @input="onPaletteInput()" @keydown="paletteKeydown($event)">
     <kbd class="search-kbd">esc</kbd>
   </div>
@@ -749,7 +761,8 @@
     <template x-for="(item, i) in paletteResults" :key="item.id">
       <li :class="{ active: i === paletteHighlight }" @mouseenter="paletteHighlight = i" @click="openPaletteResult(item)">
         <span class="palette-result-title" x-text="item.title || item.id"></span>
-        <span class="row-badge" x-text="item.type"></span>
+        <span class="type-badge typed" :data-type="item.type" x-text="item.type"></span>
+        <span class="palette-result-excerpt" x-show="item.excerpt" x-text="item.excerpt"></span>
       </li>
     </template>
   </ul>
@@ -761,7 +774,7 @@
 <div id="type-row">
   <button class="type-chip" :class="{ active: !activeType }" @click="setTypeFilter(null)">All</button>
   <template x-for="t in ALL_TYPES" :key="t">
-    <button class="type-chip" :class="{ active: activeType === t }" @click="setTypeFilter(t)" x-text="t"></button>
+    <button class="type-chip typed" :data-type="t" :class="{ active: activeType === t }" @click="setTypeFilter(t)" x-text="t"></button>
   </template>
 </div>
 
@@ -771,16 +784,20 @@
 </div>
 
 <ul id="feed">
-  <template x-for="item in feedItems" :key="item.id || item.title">
+  <template x-for="(item, i) in feedItems" :key="item.id || item.title">
     <li :data-id="item.id" :class="{ expanded: entryInline && modalEntryId === item.id && !modalLoading, editing: entryInline && modalEntryId === item.id && modalEditing }" @click="item.id && openEntryModal(item, $el)">
+      <h2 class="day-head" x-show="dayHeading(i)" x-text="dayHeading(i)" @click.stop></h2>
       <div class="meta">
-        <span class="stamp" :title="item.created || ''" x-text="itemStamp(item)"></span>
+        <span class="type-badge typed" :data-type="item.type" x-text="item.type"></span>
+        <span class="stamp" :title="item.created || ''" x-text="itemTime(item)"></span>
       </div>
-      <div class="title" x-text="item.title || item.id"></div>
-      <div class="md-view snippet" x-show="item.snippet" x-html="renderMarkdown(item.snippet)"></div>
+      <!-- a button so Tab reaches the entry; its click bubbles to the row -->
+      <button type="button" class="title" x-text="item.title || item.id"></button>
+      <div class="md-view snippet" x-show="item.snippet" x-html="renderMarkdown(item.snippet)" x-init="watchClip($el)"></div>
+      <span class="show-more" aria-hidden="true">Show more</span>
       <span class="tags-row">
         <template x-for="tag in item.tags || []" :key="tag">
-          <span class="tag" @click.stop="setTagFilter(tag)" x-text="tag"></span>
+          <button type="button" class="tag" @click.stop="setTagFilter(tag)" x-text="tag"></button>
         </template>
       </span>
     </li>
