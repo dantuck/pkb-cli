@@ -52,6 +52,9 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
 
 ## What's in it
 
+An open page reloads its lists when your notes change, such as after a
+`kb sync`. A hidden tab stops listening and catches up when you return to it.
+
 - **Feed** — the main view: your Diataxis content, newest first, grouped by
   day and colour-coded by type (long entries are cut short; **Show more** opens
   them). Filter by

@@ -288,6 +288,33 @@ class KbWebTest(unittest.TestCase):
         for host in (f"127.0.0.1:{self.port}", f"localhost:{self.port}", f"[::1]:{self.port}", "localhost"):
             self.assertEqual(self.request("GET", "/api/health", headers={"Host": host})[0], 200, host)
 
+    def test_events_send_the_data_version_on_connecting_and_when_it_changes(self):
+        db = os.path.join(self.root, ".pkb", "fts.db")
+        existed = os.path.exists(db)
+        os.makedirs(os.path.dirname(db), exist_ok=True)
+        with open(db, "ab"):
+            pass
+        if not existed:
+            self.addCleanup(os.remove, db)
+
+        def next_version(resp):
+            for _ in range(500):
+                line = resp.fp.readline()
+                if line.startswith(b"data: "):
+                    return line[len(b"data: "):].strip()
+            self.fail("no version event")
+
+        with mock.patch.object(kb_web.time, "sleep", lambda seconds: threading.Event().wait(0.01)):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+            self.addCleanup(conn.close)
+            conn.request("GET", "/api/events")
+            resp = conn.getresponse()
+            first = next_version(resp)
+            with open(db, "ab") as f:
+                f.write(b"x")
+            self.assertNotEqual(next_version(resp), first)
+            resp.close()
+
     def test_same_origin_post_is_allowed(self):
         headers = {"Origin": f"http://127.0.0.1:{self.port}"}
         with patched_kb_web() as kb:

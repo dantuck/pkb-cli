@@ -965,16 +965,10 @@ def api_admin_status(h, root):
 def api_events(h, root):
     """Server-Sent Events stream so open tabs learn about new data (a sync
     from another process, an edit from another tab) without polling the
-    content endpoints themselves. Watches fts.db's PRAGMA data_version and
-    emits a `changed` event when it moves -- the client reacts by re-running
-    the same loadFeed/loadInbox/etc. calls it already uses everywhere else,
-    so this stream carries no payload of its own.
-
-    data_version only detects external writes when re-queried on the *same*
-    connection over time -- a fresh connection always reports the baseline
-    value for itself, since it has nothing yet to compare against -- so this
-    holds one sqlite3 connection open for the life of the stream rather than
-    reconnecting each poll."""
+    content endpoints themselves. Sends a `version` event -- fts.db's
+    modification time and size -- on connecting and whenever that moves. The
+    client reloads its lists when the version differs from the last one it
+    saw, which also covers whatever changed while it was disconnected."""
     db_path = os.path.join(root, ".pkb", "fts.db")
     if not os.path.exists(db_path):
         h.send_json({"error": "no search index found -- run `kb index` first"}, status=503)
@@ -986,26 +980,23 @@ def api_events(h, root):
     h.send_header("Connection", "keep-alive")
     h.end_headers()
 
-    conn = sqlite3.connect(db_path)
-
-    def data_version():
-        return conn.execute("PRAGMA data_version").fetchone()[0]
-
+    sent = None
     try:
-        last_version = data_version()
         while True:
-            time.sleep(2)
-            version = data_version()
-            if version != last_version:
-                last_version = version
-                h.wfile.write(b"event: changed\ndata: {}\n\n")
+            try:
+                st = os.stat(db_path)
+                version = f"{st.st_mtime_ns}-{st.st_size}"
+            except FileNotFoundError:
+                version = sent  # being rebuilt: report it once it's back
+            if version != sent:
+                sent = version
+                h.wfile.write(f"event: version\ndata: {version}\n\n".encode())
             else:
-                h.wfile.write(b": ping\n\n")  # comment line -- keeps proxies/idle timeouts from dropping the connection
+                h.wfile.write(b": ping\n\n")  # comment line -- also how a closed tab is noticed
             h.wfile.flush()
+            time.sleep(2)
     except OSError:
         pass  # client navigated away or closed the tab (covers BrokenPipeError/ConnectionResetError, both subclasses)
-    finally:
-        conn.close()
 
 
 @route("POST", "/api/push")
