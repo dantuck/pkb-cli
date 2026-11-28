@@ -19,8 +19,26 @@ otherwise every `.md` file under the folder is. Hidden folders,
 `node_modules`, `vendor`, build output and docs-site menus (`_sidebar.md` and
 the like) are left out.
 
+Run `kb folders scan ~/Code --add` again whenever you start new projects: it
+adds only those that aren't on the list yet, and marks them `new`.
+
 `kb folders list` shows what is added. `kb folders rm my-app` takes a folder
 off the list and leaves its files alone.
+
+## Leave folders out of scans
+
+A later `scan --add` brings back anything you only removed. To keep a folder
+out, ignore it:
+
+```bash
+kb folders ignore my-app                    # removes it and keeps it out
+kb folders ignore ~/Code/archive            # a directory and everything under it
+kb folders ignore                           # list what is ignored
+kb folders unignore ~/Code/archive          # let scans find it again
+```
+
+Ignoring a parent directory doesn't remove folders under it that are already
+added. `kb folders add` on an ignored folder adds it and stops ignoring it.
 
 ## Search and read in a terminal
 

@@ -12,7 +12,10 @@ kb search "<query>" [--type T] [--tag TAG] [--all] [--project NAME] [--keyword|-
 kb folders add <path> [--name NAME] | rm <name> | list  [--json]
                                   read other folders' markdown in place (nothing in them changes)
 kb folders scan <dir> [--depth N] [--add] [--json]
-                                  find projects with a docs/ folder; --add adds them all
+                                  find projects with a docs/ folder; --add adds those not
+                                  yet added, marked "new"
+kb folders ignore [<name|dir>] | unignore <dir>  [--json]
+                                  keep folders out of scans (no argument: list them)
 kb inbox [--plain] [--json]                interactive triage: promote / redirect / discard
 kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage (no terminal needed)
 kb triage [--json]                read-only overdue-inbox report

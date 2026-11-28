@@ -112,6 +112,38 @@ class FoldersTest(unittest.TestCase):
         self.add()
         self.assertTrue(folders.scan(os.path.join(self.tmp, "code"))["found"][0]["added"])
 
+    def test_ignored_folders_stay_out_of_scans_until_added_or_unignored(self):
+        code = os.path.join(self.tmp, "code")
+        self.add()
+        self.assertEqual(folders.ignore_folder("widget"), {"ignored": self.project, "removed": "widget"})
+        self.assertEqual(folders.list_folders(), [])
+        scanned = folders.scan(code)
+        self.assertEqual((scanned["found"], scanned["ignored"]), ([], [self.project]))
+        self.assertEqual(folders.unignore_folder(self.project), {"unignored": self.project})
+        self.assertIn("not ignored", folders.unignore_folder(self.project)["error"])
+        self.assertEqual(len(folders.scan(code)["found"]), 1)
+        # a parent covers everything under it, and adding by hand overrides an ignore
+        self.assertEqual(folders.ignore_folder(code), {"ignored": code, "removed": None})
+        self.assertEqual(folders.scan(code)["found"], [])
+        folders.ignore_folder(self.project)
+        self.add()
+        self.assertEqual(folders.list_ignored(), [code])
+        self.assertIn("error", folders.ignore_folder("nope"))
+
+    def test_scan_add_marks_only_what_it_just_added_as_new(self):
+        code = os.path.join(self.tmp, "code")
+        write(os.path.join(code, "gadget", "docs", "a.md"), "# A\n")
+        self.add()
+        lines = self.kb("folders", "scan", code, "--add").stdout.splitlines()
+        self.assertEqual([line.split()[:2] for line in lines], [["new", "gadget"], ["added", "widget"]])
+        again = json.loads(self.kb("folders", "scan", code, "--add", "--json").stdout)
+        self.assertEqual([f["new"] for f in again["found"]], [False, False])
+        self.assertIn("removed 'gadget'", self.kb("folders", "ignore", "gadget").stdout)
+        self.assertIn("gadget", self.kb("folders", "ignore").stdout)
+        self.assertIn("skipped 1 ignored", self.kb("folders", "scan", code, "--add").stdout)
+        self.assertEqual(self.kb("folders", "unignore", os.path.join(code, "gadget")).returncode, 0)
+        self.assertEqual(self.kb("folders", "ignore", "nope").returncode, 1)
+
     def test_opener_uses_only_editors_that_open_a_window(self):
         with mock.patch.object(folders.sys, "platform", "darwin"), \
                 mock.patch.object(folders.shutil, "which", lambda name: f"/bin/{name}"):
