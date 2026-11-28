@@ -199,7 +199,7 @@ def api_search(h, root):
     include_all = h.query.get("all", ["0"])[0] in ("1", "true")
     only = h.query.get("project", [None])[0]
     pages = []
-    if not tag and h._local_host():
+    if not tag:
         pages = [
             {"id": p["id"], "title": p["title"], "type": p["type"] or "doc", "path": p["path"],
              "project": p["project"], "excerpt": _make_excerpt(p["body"], query)}
@@ -247,15 +247,10 @@ def api_search(h, root):
 
 
 # ---------- added folders (kb folders): documentation read in place ----------
-# These serve files from elsewhere on the machine, so even reads insist on a
-# loopback Host. Folders can only be added from the command line.
+# Folders can only be added from the command line.
 
-def _folder_reply(h, make):
-    if not h._local_host():
-        h.send_json({"error": "refused: open kb web by its 127.0.0.1 address"}, status=403)
-        return
-    result = make()
-    h.send_json(result, status=404 if isinstance(result, dict) and "error" in result else 200)
+def _folder_reply(h, result):
+    h.send_json(result, status=404 if "error" in result else 200)
 
 
 def _query_path(h):
@@ -264,28 +259,26 @@ def _query_path(h):
 
 @route("GET", "/api/folders")
 def api_folders(h, root):
-    _folder_reply(h, lambda: {"items": folders.folder_summaries()})
+    _folder_reply(h, {"items": folders.folder_summaries()})
 
 
 @route("GET", "/api/folders/{name}")
 def api_folder(h, root, name):
-    def make():
-        result = folders.folder_pages(unquote(name))
-        for page in result.get("pages", []):
-            del page["file"]
-        return result
-    _folder_reply(h, make)
+    result = folders.folder_pages(unquote(name))
+    for page in result.get("pages", []):
+        del page["file"]
+    _folder_reply(h, result)
 
 
 @route("GET", "/api/folders/{name}/page")
 def api_folder_page(h, root, name):
-    _folder_reply(h, lambda: folders.get_page(unquote(name), _query_path(h)))
+    _folder_reply(h, folders.get_page(unquote(name), _query_path(h)))
 
 
 @route("GET", "/api/folders/{name}/file")
 def api_folder_file(h, root, name):
     """An image or video a page refers to, from inside its folder."""
-    path = folders.media_path(unquote(name), _query_path(h)) if h._local_host() else None
+    path = folders.media_path(unquote(name), _query_path(h))
     if path is None:
         h.send_json({"error": "not found"}, status=404)
         return
@@ -301,7 +294,7 @@ def api_folder_file(h, root, name):
 def api_folder_open(h, root, name):
     """Open a page's file on this machine, in a windowed editor or the system's default."""
     path = (h.read_json() or {}).get("path") or ""
-    _folder_reply(h, lambda: folders.open_page(unquote(name), path))
+    _folder_reply(h, folders.open_page(unquote(name), path))
 
 
 @route("GET", "/api/feed")
@@ -1073,6 +1066,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = parsed.path
         self.query = parse_qs(parsed.query)
         self._response_started = False
+        # before anything is read or served, so no route can forget it
+        if not self._local_host():
+            self.send_json({"error": "refused: open kb web by its 127.0.0.1 address"}, status=403)
+            return
         if method != "GET" and not self._same_origin():
             self.send_json({"error": "cross-origin request refused"}, status=403)
             return
@@ -1094,7 +1091,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_json({"error": f"no route for {method} {path}"}, status=404)
 
     def _local_host(self):
-        """True when the page was asked for by a loopback name, which blocks DNS rebinding."""
+        """True when the request names this server by a loopback address. A website that points its
+        own name at 127.0.0.1 (DNS rebinding) is same-origin to the browser, so without this it could
+        read every entry."""
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
         return host in ("127.0.0.1", "localhost", "::1")
 
@@ -1104,9 +1103,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         Content-Type, so without this any site open in the same browser could
         POST to 127.0.0.1 -- now including `kb update`/`kb setup`. Browsers
         always send Origin on cross-origin POSTs; non-browser clients (curl,
-        the tests) send none and pass. The Host check also blocks DNS rebinding."""
-        if not self._local_host():
-            return False
+        the tests) send none and pass."""
         origin = self.headers.get("Origin")
         return origin is None or urlsplit(origin).netloc == self.headers.get("Host")
 
