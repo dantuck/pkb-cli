@@ -16,7 +16,7 @@ either way, using a small Cloudflare Worker you deploy to your own account
   close or snooze it.
 - Web Push is end-to-end encrypted to your phone, so Google's push service relays
   it without being able to read it. Titles do show on your lock screen, though.
-- The same page lists your TODOs by title, with **Close** and **Snooze** buttons. Those
+- The same page lists your TODOs by title, with **Done** and **Snooze** buttons. Those
   go to the Worker, and the next `kb remind check` on your computer applies them.
 - Your desktop still gets its own notification too.
 
@@ -100,8 +100,8 @@ as above.
 ## Close and snooze from your phone
 
 Open the Worker's page: each TODO that has a due date is listed with its title, priority
-and when it's due. **Close** closes it; **Snooze 1h / 3h / 1d / 1w** hides it until then
-and reminds you again. Nothing is instant: the request waits on the Worker until
+and when it's due. Tap one: **Done** closes it; **Snooze** (**1h**, **3h**, **Tomorrow** at 9
+in the phone's time zone, or **1w**) hides it until then and reminds you again. Nothing is instant: the request waits on the Worker until
 `kb remind check` next runs on your computer (every five minutes, and only while it's on
 and awake), applies it with `bd`, and uploads the new state. To do it right away, run
 `kb remind push sync`. The page and the push reminders reflect the request immediately.

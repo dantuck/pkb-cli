@@ -176,9 +176,10 @@ saved them to the machine-local `push` key in `~/.config/kb/config.json` (see
 [config](config.md#machine-local-preferences)), every `kb remind check` run replaces the
 Worker's reminders with the current set. Only each unclosed, dated TODO's id, title, due time
 and priority are uploaded, never descriptions or comments; a snoozed TODO reports when its snooze
-ends. The Worker sends one push per run, listing ids only, and repeats an overdue one every 4
+ends. The Worker sends one push per run, listing the first three due titles (a TODO without a
+title shows its id), and repeats an overdue one every 4
 hours. The phone page, opened with the phone token, lists those TODOs by title and can close or
-snooze them (1h, 3h, 1d, 1w); the Worker queues each request, and the next `check` (or `push
+snooze them (1h, 3h, tomorrow 9am, 1w); the Worker queues each request, and the next `check` (or `push
 sync`) fetches the queue, applies it with `bd`, acknowledges it and only then uploads, so a
 TODO the phone just closed isn't put back. A request that can't be applied (the TODO is gone)
 prints a warning and is dropped. A failed upload prints a warning to stderr and never fails

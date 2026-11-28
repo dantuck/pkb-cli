@@ -1,7 +1,8 @@
-"""Phone reminders: upload each TODO's id + due time to the kb-push Cloudflare Worker
+"""Phone reminders: upload each dated TODO to the kb-push Cloudflare Worker
 (templates/worker), which sends the Web Push when it comes due -- so a reminder still
 arrives while this machine is asleep. Only each TODO's id, title, due time and priority
-leave the machine (never descriptions or comments), and the push itself carries ids only.
+leave the machine (never descriptions or comments), and the push lists the first few
+due titles.
 The phone page can close or snooze a TODO: those requests wait on the Worker until a
 `kb remind check` (or `push sync`) picks them up and applies them here.
 

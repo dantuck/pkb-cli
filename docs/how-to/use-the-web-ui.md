@@ -47,7 +47,9 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
 
 ## What's in it
 
-- **Feed** — the main view: your Diataxis content, newest first. Filter by
+- **Feed** — the main view: your Diataxis content, newest first, grouped by
+  day and colour-coded by type (long entries are cut short; **Show more** opens
+  them). Filter by
   type with the chips along the top (`tutorials`, `how-to`, `reference`,
   `explanation`, or All), or click any tag on an entry to filter by that tag
   (`clear` removes the filter). Click an entry to open it.
@@ -60,6 +62,9 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
   editing the file plus `kb tag`/`kb link` — never hand-edited frontmatter.
   Under the rendered entry, a **Linked from** list shows the entries that link
   to it (the same data as `kb links <id>`); click one to open it.
+  Task list boxes (`- [ ]`) can be ticked right there, which saves the entry,
+  and code blocks have a **Copy** button. Entries with tables or nested lists
+  are edited as markdown source rather than visually.
   Entries mirrored from an external source (`sources/…`) are read-only: the
   modal shows a banner linking to the origin instead of an edit button.
 - **Write a full entry…** (link beside the Jot box's **Add** button) — opens a modal to
@@ -67,8 +72,8 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
   type, title, markdown body (with a preview toggle), tags, and links, then
   **create**. Equivalent to `kb new <type> "<title>" --tags ... --links ...`.
 - **Search (⌘K)** — a command-palette-style jump-to-entry search over title
-  and content, the same index `kb search` uses.
-- **Capture** — the box at the bottom of the feed. Text typed here goes into
+  and content, the same index `kb search` uses, with a line of each match.
+- **Capture** — the **Jot** bar above the feed. Text typed here goes into
   *today's journal entry*, equivalent to `kb journal -m "<text>"` — this is
   quick capture, not a core-content entry.
 - **Inbox** (header button, with a live count) — everything waiting for
@@ -81,7 +86,8 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
   once **show closed** is on), add a todo (with optional description and
   labels), and open one to change priority/type/assignee/labels/description,
   manage `blocked by`/`blocks` dependencies, add comments, and close, reopen,
-  or permanently delete it.
+  or permanently delete it. The circle on each row (coloured by priority)
+  closes it on a second click.
 - **Manage** (header button) — a tabbed panel that can run nearly everything
   `kb` can manage, with command output shown inline. Only one task runs at a
   time; a second request is refused until the first finishes.
@@ -109,6 +115,9 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
   State-changing requests are also refused unless they come from this page
   itself (same-origin), so another site open in your browser can't trigger them.
 - **Theme toggle** — light / dark / system, in the header.
+- **Keyboard** — `⌘K`/`Ctrl-K` search, `n` new entry, `j`/`k` next/previous
+  entry, `Enter` open the focused one, `e` edit it, `Esc` close. Tab reaches
+  every entry, todo and tag.
 
 ## When to reach for it instead of the CLI
 
