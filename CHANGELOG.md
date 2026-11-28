@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.16.0](https://github.com/dantuck/pkb-cli/compare/v0.15.0...v0.16.0) (2026-11-28)
+
+
+### Features
+
+* browse and search documentation in other folders ([92dfc02](https://github.com/dantuck/pkb-cli/commit/92dfc02b0c3e4a0ec9b8efb50e248e98021cd81c))
+* **remind:** match kb web colours and add a tomorrow snooze ([d6200f9](https://github.com/dantuck/pkb-cli/commit/d6200f946f4ae9ce298bc8cd12e8fd4762fc187f))
+* **web:** render tables and task lists, tidy the feed, add shortcuts ([3e15bfc](https://github.com/dantuck/pkb-cli/commit/3e15bfc02869b97739f561129a21d9032c63690b))
+
+
+### Bug Fixes
+
+* **web:** drop the live-update stream while a tab is hidden ([e66b33b](https://github.com/dantuck/pkb-cli/commit/e66b33b761608542f1e17c69a7274d5ddb7c61dc))
+* **web:** keep wrapped list items together and render dividers ([fa10793](https://github.com/dantuck/pkb-cli/commit/fa10793f73a6c41e722dbc8c133a61f59b1b56c5))
+* **web:** open the linked entry when a link chip is clicked ([3e15bfc](https://github.com/dantuck/pkb-cli/commit/3e15bfc02869b97739f561129a21d9032c63690b))
+* **web:** refuse requests made under another host name ([31ac56c](https://github.com/dantuck/pkb-cli/commit/31ac56ca1745c36ff560678492adf9480731a1c7))
+* **web:** start the app once and drop duplicated state ([5c5f525](https://github.com/dantuck/pkb-cli/commit/5c5f525bfdb0faf210d9a3cba83777ba406cf646))
+* **web:** stop the editor's ⌘K link shortcut also opening search ([3e15bfc](https://github.com/dantuck/pkb-cli/commit/3e15bfc02869b97739f561129a21d9032c63690b))
+
+
+### Performance Improvements
+
+* **folders:** resolve only linked files when listing pages ([ba9608a](https://github.com/dantuck/pkb-cli/commit/ba9608a854817509c467064059d7fd0f5e4ed74e))
+
+
+### Documentation
+
+* cover the new web UI and correct what notifications show ([e510a0d](https://github.com/dantuck/pkb-cli/commit/e510a0dff0fe71caf2bc02e0dc2bf1f372dd7176))
+
 ## [0.15.0](https://github.com/dantuck/pkb-cli/compare/v0.14.0...v0.15.0) (2026-11-15)
 
 
