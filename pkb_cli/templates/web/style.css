@@ -877,7 +877,9 @@ button.tag { font-family: inherit; line-height: inherit; border: 0; }
   box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .modal-panel.inline.open { display: flex; opacity: 1; transform: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.modal-panel.inline .modal-panel-header { position: absolute; top: 0.7rem; right: 0.8rem; padding: 0; border-bottom: none; }
+.modal-panel.inline .modal-panel-header {
+  position: absolute; top: var(--meta-mid, 1.9rem); transform: translateY(-50%); right: 0.8rem; padding: 0; border-bottom: none;
+}
 .modal-panel.inline .modal-panel-header .stamp { display: none; }
 .modal-panel.inline .modal-panel-body { padding: 0.2rem 0 0; overflow: visible; }
 
@@ -906,7 +908,6 @@ button.tag { font-family: inherit; line-height: inherit; border: 0; }
   .edit-split.mode-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
-.edit-tabs { align-items: center; }
 .md-toolbar { display: inline-flex; align-items: center; gap: 0.1rem; margin-left: auto; padding-bottom: 0.15rem; flex-wrap: wrap; }
 .md-toolbar-bare { display: flex; margin: 0 0 0.3rem; }
 .md-tool {
@@ -931,28 +932,40 @@ button.tag { font-family: inherit; line-height: inherit; border: 0; }
   background: transparent; border: none; border-radius: 0;
 }
 .edit-panel .edit-body:focus { box-shadow: none; }
-.edit-panel .edit-body + .md-view { min-height: 8rem; }
-.edit-tabs { display: flex; gap: 1.1rem; border-bottom: 1px solid var(--divider); }
-.edit-tab {
-  font: inherit; font-size: 0.82rem; color: var(--muted); background: none; border: none; cursor: pointer;
-  padding: 0.25rem 0; margin-bottom: -1px; border-bottom: 2px solid transparent;
-}
-.edit-tab:hover { color: var(--text); }
-.edit-tab.active { color: var(--heading); border-bottom-color: var(--accent); font-weight: 600; }
-.edit-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.6rem 0 0.2rem; margin-top: 0.3rem; }
-.edit-actions .btn { padding: 0.3rem 0.9rem; font-size: 0.85rem; }
+.edit-panel .edit-body + .md-view { min-height: 4rem; }
+.edit-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0 0.1rem; border-top: 1px solid var(--divider); }
+.edit-actions .md-toolbar { margin-left: -0.4rem; padding: 0; }
+.edit-actions .md-mode { margin-left: 0.5rem; }
+.edit-buttons { display: inline-flex; align-items: center; gap: 0.8rem; margin-left: auto; }
+.edit-actions .btn { padding: 0.3rem 1.1rem; font-size: 0.85rem; }
 .edit-actions .btn-primary:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; opacity: 1; }
-.edit-actions .edit-hint { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
-.edit-hint kbd {
-  font: 0.7rem ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: 4px; padding: 0 0.3rem; margin-right: 0.15rem;
-}
 .edit-panel .edit-msg.err, .header-msg.err { color: var(--danger-text); }
 .header-msg { font-size: 0.78rem; color: var(--ok); margin-right: 0.4rem; }
 .edit-panel .edit-form .row + .row { border-top: none; padding-top: 0.2rem; }
 .edit-panel .edit-form input[type=text]:not(.edit-title) { background: transparent; border-color: var(--border); }
 .modal-panel.inline .edit-panel.editing { padding-left: 0; border-left: none; }
-.edit-hint kbd { background: transparent; }
+
+/* An entry being edited keeps the reading layout: title and text stay where they
+   were, with tags/links and the actions added underneath. */
+#entry-panel .edit-panel.editing { padding-left: 0; border-left: none; }
+#entry-panel .edit-panel .edit-title { border: none; border-radius: 0; padding: 0; width: 100%; }
+#entry-panel .edit-panel .edit-title:focus { box-shadow: none; }
+#entry-panel .rich-edit { padding: 0; min-height: 1.6em; }
+#entry-panel .edit-panel .edit-body, #entry-panel .edit-split .edit-live { padding-top: 0; padding-bottom: 0; }
+#entry-panel .edit-panel .edit-body { padding-left: 0; }
+#entry-panel .edit-split .edit-live { border-width: 0 0 0 2px; border-color: var(--divider); border-radius: 0; margin: 0; }
+#feed > li.editing { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+#feed > li.editing .modal-panel.inline { margin-top: 0.2rem; }
+#feed > li.editing .modal-panel.inline .modal-panel-body { padding: 0; }
+#feed > li.editing .edit-panel { margin-top: 0; }
+#feed > li.editing .edit-panel .edit-title { font-size: 1.05rem; margin: 0 0 1.2rem; }
+/* long entries: Done stays on screen */
+#feed > li.editing .edit-actions { position: sticky; bottom: 0; z-index: 4; background: color-mix(in srgb, var(--surface) 70%, var(--bg)); }
+.edit-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
+.edit-chips .suggest-wrap { flex: 0 0 auto; width: 5.5rem; min-width: 0; }
+.edit-chips .suggest-wrap:focus-within { width: 16rem; }
+#entry-panel .edit-chips input[type=text] { font-size: 0.78rem; padding: 0.15rem 0.6rem; border: 1px dashed var(--border); border-radius: 999px; background: transparent; }
+.edit-chips .link-chip::before { content: "→"; margin-right: 0.25rem; }
 
 /* Todo quick-add: one field-like card; focus shows on the card, not on the
    inner input, and the controls stay on a single line. */

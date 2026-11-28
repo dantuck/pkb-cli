@@ -861,6 +861,8 @@ document.addEventListener("alpine:init", () => {
         if (again) this.modalItem = again; else this.closeEntryModal();
       }
       this.feedItems = append ? this.feedItems.concat(data.items) : data.items;
+      // a refresh can move the day heading onto or off the expanded row
+      if (this.entryInline) this.$nextTick(() => requestAnimationFrame(() => this.placeEntryActions()));
       this.feedCursor = data.next;
       this.feedEmptyMsg = this.feedItems.length ? "" : "Nothing here yet.";
     },
@@ -1356,6 +1358,7 @@ document.addEventListener("alpine:init", () => {
     // is open and re-attached on every edit.
     modalH1: "",
     modalSaving: false,
+    modalSavePromise: null,
     modalSaveMsg: "",
     modalSaveErr: false,
     // Snapshot of title/body when editing starts: Cancel restores it, and the
@@ -1486,12 +1489,20 @@ document.addEventListener("alpine:init", () => {
     },
     dockEntryPanel(row) {
       const panel = document.getElementById("entry-panel");
-      if (panel && row) row.appendChild(panel);
+      if (panel && row) { row.appendChild(panel); this.placeEntryActions(); }
+    },
+    // Lines the docked edit/close buttons up with the row's type/time line,
+    // which sits lower on rows that carry a day heading.
+    placeEntryActions() {
+      const panel = document.getElementById("entry-panel");
+      const meta = panel?.parentElement?.querySelector(":scope > .meta");
+      if (meta) panel.style.setProperty("--meta-mid", `${meta.offsetTop + meta.offsetHeight / 2}px`);
     },
     async openEntryModal(item, row) {
       // Clicking the already-expanded row collapses it.
       if (row && this.modalOpen && this.modalEntryId === item.id) { this.requestCloseEntry(); return; }
-      if (!this.guardUnsaved()) return;
+      // (only awaits while editing, so a plain open stays synchronous)
+      if (this.modalEditing && !(await this.commitEdit())) return;
       this.leaveDocs();  // a note opens over the notes
       if (!this.modalOpen) this.entryOpener = document.activeElement;
       this.undockEntryPanel();
@@ -1548,21 +1559,15 @@ document.addEventListener("alpine:init", () => {
       const { ok, data } = await apiFetch(`/api/entries/${encodeURIComponent(id)}/links`, "GET");
       if (ok && this.modalEntryId === id) this.modalBacklinks = data.backlinks || [];  // not if another entry opened meanwhile
     },
-    // Opens a linking entry as the overlay, the way the command palette does; openEntryModal refuses
-    // (and says so) while there are unsaved edits.
+    // Opens a linking entry as the overlay, the way the command palette does; openEntryModal saves
+    // any edit in progress first.
     openBacklink(b) { this.openEntryModal({ id: b.id, title: b.title || b.id }); },
     linkTitle(id) { return this.allEntries.find((e) => e.id === id)?.title || id; },
     // A link chip in the editor: same as following a backlink.
     openLinkedEntry(id) { this.openBacklink({ id, title: this.linkTitle(id) }); },
-    // Warns instead of silently dropping edits when the user navigates away.
-    guardUnsaved() {
-      if (!this.modalDirty) return true;
-      this.modalSaveErr = true;
-      this.modalSaveMsg = "Unsaved changes — save or cancel first";
-      return false;
-    },
-    requestCloseEntry() {
-      if (this.guardUnsaved()) this.closeEntryModal();
+    async requestCloseEntry() {
+      if (this.modalEditing && !(await this.commitEdit())) return;
+      this.closeEntryModal();
     },
     closeEntryModal() {
       const focused = document.activeElement;
@@ -1593,7 +1598,7 @@ document.addEventListener("alpine:init", () => {
         this.modalMode = "rich";
       } else {
         this.modalMode = "split";
-        this.modalSaveMsg = "Edited as source — this entry has formatting visual editing can't preserve";
+        this.modalSaveMsg = "Editing as markdown, to keep this entry's formatting intact";
       }
       this.modalEditing = true;
       this.focusEditor(opts.offset);
@@ -1663,7 +1668,7 @@ document.addEventListener("alpine:init", () => {
     richKeydown(e) {
       const el = e.currentTarget;
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key === "Enter") { e.preventDefault(); this.saveModalEntry(); return; }
+      if (mod && e.key === "Enter") { e.preventDefault(); this.commitEdit(); return; }
       if (mod && !e.shiftKey && !e.altKey) {
         const id = { b: "bold", i: "italic", e: "code", k: "link" }[e.key.toLowerCase()];
         if (id) { e.preventDefault(); richApply(el, id); this.onRichInput(); this.updateToolActive(); }
@@ -1691,6 +1696,7 @@ document.addEventListener("alpine:init", () => {
     viewClick(e) {
       if (e.target.matches("input[data-task]")) { this.toggleTask(e); return; }
       if (this.modalReadonly || e.target.closest("a, button, .media-thumb, .media-video")) return;
+      if (!getSelection().isCollapsed) return;  // selecting text to copy isn't asking to edit
       let offset = null;
       const hit = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
       if (hit && e.currentTarget.contains(hit.startContainer)) {
@@ -1723,11 +1729,13 @@ document.addEventListener("alpine:init", () => {
       if (mode === "rich") {
         if (!richEditable(this.modalBody)) {
           this.modalSaveErr = true;
-          this.modalSaveMsg = "This entry has formatting the visual editor can't preserve — stay in Source";
+          this.modalSaveMsg = "This entry has formatting the visual editor can't preserve, so it stays in markdown";
           return;
         }
         this.loadRich();
       }
+      this.modalSaveMsg = "";
+      this.modalSaveErr = false;
       this.modalMode = mode;
       this.focusEditor();
     },
@@ -1767,22 +1775,37 @@ document.addEventListener("alpine:init", () => {
       }
       this.cancelModalEdit();
     },
-    async saveModalEntry() {
-      if (this.modalSaving) return;
+    // Leaving the editor saves it: Done, ⌘↵, closing the entry, or clicking
+    // anywhere else. Resolves false (still editing, error shown) if the save failed.
+    async commitEdit() {
+      if (!this.modalEditing) return true;
+      if (!this.modalDirty) { this.cancelModalEdit(); return true; }
+      await this.saveModalEntry();
+      return !this.modalEditing;
+    },
+    // One request at a time: a second caller (say, a click on another row, which
+    // both leaves the editor and opens that row) waits on the same save.
+    saveModalEntry() {
+      this.modalSavePromise ||= this.sendModalEntry().finally(() => { this.modalSavePromise = null; });
+      return this.modalSavePromise;
+    },
+    async sendModalEntry() {
       if (this.modalMode === "rich") this.richTidy();
+      const id = this.modalEntryId, item = this.modalItem;
       this.modalSaving = true;
       this.modalSaveErr = false;
       this.modalDiscardArmed = false;
       this.modalSaveMsg = "saving…";
-      const { ok, data } = await apiFetch(`/api/entries/${encodeURIComponent(this.modalEntryId)}`, "PATCH", {
+      const { ok, data } = await apiFetch(`/api/entries/${encodeURIComponent(id)}`, "PATCH", {
         title: this.modalTitle, body: this.modalBody,
       });
       this.modalSaving = false;
+      if (this.modalEntryId !== id) return;  // the panel was closed from under the save
       if (ok) {
         if (data.title != null) this.modalTitle = data.title;
         if (data.body != null) this.modalBody = data.body;
-        if (this.modalItem) this.modalItem.title = this.modalTitle || this.modalEntryId;
-        this.modalStamp = this.modalTitle || this.modalEntryId;
+        if (item) item.title = this.modalTitle || id;
+        this.modalStamp = this.modalTitle || id;
         this.modalOrig = { title: this.modalTitle, body: this.modalBody };
         this.modalEditing = false;
         this.modalSaveMsg = "Saved";
@@ -2388,6 +2411,17 @@ document.addEventListener("alpine:init", () => {
       }
 
       document.addEventListener("selectionchange", () => this.updateToolActive());
+      // Clicking away from the editor saves it. A drag that starts inside and
+      // ends outside (selecting text) doesn't count. Capture phase, so the save
+      // is under way before the click's own handler runs.
+      let pressedInEntry = false;
+      const inEntry = (e) => !!e.target.closest?.("#entry-panel, .lightbox-panel, .lightbox-backdrop");
+      document.addEventListener("mousedown", (e) => { pressedInEntry = inEntry(e); }, true);
+      document.addEventListener("click", (e) => {
+        const dragged = pressedInEntry;
+        pressedInEntry = false;
+        if (this.modalEditing && !dragged && !inEntry(e)) this.commitEdit();
+      }, true);
       this.$watch("modalMode", () => this.$nextTick(() => this.updateToolActive()));
       this.$watch("modalEditing", () => this.$nextTick(() => this.updateToolActive()));
 

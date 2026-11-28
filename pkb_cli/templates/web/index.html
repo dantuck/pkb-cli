@@ -547,7 +547,9 @@
     <span class="stamp" x-text="modalStamp"></span>
     <span id="entry-modal-actions">
       <span class="edit-msg header-msg" :class="{ err: modalSaveErr }" x-show="!modalEditing && modalSaveMsg" x-text="modalSaveMsg" role="status"></span>
-      <button class="link-btn" x-show="!modalLoadError && !modalReadonly && !modalEditing" @click="showModalEdit()">edit</button>
+      <button class="icon-btn" title="Edit (e)" aria-label="Edit" x-show="!modalLoadError && !modalReadonly && !modalEditing" @click="showModalEdit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
       <button class="icon-btn entry-close" title="Close" aria-label="Close" @click="requestCloseEntry()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -585,46 +587,31 @@
       </nav>
 
       <div class="edit-form" x-show="modalEditing">
-        <input type="text" class="edit-title" placeholder="title" x-model="modalTitle"
-               @keydown.enter.prevent="document.querySelector('#entry-panel .edit-body')?.focus()"
-               @keydown.meta.enter.prevent="saveModalEntry()" @keydown.ctrl.enter.prevent="saveModalEntry()">
-        <div class="edit-tabs" role="tablist">
-          <template x-for="m in [['rich', 'Visual'], ['split', 'Source']]" :key="m[0]">
-            <button role="tab" class="edit-tab" :class="{ active: modalMode === m[0] }" :aria-selected="modalMode === m[0]"
-                    @click="setEditMode(m[0])" x-text="m[1]"></button>
-          </template>
-          <span class="md-toolbar">
-            <template x-for="b in MD_TOOLS" :key="b.id">
-              <button type="button" class="md-tool" :class="{ ['md-tool-' + b.id]: true, active: mdActive[b.id] }" :aria-pressed="!!mdActive[b.id]" :title="b.title" :aria-label="b.title"
-                      @mousedown.prevent @click="toolAction(b.id)" x-text="b.label"></button>
-            </template>
-          </span>
-        </div>
+        <input type="text" class="edit-title" placeholder="title" aria-label="Title" x-model="modalTitle"
+               @input="modalDiscardArmed = false"
+               @keydown.enter.prevent="focusEditor()"
+               @keydown.meta.enter.prevent="commitEdit()" @keydown.ctrl.enter.prevent="commitEdit()">
         <div class="edit-split" :class="'mode-' + modalMode">
         <textarea class="edit-body" rows="6" placeholder="Write in markdown…" x-model="modalBody" x-show="modalMode === 'split'"
                   @input="autosizeTextarea($event.target); modalDiscardArmed = false"
                   @keyup="updateToolActive()" @click="updateToolActive()" @select="updateToolActive()"
                   @keydown="mdKeydown($event)" @paste="mdPaste($event)"
-                  @keydown.meta.enter.prevent="saveModalEntry()" @keydown.ctrl.enter.prevent="saveModalEntry()"></textarea>
+                  @keydown.meta.enter.prevent="commitEdit()" @keydown.ctrl.enter.prevent="commitEdit()"></textarea>
         <div class="md-view edit-live" x-show="modalMode === 'split'" x-html="modalPreviewHtml"></div>
           <div class="md-view rich-edit" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Entry content"
                x-show="modalMode === 'rich'"
                @input="onRichInput()" @keydown="richKeydown($event)" @paste="richPaste($event)" @blur="richTidy()"></div>
         </div>
 
-
-        <div class="row">
-          <span class="label">tags</span>
-          <span>
+        <div class="edit-chips">
             <template x-for="t in modalTags" :key="t">
               <span class="tag" @click.stop="setTagFilter(t)">
                 <span x-text="t"></span>
                 <button type="button" class="x" aria-label="Remove" @click.stop="removeModalTag(t)">×</button>
               </span>
             </template>
-          </span>
           <div class="suggest-wrap" x-ref="tagSuggestWrap">
-            <input type="text" placeholder="add tag, enter" x-model="modalTagInput"
+            <input type="text" placeholder="+ tag" aria-label="Add tag" x-model="modalTagInput"
                    @focus="tagInputFocused = true; positionSuggest('tag')" @blur="setTimeout(() => tagInputFocused = false, 150)"
                    @input="modalTagHighlight = -1" @keydown="tagInputKeydown($event)">
             <ul class="suggest-list" :class="{ 'drop-up': tagSuggestUp }" x-show="tagInputFocused && modalTagSuggestions.length">
@@ -633,20 +620,14 @@
               </template>
             </ul>
           </div>
-        </div>
-
-        <div class="row">
-          <span class="label">links</span>
-          <span>
             <template x-for="l in modalLinks" :key="l">
-              <span class="tag">
+              <span class="tag link-chip">
                 <button type="button" class="tag-open" x-text="l" :title="`Open ${linkTitle(l)}`" @click.stop="openLinkedEntry(l)"></button>
                 <button type="button" class="x" aria-label="Remove" @click.stop="removeModalLink(l)">×</button>
               </span>
             </template>
-          </span>
           <div class="suggest-wrap" x-ref="linkSuggestWrap">
-            <input type="text" placeholder="target id, enter" x-model="modalLinkInput"
+            <input type="text" placeholder="+ link" aria-label="Add link" x-model="modalLinkInput"
                    @focus="linkInputFocused = true; positionSuggest('link')" @blur="setTimeout(() => linkInputFocused = false, 150)"
                    @input="modalLinkHighlight = -1" @keydown="linkInputKeydown($event)">
             <ul class="suggest-list" :class="{ 'drop-up': linkSuggestUp }" x-show="linkInputFocused && modalLinkSuggestions.length">
@@ -658,14 +639,23 @@
               </template>
             </ul>
           </div>
+          <span class="edit-msg err" x-show="modalLinkError" x-text="modalLinkError"></span>
         </div>
-        <span style="color:var(--danger-text)" x-text="modalLinkError"></span>
 
         <div class="edit-actions">
-          <button class="btn btn-primary" @click="saveModalEntry()" :disabled="modalSaving || !modalDirty">Save</button>
-          <button class="btn" @click="cancelModalEdit()">Cancel</button>
-          <span class="edit-msg" :class="{ err: modalSaveErr }" x-text="modalSaveMsg || (modalDirty ? 'Unsaved changes' : '')" role="status"></span>
-          <span class="edit-hint"><kbd>⌘</kbd><kbd>↵</kbd> save · <kbd>esc</kbd> cancel</span>
+          <span class="md-toolbar">
+            <template x-for="b in MD_TOOLS" :key="b.id">
+              <button type="button" class="md-tool" :class="{ ['md-tool-' + b.id]: true, active: mdActive[b.id] }" :aria-pressed="!!mdActive[b.id]" :title="b.title" :aria-label="b.title"
+                      @mousedown.prevent @click="toolAction(b.id)" x-text="b.label"></button>
+            </template>
+            <button type="button" class="md-tool md-mode" :class="{ active: modalMode === 'split' }" :aria-pressed="modalMode === 'split'" title="Edit the markdown source"
+                    @click="setEditMode(modalMode === 'split' ? 'rich' : 'split')">Markdown</button>
+          </span>
+          <span class="edit-msg" :class="{ err: modalSaveErr }" x-text="modalSaveMsg" role="status"></span>
+          <span class="edit-buttons">
+            <button class="link-btn" title="Discard changes (esc)" :disabled="modalSaving" @click="cancelModalEdit()">Cancel</button>
+            <button class="btn btn-primary" title="Save (⌘↵, or click anywhere else)" :disabled="modalSaving" @click="commitEdit()">Done</button>
+          </span>
         </div>
       </div>
     </div>
