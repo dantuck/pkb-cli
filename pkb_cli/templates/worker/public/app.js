@@ -1,7 +1,21 @@
 const $ = (id) => document.getElementById(id);
 const msg = $("msg"), token = $("token"), todosEl = $("todos"), chipsEl = $("chips");
 const stateEl = $("state"), switchEl = $("switch"), countEl = $("count"), dotEl = $("dot"), bannerEl = $("banner");
-const SNOOZES = ["1h", "3h", "1d", "1w"];
+// [button label, spoken name, what to ask the Worker for]
+const SNOOZES = [
+  ["1h", "1 hour", () => ({ for: "1h" })],
+  ["3h", "3 hours", () => ({ for: "3h" })],
+  ["Tomorrow", "tomorrow at 9", () => ({ until: tomorrowMorning() })],
+  ["1w", "1 week", () => ({ for: "1w" })],
+];
+
+// 9:00 tomorrow in this phone's time zone, in unix seconds
+function tomorrowMorning() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(9, 0, 0, 0);
+  return d.getTime() / 1000;
+}
 
 // kept on this phone only. The token is a plain string (so it opens straight to the list);
 // the last TODO list is JSON, so the app still opens with no signal. Forget clears both.
@@ -158,7 +172,7 @@ async function runAction(t, body, done, actions) {
     await api("POST", "/api/action", { id: t.id, ...body });
     pending.set(t.id, done);
     opened = null;
-    say(`${done} ${t.id} -- your computer applies it shortly.`);
+    say(`${done} ${t.id} — your computer applies it shortly.`);
   } catch (e) {
     say(e.message, "error");
   }
@@ -182,14 +196,23 @@ function card(t) {
 
   if (!note) {
     const actions = el("div", "actions");
-    const act = (label, body, done, secondary) => {
-      const b = el("button", secondary ? "secondary" : "primary", label);
+    const act = (parent, label, className, body, done) => {
+      const b = el("button", className, label);
       b.type = "button";
-      b.addEventListener("click", () => runAction(t, body, done, actions));
-      actions.append(b);
+      b.addEventListener("click", () => runAction(t, body(), done, actions));
+      parent.append(b);
+      return b;
     };
-    act("Done", { action: "close" }, "Closing");
-    for (const s of SNOOZES) act(`Snooze ${s}`, { action: "snooze", for: s }, `Snoozed ${s}`, true);
+    act(actions, "Done", "primary", () => ({ action: "close" }), "Closing");
+    const snooze = el("div", "snooze");
+    snooze.setAttribute("role", "group");
+    snooze.setAttribute("aria-label", "Snooze");
+    snooze.append(el("span", "snooze-label", "Snooze"));
+    for (const [label, name, ask] of SNOOZES) {
+      act(snooze, label, "secondary", () => ({ action: "snooze", ...ask() }), label === "Tomorrow" ? "Snoozed until tomorrow" : `Snoozed ${label}`)
+        .setAttribute("aria-label", `Snooze ${name}`);
+    }
+    actions.append(snooze);
     c.append(actions);
   }
   return c;
