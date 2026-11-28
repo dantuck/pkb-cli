@@ -1,5 +1,6 @@
 """Shared status checks used by both kb setup (which acts on them) and kb doctor (which only reports), so the two cannot drift on what "ok" means."""
 import os
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -11,6 +12,7 @@ from . import pkb_common as pc
 from . import proc
 from . import projdocs
 from . import reminders
+from . import report
 from . import semantic
 from . import sources
 from . import updater
@@ -98,6 +100,12 @@ def tool_status(sync_sources=None, check_auth=True):
     return status
 
 
+def search_tools_note(missing):
+    formulas = " ".join(BUILTIN_BREW_FORMULAS[t] for t in missing)
+    return report.Note(f"{'/'.join(missing)} not found -- only needed for zero-setup search",
+                       fix=f"brew install {formulas}", optional=True)
+
+
 def semantic_status(root):
     """(ok, message) for the optional semantic index, or None when it isn't in play
     (switched off in config, or the extra isn't installed). Read-only."""
@@ -106,7 +114,7 @@ def semantic_status(root):
         return None
     db_path = index_status(root)
     if not os.path.exists(db_path):
-        return False, "no semantic index -- run `kb index --full`"
+        return False, report.Note("no semantic index", fix="kb index --full")
     try:
         semantic.check_model(model_ref)
     except semantic.SemanticUnavailable as e:
@@ -116,14 +124,14 @@ def semantic_status(root):
         embedded, total, current = semantic.index_state(conn, model_ref)
         stored = semantic.stored_model(conn)
     except sqlite3.OperationalError:
-        return False, "no semantic index -- run `kb index`"
+        return False, report.Note("no semantic index", fix="kb index")
     finally:
         conn.close()
     if current:
         return True, f"semantic index is current ({embedded}/{total} embedded, {model_ref})"
     if stored not in (None, model_ref):
-        return False, f"semantic index was built with {stored}, config says {model_ref} -- run `kb index`"
-    return False, f"semantic index is incomplete ({embedded}/{total} embedded) -- run `kb index`"
+        return False, report.Note(f"semantic index was built with {stored}, config says {model_ref}", fix="kb index")
+    return False, report.Note(f"semantic index is incomplete ({embedded}/{total} embedded)", fix="kb index")
 
 
 def index_status(root):
@@ -213,24 +221,24 @@ def doctor_checks(root, push=None):
         if result.returncode == 0:
             ok.append("frontmatter validates cleanly")
         else:
-            todo.append("frontmatter validation is failing -- run `kb validate` for details")
+            todo.append(report.Note("frontmatter validation is failing", fix="kb validate"))
 
         # pre-commit hook: installed, ours, matches what we'd generate now, and points
         # at a file that still exists (setup doesn't check that last part)
         hook_content = hook_expected_content()
         hook_path, existing = read_hook(root)
         if existing is None:
-            todo.append("no pre-commit hook installed -- run `kb setup`")
+            todo.append(report.Note("no pre-commit hook installed", fix="kb setup"))
         elif HOOK_MARKER not in existing:
             todo.append(f"{os.path.relpath(hook_path, root)} exists but isn't kb-managed")
         else:
             hooked_python = hook_managed_python(existing)
             if hooked_python and not os.path.exists(hooked_python):
-                todo.append(f"pre-commit hook points at a missing interpreter ({hooked_python}) -- "
-                            f"pkb-cli may have been reinstalled or moved; run `kb setup`")
+                todo.append(report.Note(f"pre-commit hook points at a missing interpreter ({hooked_python}) -- "
+                                        "pkb-cli may have been reinstalled or moved", fix="kb setup"))
             elif existing != hook_content:
-                todo.append("pre-commit hook is stale (points at a different pkb-cli install/interpreter "
-                            "than this one) -- run `kb setup`")
+                todo.append(report.Note("pre-commit hook is stale (points at a different pkb-cli "
+                                        "install/interpreter than this one)", fix="kb setup"))
             else:
                 ok.append("pre-commit hook is current")
 
@@ -238,7 +246,7 @@ def doctor_checks(root, push=None):
         # (a mismatch means something changed without a reindex)
         db_path = index_status(root)
         if not os.path.exists(db_path):
-            todo.append("no search index -- run `kb index --full`")
+            todo.append(report.Note("no search index", fix="kb index --full"))
         else:
             import sqlite3
             file_count = sum(1 for _ in pc.iter_markdown_files(root))
@@ -249,11 +257,11 @@ def doctor_checks(root, push=None):
                 indexed_count = None
             conn.close()
             if indexed_count is None:
-                todo.append(f"{os.path.relpath(db_path, root)} exists but doesn't look like a kb index -- "
-                            f"run `kb index --full`")
+                todo.append(report.Note(f"{os.path.relpath(db_path, root)} exists but doesn't look like a kb index",
+                                        fix="kb index --full"))
             elif indexed_count != file_count:
-                todo.append(f"search index is stale ({indexed_count} indexed vs {file_count} files on disk) "
-                            f"-- run `kb index`")
+                todo.append(report.Note(f"search index is stale ({indexed_count} indexed vs {file_count} "
+                                        "files on disk)", fix="kb index"))
             else:
                 ok.append(f"search index is current ({indexed_count} files)")
             sem = semantic_status(root)
@@ -287,8 +295,8 @@ def doctor_checks(root, push=None):
                     excluded_text = f.read()
             missing = [p for p in pc.AUTOCOMMIT_EXCLUDES if p not in excluded_text]
             if missing:
-                todo.append(f"auto-commit excludes missing ({', '.join(missing)}) -- run `kb setup` "
-                            f"(fixed automatically on the next mutation regardless)")
+                todo.append(report.Note(f"auto-commit excludes missing ({', '.join(missing)}) -- also fixed "
+                                        "automatically on the next change", fix="kb setup"))
             else:
                 ok.append("auto-commit excludes (fts.db, entry locks) are in place")
 
@@ -300,8 +308,9 @@ def doctor_checks(root, push=None):
             dirty = status.returncode == 0 and status.stdout.strip()
             if dirty:
                 n = len(status.stdout.strip().splitlines())
-                todo.append(f"{n} uncommitted change(s) in the data repo -- auto-commit should have caught "
-                            f"this; run `git -C {root} status` (a failing pre-commit hook is the likely cause)")
+                todo.append(report.Note(f"{n} uncommitted change(s) in the data repo -- auto-commit should have "
+                                        "caught this (a failing pre-commit hook is the likely cause)",
+                                        fix=f"git -C {shlex.quote(root)} status"))
             elif status.returncode == 0:
                 ok.append("data repo is clean (auto-commit is keeping up)")
 
@@ -313,8 +322,8 @@ def doctor_checks(root, push=None):
             push = push if push is not None else push_status(root)
             if push["upstream"]:
                 if push["ahead"]:
-                    todo.append(f"{push['ahead']} commit(s) ahead of {push['upstream']}, not yet pushed "
-                                f"-- run `kb push`")
+                    todo.append(report.Note(f"{push['ahead']} commit(s) ahead of {push['upstream']}, not yet "
+                                            "pushed", fix="kb push"))
                 else:
                     ok.append(f"up to date with {push['upstream']}")
 
@@ -324,7 +333,7 @@ def doctor_checks(root, push=None):
         if tools["bd"]:
             store_exists, git_excluded = bd_store_status(root)
             if not store_exists:
-                todo.append("no local bd store -- run `kb setup`")
+                todo.append(report.Note("no local bd store", fix="kb setup"))
             elif not git_excluded:
                 todo.append(".beads/ exists but isn't in .git/info/exclude -- it may get committed accidentally")
             else:
@@ -332,12 +341,14 @@ def doctor_checks(root, push=None):
             reminders_on, reminder_msg = reminders.reminder_status_line()
             (ok if reminders_on else todo).append(reminder_msg)
         else:
-            todo.append("bd CLI not found -- `brew install beads` if you want local TODO tracking")
+            todo.append(report.Note("bd CLI not found -- only needed for local TODO tracking",
+                                    fix="brew install beads", optional=True))
 
         # secrets
         sops_configured, secrets_exists = secrets_status(root)
         if sops_configured and not secrets_exists:
-            todo.append("no .pkb/secrets.enc.env yet -- run `kb secrets` if you sync memos/gitlab/github")
+            todo.append(report.Note("no .pkb/secrets.enc.env yet -- only needed to sync memos/gitlab/github",
+                                    fix="kb secrets", optional=True))
         elif sops_configured:
             ok.append(".pkb/secrets.enc.env is present")
 
@@ -345,7 +356,7 @@ def doctor_checks(root, push=None):
     todo.extend(sources.sync_tool_todos(sources.discover_sync_sources(), tools))
     missing_search_tools = [t for t in ("rg", "fzf") if not tools[t]]
     if missing_search_tools:
-        todo.append(f"{'/'.join(missing_search_tools)} not found (optional, Tier 1 search)")
+        todo.append(search_tools_note(missing_search_tools))
 
     # cursors.json sanity
     if root is not None:
@@ -380,8 +391,8 @@ def doctor_checks(root, push=None):
     if update["is_git"]:
         if update["upstream"]:
             if update["behind"]:
-                todo.append(f"pkb-cli is {update['behind']} commit(s) behind {update['upstream']} as of the last "
-                            f"fetch -- run `kb update` to check for real and pull")
+                todo.append(report.Note(f"pkb-cli is {update['behind']} commit(s) behind {update['upstream']} as "
+                                        "of the last fetch", fix="kb update"))
             else:
                 ok.append(f"pkb-cli is up to date with {update['upstream']} as of the last fetch")
     else:
@@ -402,11 +413,5 @@ def cmd_doctor(args):
     p_ok, p_todo = projdocs.doctor_lines()
     ok, todo = ok + p_ok, todo + p_todo
 
-    print("kb doctor\n")
-    for line in ok:
-        print(f"  [ok]   {line}")
-    for line in todo:
-        print(f"  [todo] {line}")
-    if not todo:
-        print("\nall clear")
-    return 1 if todo else 0
+    report.print_report("kb doctor", ok, todo)
+    return 1 if report.needs_attention(todo) else 0

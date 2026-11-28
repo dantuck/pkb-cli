@@ -4,6 +4,7 @@ import importlib
 import os
 import sys
 
+from . import report
 
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -53,9 +54,15 @@ def sync_tool_todos(sync_sources, tools):
             continue
         if tools[cli_tool]:
             if meta.get("auth_check") and not tools.get(f"{cli_tool}_auth"):
-                todo.append(meta.get("not_authed_hint", f"{cli_tool} is installed but not authenticated"))
+                summary = f"{cli_tool} is installed but not authenticated"
+                fix = meta.get("not_authed_fix")
+                hint = meta.get("not_authed_hint", summary)
+                todo.append(report.Note(summary if fix else hint, fix=fix, text=hint))
         else:
-            todo.append(meta["not_found_hint"])
+            # optional: only wanted by someone who syncs from this source
+            fix, hint = meta.get("not_found_fix"), meta["not_found_hint"]
+            summary = f"{cli_tool} CLI not found -- only needed for kb sync {name}" if fix else hint
+            todo.append(report.Note(summary, fix=fix, optional=True, text=hint))
     return todo
 
 

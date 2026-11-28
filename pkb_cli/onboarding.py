@@ -10,6 +10,7 @@ from . import health
 from . import notifier
 from . import pkb_common as pc
 from . import reminders
+from . import report
 from . import semantic
 from . import service
 from . import sources
@@ -17,6 +18,11 @@ from . import updater
 
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 _confirm = pc.confirm
+
+
+def _tilde(path):
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path.startswith(home + os.sep) else path
 
 
 def cmd_setup(args):
@@ -37,14 +43,15 @@ def cmd_setup(args):
             subprocess.run(["git", "init", "-q"], cwd=central, check=True)
         pc.REPO_ROOT = central
         root = central
-        ok.append(f"created central kb at {central} (none found)")
+        ok.append(f"created central kb at {_tilde(central)} (none found)")
 
     # 0. kb itself is put on PATH by the installer (pipx/uv/pip); just confirm it.
     on_path = shutil.which("kb")
     if on_path:
-        ok.append(f"kb is on PATH ({on_path})")
+        ok.append(f"kb on PATH ({_tilde(on_path)})")
     else:
-        todo.append("`kb` isn't on your PATH -- if installed with pipx, run `pipx ensurepath` and open a new shell")
+        todo.append(report.Note("`kb` isn't on your PATH -- if installed with pipx, run this and open a new shell",
+                                fix="pipx ensurepath"))
 
     # 0b. install the bundled Claude Code skill -- guided, default no (not
     # everyone using kb also uses Claude Code). A symlink, not a copy --
@@ -56,7 +63,7 @@ def cmd_setup(args):
     skill_dir = os.path.expanduser("~/.claude/skills")
     skill_target = os.path.join(skill_dir, "kb")
     if os.path.islink(skill_target) and os.readlink(skill_target) == skill_src:
-        ok.append(f"kb skill already installed at {skill_target}")
+        ok.append(f"Claude Code skill ({_tilde(skill_target)})")
     elif os.path.islink(skill_target) and os.readlink(skill_target).endswith(os.path.join("skills", "kb")):
         # our own symlink from an older layout/install location -- repoint it
         os.remove(skill_target)
@@ -79,10 +86,10 @@ def cmd_setup(args):
     # glab/gh for sync sources, rg/fzf for Tier 1 search, sops for secrets).
     to_install = health.missing_deps_with_formulas(tools, sync_sources)
     if not to_install:
-        ok.append("all optional CLI deps (bd/glab/gh/rg/fzf/sops) already installed")
+        ok.append("optional CLI tools installed")
     elif not shutil.which("brew"):
-        todo.append("brew not found -- install manually: " +
-                    ", ".join(f"{t} (`{f}`)" for t, f in to_install))
+        todo.append(report.Note("brew not found -- install manually: " +
+                                ", ".join(f"{t} (`{f}`)" for t, f in to_install), optional=True))
     else:
         names = ", ".join(t for t, _f in to_install)
         if _confirm(f"Install missing optional CLI deps via brew ({names})?", default=True, assume_yes=args.yes):
@@ -97,8 +104,9 @@ def cmd_setup(args):
                 todo.append(f"brew install {' '.join(formulas)} failed: "
                             f"{result.stderr.strip() or result.stdout.strip()}")
         else:
-            todo.append(f"skipped installing optional deps: {names} -- rerun `kb setup` "
-                        f"or `brew install {' '.join(sorted({f for _t, f in to_install}))}` later")
+            todo.append(report.Note(f"skipped installing optional deps: {names}",
+                                    fix=f"brew install {' '.join(sorted({f for _t, f in to_install}))}",
+                                    optional=True))
 
     if root is None:
         todo.append("not inside a pkb data repo (no .pkb/ found) -- cd into one to also set up the "
@@ -114,7 +122,7 @@ def cmd_setup(args):
             hook_content = health.hook_expected_content()
             hook_path, existing = health.read_hook(root)
             if existing == hook_content:
-                ok.append("pre-commit hook already installed")
+                ok.append("pre-commit hook")
             elif existing is not None and health.HOOK_MARKER not in existing:
                 todo.append(f"{os.path.relpath(hook_path, root)} exists and isn't our hook -- leaving it alone")
             else:
@@ -130,25 +138,27 @@ def cmd_setup(args):
             # commits automatically, so these must be in place before that ever
             # runs, not just lazily on first write
             pc._ensure_git_excludes(root)
-            ok.append("auto-commit excludes (fts.db, entry locks) are in place")
 
         # 2. FTS index
         db_path = health.index_status(root)
         full = not os.path.exists(db_path)
-        rc = admin.reindex(root, full=full)
-        ok.append(f"{'built' if full else 'refreshed'} the FTS5 search index" if rc == 0 else "index build failed")
+        rc = admin.reindex(root, full=full, quiet=True)  # warnings and errors still print
+        if rc == 0:
+            ok.append(f"search index {'built' if full else 'refreshed'}")
+        else:
+            todo.append(report.Note("index build failed -- see the error above, then rebuild", fix="kb index --full"))
         sem = health.semantic_status(root)
         if sem:
             (ok if sem[0] else todo).append(sem[1])
         elif semantic.missing_dependency() and semantic.config(root)[0]:
-            ok.append(f"semantic search not installed (optional) -- `{updater.install_hint('semantic')}` "
-                      "adds meaning-based search")
+            todo.append(report.Note("semantic (meaning-based) search isn't installed",
+                                    fix=updater.install_hint("semantic"), optional=True))
 
         # 3. local bd store
         if tools["bd"]:
             store_exists, _git_excluded = health.bd_store_status(root)
             if store_exists:
-                ok.append("local bd (beads) store already initialized")
+                ok.append("local bd (beads) store")
             else:
                 result = subprocess.run(
                     ["bd", "init", "--stealth", "--non-interactive"],
@@ -176,23 +186,25 @@ def cmd_setup(args):
                     else:
                         ok.append("installed the TODO reminder check (every 5 minutes)")
                         notified, note = notifier.finish_reminder_install()
-                        (ok if notified else todo).append(note.replace("\n", "\n         "))
+                        (ok if notified else todo).append(note)
                 else:
                     todo.append(reminder_msg)
             else:
                 todo.append(reminder_msg)
         else:
-            todo.append("bd CLI not found -- `brew install beads` if you want local TODO tracking via kb sync beads")
+            todo.append(report.Note("bd CLI not found -- only needed for local TODO tracking (kb sync beads)",
+                                    fix="brew install beads", optional=True))
 
         # 4. secrets (sops), informational only -- never touch/create real secrets ourselves
         sops_configured, secrets_exists = health.secrets_status(root)
         if sops_configured:
             if secrets_exists:
-                ok.append(".pkb/secrets.enc.env already set up")
+                ok.append("secrets (.pkb/secrets.enc.env)")
             elif tools["sops"]:
                 example_path = os.path.join(PKG_DIR, "templates", "secrets.env.example")
-                todo.append("run `kb secrets` to create encrypted memos/gitlab/github credentials "
-                            f"(see {os.path.normpath(example_path)} for the expected keys)")
+                todo.append(report.Note("no encrypted memos/gitlab/github credentials yet (expected keys: "
+                                        f"{_tilde(os.path.normpath(example_path))})",
+                                        fix="kb secrets", optional=True))
             else:
                 todo.append("sops CLI not found -- install it to use encrypted credentials, or export "
                             "PKB_MEMOS_URL/PKB_MEMOS_TOKEN/PKB_GITLAB_PROJECT/PKB_GITHUB_REPO directly")
@@ -203,20 +215,15 @@ def cmd_setup(args):
     # 6. rg/fzf (Tier 1 search, optional -- kb search/index work without them)
     missing_search_tools = [t for t in ("rg", "fzf") if not tools[t]]
     if missing_search_tools:
-        todo.append(f"{'/'.join(missing_search_tools)} not found -- optional, only needed for zero-setup "
-                     f"search (`brew install ripgrep fzf`); kb search/index don't need them")
+        todo.append(health.search_tools_note(missing_search_tools))
 
     # 7. what's actually configured for sync right now (informational)
     configured = sources.sync_configured_sources(sync_sources, tools)
     if configured:
-        ok.append(f"sync sources ready in this shell: {', '.join(configured)}")
+        ok.append(f"sync sources ready: {', '.join(configured)}")
     else:
-        todo.append("no sync source has credentials in this shell yet (memos/gitlab/github need env vars, "
-                     "see README 'Ingestion credentials')")
+        todo.append(report.Note("no sync source has credentials in this shell yet (memos/gitlab/github need "
+                                "env vars, see README 'Ingestion credentials')", optional=True))
 
-    print("kb setup\n")
-    for line in ok:
-        print(f"  [ok]   {line}")
-    for line in todo:
-        print(f"  [todo] {line}")
+    report.print_report("kb setup", ok, todo)
     return 1 if any("failed" in t for t in todo) else 0

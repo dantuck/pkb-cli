@@ -7,7 +7,7 @@ this module holds the docs scaffold and the argparse/rendering layer shared with
 import os
 import sys
 
-from . import agentfiles, specs
+from . import agentfiles, report, specs
 from . import pkb_common as pc
 from .specs import DOCS_DIR
 
@@ -177,7 +177,10 @@ def cmd_agents(args):
         emit(args, r, "\n".join(r["actions"]) or "already up to date")
         return 0
     r = agentfiles.agents_check(root)
-    emit(args, r, "\n".join(f"{f['issue']}\n  fix: {f['fix']}" for f in r["findings"]) or "ok")
+    if args.json:
+        emit(args, r, None)
+    else:
+        report.print_report("kb agents check", [], [report.from_finding(f) for f in r["findings"]])
     return 0
 
 
