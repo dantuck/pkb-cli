@@ -78,7 +78,9 @@ the data repo.
   `docs/` folder, `kb folders add <path> [--name NAME]` adds one (nothing in it is
   changed). Their pages then show in `kb search` (`--project NAME` for one), `kb show
   NAME:how-to/page` prints one, and `kb web` browses them. `kb folders list` shows what
-  is added. Add or remove folders only when asked.
+  is added; `kb folders scan <dir> --add` adds only what isn't yet (marked `new`), and
+  `kb folders ignore <name|dir>` / `unignore <dir>` keep folders out of scans. Add, remove
+  or ignore folders only when asked.
 - **See how entries connect**: `kb links <id>` prints forward links and
   backlinks for an entry (`--json` for machine-readable).
 - **Read an entry's content by id**: `kb show <id>` prints it directly --
@@ -213,6 +215,8 @@ kb journal rollup [YYYY-MM] [--json]  generate/refresh that month's summary page
 kb search "<query>" [--type T] [--tag TAG] [--all] [--project NAME] [--keyword|--semantic] [--plain] [--json]
 kb folders add <path> [--name NAME] | rm <name> | list | scan <dir> [--depth N] [--add]  [--json]
                                   markdown in other folders, read in place
+kb folders ignore [<name|dir>] | unignore <dir>  [--json]
+                                  keep folders out of scans (no argument: list them)
 kb inbox [--plain] [--json]       interactive triage: promote / redirect / discard
 kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage (no terminal needed)
 kb triage [--json]                read-only overdue-inbox report

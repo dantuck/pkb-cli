@@ -20,6 +20,7 @@ from . import project
 from . import search as kbsearch
 
 CONFIG_KEY = "folders"
+IGNORED_KEY = "folders_ignored"
 MAX_PAGES = 3000  # per folder: stops a home directory being read page by page
 MAX_PAGE_BYTES = 2 * 1024 * 1024
 SCAN_DEPTH = 4
@@ -53,9 +54,17 @@ def get_folder(name):
     return next((f for f in list_folders() if f["name"] == name), None)
 
 
-def _save(folders):
+def list_ignored():
+    """Directories `scan` leaves out, along with everything under them."""
+    return [p for p in pc.load_kb_config().get(IGNORED_KEY) or [] if isinstance(p, str)]
+
+
+def _save(folders=None, ignored=None):
     cfg = pc.load_kb_config()
-    cfg[CONFIG_KEY] = sorted(folders, key=lambda f: f["name"])
+    if folders is not None:
+        cfg[CONFIG_KEY] = sorted(folders, key=lambda f: f["name"])
+    if ignored is not None:
+        cfg[IGNORED_KEY] = sorted(ignored)
     pc.save_kb_config(cfg)
 
 
@@ -87,7 +96,8 @@ def add_folder(path, name=None):
         return {"error": f"a folder named '{name}' already exists: pick another with --name"}
     folder = {"name": name, "path": path}
     pages = len(_page_files(folder))
-    _save(folders + [folder])
+    # adding a folder by hand overrides having ignored it
+    _save(folders + [folder], [p for p in list_ignored() if p != path])
     return {**folder, "pages": pages}
 
 
@@ -100,6 +110,28 @@ def remove_folder(name):
     return {"removed": name}
 
 
+def ignore_folder(target):
+    """Keep `target` (an added folder's name, or a directory) out of scans. An added folder is taken
+    off the list too."""
+    folders = list_folders()
+    named = next((f for f in folders if f["name"] == target), None)
+    path = named["path"] if named else os.path.realpath(os.path.expanduser(target))
+    if named is None and not os.path.isdir(path):
+        return {"error": f"no added folder or directory '{target}'"}
+    removed = next((f["name"] for f in folders if f["path"] == path), None)
+    _save([f for f in folders if f["path"] != path], set(list_ignored()) | {path})
+    return {"ignored": path, "removed": removed}
+
+
+def unignore_folder(path):
+    path = os.path.realpath(os.path.expanduser(path))
+    ignored = list_ignored()
+    if path not in ignored:
+        return {"error": f"not ignored: {path}"}
+    _save(ignored=[p for p in ignored if p != path])
+    return {"unignored": path}
+
+
 def folder_summaries():
     return [{**f, "pages": len(_page_files(f)), "missing": not os.path.isdir(f["path"])} for f in list_folders()]
 
@@ -110,8 +142,13 @@ def scan(directory, depth=SCAN_DEPTH):
     if not os.path.isdir(base):
         return {"error": f"not a directory: {base}"}
     registered = {f["path"]: f["name"] for f in list_folders()}
-    found = []
+    ignored = set(list_ignored())
+    found, skipped = [], []
     for dirpath, dirs, _ in os.walk(base):
+        if dirpath in ignored:
+            skipped.append(dirpath)
+            dirs[:] = []
+            continue
         level = 0 if dirpath == base else os.path.relpath(dirpath, base).count(os.sep) + 1
         if "docs" in dirs:
             pages = len(_markdown_under(os.path.join(dirpath, "docs"), dirpath))
@@ -121,7 +158,7 @@ def scan(directory, depth=SCAN_DEPTH):
                 dirs[:] = []  # a project's own subfolders belong to it
                 continue
         dirs[:] = sorted(d for d in dirs if not _skipped(d)) if level < depth else []
-    return {"directory": base, "found": found}
+    return {"directory": base, "found": found, "ignored": skipped}
 
 
 # --------------------------------------------------------------------------- pages
@@ -325,22 +362,39 @@ def cmd_folders(args):
         r = folder_summaries()
         text = "\n".join(f"{f['name']:<20} {f['pages']:>4} pages  {f['path']}{'  (missing)' if f['missing'] else ''}"
                          for f in r) or "no folders added -- try `kb folders scan <dir>`"
+    elif args.action == "ignore" and args.target is None:
+        r = list_ignored()
+        text = "\n".join(r) or "nothing ignored"
+    elif args.action == "ignore":
+        r = ignore_folder(args.target)
+        if "error" not in r:
+            text = f"ignoring {r['ignored']}"
+            if r["removed"]:
+                text += f" (removed '{r['removed']}'; its files are untouched)"
+    elif args.action == "unignore":
+        r = unignore_folder(args.path)
+        text = "" if "error" in r else f"no longer ignoring {r['unignored']}"
     else:  # scan
         r = scan(args.directory, args.depth)
         if "error" not in r:
             if args.add:
                 for found in r["found"]:
+                    found["new"] = False
                     if not found["added"]:
                         result = add_folder(found["path"], None)
-                        found["added"] = "error" not in result
+                        found["new"] = found["added"] = "error" not in result
                         if "error" in result:
                             found["error"] = result["error"]
-            lines = [f"{'added' if f['added'] else '     '}  {f['name']:<20} {f['pages']:>4} pages  {f['path']}"
+            lines = [f"{'new' if f.get('new') else 'added' if f['added'] else '':<5}  "
+                     f"{f['name']:<20} {f['pages']:>4} pages  {f['path']}"
                      + (f"\n       {f['error']}" if "error" in f else "") for f in r["found"]]
             if not lines:
                 lines = [f"no docs/ folders with markdown under {r['directory']}"]
             elif any(not f["added"] for f in r["found"]):
-                lines.append("\nadd one with `kb folders add <path> [--name NAME]`, or all with `--add`")
+                lines.append("\nadd one with `kb folders add <path> [--name NAME]`, or all with `--add`;"
+                             "\nleave one out of future scans with `kb folders ignore <path>`")
+            if r["ignored"]:
+                lines.append(f"\nskipped {len(r['ignored'])} ignored -- see `kb folders ignore`")
             text = "\n".join(lines)
     if isinstance(r, dict) and "error" in r:
         return project.fail(args, r["error"])
@@ -352,7 +406,7 @@ def add_parser(sub):
     p = sub.add_parser("folders", help="browse and search documentation in other folders",
                        description="Add folders elsewhere on this machine so `kb search`, `kb show` and `kb web` "
                                    "can read their markdown in place. A folder's docs/ is used when it has one.",
-                       epilog="  kb folders scan ~/Code\n  kb folders add ~/Code/my-app\n"
+                       epilog="  kb folders scan ~/Code\n  kb folders add ~/Code/my-app\n  kb folders ignore ~/Code/archive\n"
                               "  kb search \"deploy\" --project my-app\n  kb show my-app:how-to/deploy",
                        formatter_class=argparse.RawDescriptionHelpFormatter)
     actions = p.add_subparsers(dest="action", metavar="<action>")
@@ -367,7 +421,14 @@ def add_parser(sub):
                             description="Find directories with markdown under docs/. Lists only, unless --add.")
     sc.add_argument("directory", help="where to look, e.g. ~/Code")
     sc.add_argument("--depth", type=int, default=SCAN_DEPTH, help=f"how many levels down (default {SCAN_DEPTH})")
-    sc.add_argument("--add", action="store_true", help="add every project found")
-    for leaf in (add, rm, ls, sc):
+    sc.add_argument("--add", action="store_true", help="add every project found that isn't added yet")
+    ig = actions.add_parser("ignore", help="leave a folder out of scans, or list those left out",
+                            description="Keep a folder, and everything under it, out of `kb folders scan`. An added "
+                                        "folder is also taken off the list (nothing is deleted). With no argument, "
+                                        "lists what is ignored.")
+    ig.add_argument("target", nargs="?", help="an added folder's name, or a directory")
+    un = actions.add_parser("unignore", help="let scans find an ignored folder again")
+    un.add_argument("path", help="directory, as listed by `kb folders ignore`")
+    for leaf in (add, rm, ls, sc, ig, un):
         leaf.add_argument("--json", action="store_true", help="machine-readable output")
         leaf.set_defaults(func=cmd_folders)
