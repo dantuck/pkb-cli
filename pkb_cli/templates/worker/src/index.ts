@@ -12,9 +12,10 @@ const MAX_TITLES_IN_BODY = 3;
 const MAX_TITLE_CHARS = 200;
 const MAX_LABEL_CHARS = 80;
 const MAX_PENDING_ACTIONS = 200;
-// What the phone may ask for a snooze, in seconds. Fixed choices, so the Worker needs no
-// idea of the user's time zone.
+// What the phone may ask for a snooze: a fixed length in seconds, or its own "until" time
+// ("tomorrow 9am" is worked out there, so the Worker needs no idea of the user's time zone).
 const SNOOZE_SECONDS: Record<string, number> = { "1h": 3600, "3h": 3 * 3600, "1d": 86400, "1w": 7 * 86400 };
+const MAX_SNOOZE_SECONDS = 8 * 86400;
 
 // Subscribers hand us a URL we will POST to, so only accept the real push services.
 const PUSH_HOST_SUFFIXES = [
@@ -241,19 +242,27 @@ function parseIds(body: unknown): number[] {
   return body.ids as number[];
 }
 
-// A request from the phone: close a TODO, or snooze it for one of the fixed lengths. It is
+// When a snooze ends, from either {for: "1h"} or {until: <unix seconds, soon>}.
+function snoozeUntil(body: Record<string, unknown>, now: number): number {
+  if (body.for !== undefined) {
+    const seconds = SNOOZE_SECONDS[String(body.for)];
+    if (seconds !== undefined) return now + seconds;
+  } else if (typeof body.until === "number" && Number.isSafeInteger(body.until) &&
+             body.until > now && body.until <= now + MAX_SNOOZE_SECONDS) {
+    return body.until;
+  }
+  throw new HttpError(400, `snooze needs "for" (${Object.keys(SNOOZE_SECONDS).join(", ")}) or an "until" within 8 days`);
+}
+
+// A request from the phone: close a TODO, or snooze it. It is
 // queued for kb to apply on the Mac (which owns the TODOs), and applied here at once so the
 // phone's list and the due-reminder pushes agree until kb's next sync replaces everything.
 async function queueAction(env: Env, body: unknown): Promise<void> {
   if (!isRecord(body) || typeof body.id !== "string" || (body.action !== "close" && body.action !== "snooze")) {
     throw new HttpError(400, "expected {id, action: close|snooze}");
   }
-  const seconds = body.action === "snooze" ? SNOOZE_SECONDS[String(body.for)] : undefined;
-  if (body.action === "snooze" && seconds === undefined) {
-    throw new HttpError(400, `snooze needs "for": ${Object.keys(SNOOZE_SECONDS).join(", ")}`);
-  }
   const now = Math.floor(Date.now() / 1000);
-  const until = seconds === undefined ? null : now + seconds;
+  const until = body.action === "snooze" ? snoozeUntil(body, now) : null;
   const queued = await env.DB
     .prepare(
       `INSERT INTO actions (todo_id, action, until, created_at)
