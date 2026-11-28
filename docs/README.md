@@ -10,7 +10,8 @@ writing for four different needs.
   meaning, triaging the
   inbox, setting up ingestion credentials, installing the Claude Code skill,
   using the web UI, getting [reminded about a TODO](how-to/get-reminded-about-a-todo.md)
-  on your desktop or [your phone](how-to/get-phone-reminders.md), and
+  on your desktop or [your phone](how-to/get-phone-reminders.md),
+  [browsing your projects' docs](how-to/browse-project-docs.md), and
   [working spec-first in a project](how-to/work-spec-first-in-a-project.md)).
 - **[Reference](reference/)** — information-oriented lookup: the full CLI
   command surface, the data repo layout, the frontmatter schema, `config.yml` keys, the

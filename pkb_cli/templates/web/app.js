@@ -365,9 +365,14 @@ const VIDEO_EXT_RE = /\.(mp4|webm|ogg|ogv|mov|m4v)(\?.*)?$/i;
 // image/video -- lets a caller (flushParagraph, for gallery-grid grouping)
 // learn how much media a string contains without a second pass over the
 // rendered HTML.
-function renderInline(s, mediaCounter) {
-  s = escapeHtml(s);
-  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+// `opts.link(url)` / `opts.media(url)`, when given, turn a relative reference
+// into an address (see docs.js); a link they can't place is shown as plain text.
+function renderInline(s, mediaCounter, opts = {}) {
+  s = escapeHtml(String(s).replace(/\u0001/g, ""));
+  // code spans are set aside so their contents aren't read as emphasis or links
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (m, code) => `\u0001${codes.push(`<code>${code}</code>`) - 1}\u0001`);
+  const unescape = (u) => u.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "<em>$1</em>");
   // Images (and, by extension, videos) first -- `![alt](src)` would otherwise
@@ -379,7 +384,10 @@ function renderInline(s, mediaCounter) {
   // attachments_markdown in sync_memos.py -- distinguished here purely by
   // file extension so it plays inline instead of rendering as a static image.
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => {
-    if (!SAFE_URL_RE.test(url)) return m;
+    const isVideo = VIDEO_EXT_RE.test(url);  // judged on the name as written
+    const placed = opts.media?.(unescape(url));
+    if (placed) url = placed;
+    else if (!SAFE_URL_RE.test(url)) return m;
     if (mediaCounter) mediaCounter.count++;
     // No `controls` on the inline video -- a click anywhere on it needs to
     // open the lightbox (see handleMediaClick in app.js), and native
@@ -387,15 +395,26 @@ function renderInline(s, mediaCounter) {
     // is retargeted to the <video> host through the UA's closed shadow
     // root, so it's indistinguishable from a click on the frame itself).
     // The lightbox's own <video> gets `controls` for real playback.
-    return VIDEO_EXT_RE.test(url)
+    return isVideo
       ? `<span class="media-thumb media-video" data-src="${url}" data-type="video"><video src="${url}" preload="metadata" muted playsinline></video><span class="play-badge" aria-hidden="true">&#9654;</span></span>`
       : `<img class="media-thumb" data-type="image" src="${url}" alt="${alt}" loading="lazy">`;
   });
   // Only render as a link if the URL is a safe scheme -- blocks javascript:
   // and other script-executing URIs from a synced/pasted entry body.
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, url) =>
-    SAFE_URL_RE.test(url) ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : m);
-  return s;
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, url) => {
+    if (opts.link && !/^(https?:|mailto:)/i.test(url)) {
+      const href = opts.link(unescape(url));
+      return href ? `<a href="${href}">${text}</a>` : `<span class="dead-link" title="${url}">${text}</span>`;
+    }
+    return SAFE_URL_RE.test(url) ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : m;
+  });
+  return s.replace(/\u0001(\d+)\u0001/g, (m, n) => codes[n]);
+}
+
+// A heading's anchor, as GitHub would write it.
+function headingSlug(text) {
+  return text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").trim().toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 }
 
 // ---------- code colouring ----------
@@ -477,6 +496,7 @@ function toggleTaskInMarkdown(md, index) {
 
 // opts.editable: bare markup for the visual editor (no colouring or copy buttons,
 // which would end up in the saved markdown). opts.tasks: checkboxes can be ticked.
+// opts.anchors: headings get ids. opts.link / opts.media: see renderInline.
 function renderMarkdown(md, opts = {}) {
   const lines = String(md || "").split("\n");
   let html = "";
@@ -486,11 +506,19 @@ function renderMarkdown(md, opts = {}) {
   let tasks = 0;
   let inBlockquote = false;
   let paragraph = [];
+  const slugs = new Map();  // heading anchor -> times used
+  const inline = (text, counter) => renderInline(text, counter, opts);
+  const headingId = (text) => {
+    if (!opts.anchors) return "";
+    const slug = headingSlug(text), seen = slugs.get(slug) || 0;
+    slugs.set(slug, seen + 1);
+    return ` id="doc-${escapeHtml(seen ? `${slug}-${seen}` : slug)}"`;
+  };
 
   const flushParagraph = () => {
     if (paragraph.length) {
       const mediaCounter = { count: 0 };
-      const inner = renderInline(paragraph.join(" "), mediaCounter);
+      const inner = inline(paragraph.join(" "), mediaCounter);
       // A paragraph made up of several attached images/videos (usememos
       // syncs multiple attachments as consecutive `![]()` lines within one
       // paragraph -- see attachments_markdown in sync_memos.py) reads better
@@ -504,7 +532,7 @@ function renderMarkdown(md, opts = {}) {
   const flushItem = () => {
     if (!item) return;
     const text = item.text.join(" ");
-    html += (item.box ? `<input ${item.box} aria-label="${escapeHtml(text || "task")}"> ` : "") + renderInline(text);
+    html += (item.box ? `<input ${item.box} aria-label="${escapeHtml(text || "task")}"> ` : "") + inline(text);
     item = null;
   };
   // A list broken by a blank line or a code block carries on from its own number.
@@ -550,7 +578,7 @@ function renderMarkdown(md, opts = {}) {
     if (headerMatch) {
       flushParagraph(); closeList(); closeBlockquote();
       const level = headerMatch[1].length;
-      html += `<h${level}>${renderInline(headerMatch[2])}</h${level}>`;
+      html += `<h${level}${headingId(headerMatch[2])}>${inline(headerMatch[2])}</h${level}>`;
       continue;
     }
 
@@ -592,7 +620,7 @@ function renderMarkdown(md, opts = {}) {
     if (bqMatch) {
       flushParagraph();
       if (!inBlockquote) { html += "<blockquote>"; inBlockquote = true; }
-      html += `<p>${renderInline(bqMatch[1])}</p>`;
+      html += `<p>${inline(bqMatch[1])}</p>`;
       continue;
     }
     closeBlockquote();
@@ -602,7 +630,7 @@ function renderMarkdown(md, opts = {}) {
       flushParagraph();
       const align = splitTableRow(rule).map((c) => (/^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : ""));
       const row = (cells, tag) => "<tr>" + align.map((a, n) =>
-        `<${tag}${a ? ` class="align-${a}"` : ""}>${renderInline(cells[n] || "")}</${tag}>`).join("") + "</tr>";
+        `<${tag}${a ? ` class="align-${a}"` : ""}>${inline(cells[n] || "")}</${tag}>`).join("") + "</tr>";
       let body = "";
       const head = row(splitTableRow(line), "th");
       for (i += 2; i < lines.length && lines[i].includes("|"); i++) body += row(splitTableRow(lines[i]), "td");
@@ -709,6 +737,7 @@ function newEntryDefaults() {
 
 document.addEventListener("alpine:init", () => {
   Alpine.data("kbApp", () => ({
+    ...projectDocs(),
     CORE_TYPES,
     ALL_TYPES,
     autosizeTextarea,
@@ -839,6 +868,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     setTagFilter(tag) {
+      this.leaveDocs();
       this.activeTag = tag;
       this.feedCursor = null;
       this.loadFeed(false);
@@ -853,6 +883,7 @@ document.addEventListener("alpine:init", () => {
     // kind without knowing a tag or search term for it -- so picking one
     // clears any active tag filter, same as clicking a tag does.
     setTypeFilter(type) {
+      this.leaveDocs();
       this.activeType = this.activeType === type ? null : type;
       this.feedCursor = null;
       this.loadFeed(false);
@@ -1464,6 +1495,7 @@ document.addEventListener("alpine:init", () => {
       // Clicking the already-expanded row collapses it.
       if (row && this.modalOpen && this.modalEntryId === item.id) { this.requestCloseEntry(); return; }
       if (!this.guardUnsaved()) return;
+      this.leaveDocs();  // a note opens over the notes
       if (!this.modalOpen) this.entryOpener = document.activeElement;
       this.undockEntryPanel();
       this.entryInline = !!row && window.matchMedia("(min-width: 820px)").matches;
@@ -1895,6 +1927,7 @@ document.addEventListener("alpine:init", () => {
     // it never clobbers whatever filter or search is already active in the
     // background feed.
     paletteOpen: false,
+    paletteScoped: false,  // search only the project being read
     paletteQuery: "",
     paletteResults: [],
     paletteHighlight: -1,
@@ -1932,6 +1965,7 @@ document.addEventListener("alpine:init", () => {
       const url = new URL("/api/search", location.origin);
       url.searchParams.set("q", query);
       url.searchParams.set("all", "1");
+      if (this.docsOpen && this.paletteScoped) url.searchParams.set("project", this.docsProject);
       try {
         const res = await fetch(url);
         if (seq !== this._paletteSeq) return; // a newer keystroke's request already landed
@@ -1949,7 +1983,8 @@ document.addEventListener("alpine:init", () => {
     },
     openPaletteResult(item) {
       this.closePalette();
-      this.openEntryModal(item);
+      if (item.project) this.openDoc(item.project, item.path);
+      else this.openEntryModal(item);
     },
     paletteKeydown(e) {
       if (e.key === "ArrowDown") {
@@ -2303,7 +2338,7 @@ document.addEventListener("alpine:init", () => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented) return;
       // (a ticked task box keeps focus, and isn't somewhere you type)
       if (e.target.closest?.("input:not([type='checkbox']), textarea, select, [contenteditable='true']")) return;
-      if (this.paletteOpen || this.newEntryOpen || this.adminOpen || this.inboxDrawerOpen
+      if (this.docsOpen || this.paletteOpen || this.newEntryOpen || this.adminOpen || this.inboxDrawerOpen
         || this.todoDrawerOpen || this.lightboxOpen || this.modalEditing) return;
       const overlay = this.modalOpen && !this.entryInline;
       if (e.key === "e") { e.preventDefault(); this.editFromKeyboard(); }
@@ -2411,7 +2446,8 @@ document.addEventListener("alpine:init", () => {
           this.statusClass = "err";
         });
 
-      const bootId = decodeURIComponent(location.hash.slice(1));
+      this.docsInit();
+      const bootId = parseDocHash(location.hash) ? "" : decodeURIComponent(location.hash.slice(1));
       if (bootId) {
         // init() runs twice (Alpine auto-calls it and x-init does too), so the
         // "already handled" flag lives on the component, not in this closure.
@@ -2447,6 +2483,7 @@ document.addEventListener("alpine:init", () => {
       this.loadTodos();
       this.loadTagIndex();
       this.loadEntryIndex();
+      this.loadFolders();
     },
 
     // ---------- live updates ----------

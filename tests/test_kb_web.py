@@ -11,6 +11,7 @@ from unittest import mock
 
 
 from fakes import patched_kb_web  # noqa: E402
+from pkb_cli import folders  # noqa: E402
 from pkb_cli import kb_web  # noqa: E402
 from pkb_cli import pkb_common as pc  # noqa: E402
 from pkb_cli import pkb_entries  # noqa: E402
@@ -30,6 +31,9 @@ class KbWebTest(unittest.TestCase):
             f.write("nope")
         with open(os.path.join(cls.root, "sources", "memos", "clip.bin"), "wb") as f:
             f.write(bytes(range(100)))
+        # folders added on this machine stay out of the tests
+        cls._env = mock.patch.dict(os.environ, {"KB_CONFIG_DIR": os.path.join(cls.root, "cfg")})
+        cls._env.start()
         kb_web.Handler.root = cls.root
         cls.httpd = kb_web.Server(("127.0.0.1", 0), kb_web.Handler)
         cls.port = cls.httpd.server_address[1]
@@ -41,6 +45,7 @@ class KbWebTest(unittest.TestCase):
         cls.httpd.shutdown()
         cls.httpd.server_close()
         cls._patch.stop()
+        cls._env.stop()
         cls._tmp.cleanup()
 
     def request(self, method, path, body=None, headers=None):
@@ -443,6 +448,51 @@ class KbWebTest(unittest.TestCase):
             self.assertEqual(self.json("GET", "/api/admin/config")[1]["saved"], "code --wait")
             status, data = self.json("PATCH", "/api/admin/config", {"editor": ""})
             self.assertEqual((status, data["saved"], data["source"]), (200, "", None))
+
+    def test_added_folders_are_listed_read_searched_and_opened(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = os.path.join(os.path.realpath(tmp), "gadget")
+            os.makedirs(os.path.join(project, "docs", "how-to"))
+            with open(os.path.join(project, "docs", "how-to", "go.md"), "w") as f:
+                f.write("# Go\n\nthe quokka\n")
+            with open(os.path.join(project, "docs", "pic.svg"), "w") as f:
+                f.write("<svg/>")
+            self.assertNotIn("error", folders.add_folder(project))
+            self.addCleanup(folders.remove_folder, "gadget")
+
+            status, listed = self.json("GET", "/api/folders")
+            self.assertEqual((status, [(f["name"], f["pages"]) for f in listed["items"]]), (200, [("gadget", 1)]))
+            status, tree = self.json("GET", "/api/folders/gadget")
+            self.assertEqual([(p["path"], p["type"]) for p in tree["pages"]], [("how-to/go.md", "how-to")])
+            status, page = self.json("GET", "/api/folders/gadget/page?path=how-to%2Fgo.md")
+            self.assertEqual((status, page["title"], page["body"]), (200, "Go", "# Go\n\nthe quokka\n"))
+            self.assertEqual(self.json("GET", "/api/folders/gadget/page?path=..%2F..%2Fcfg.md")[0], 404)
+            self.assertEqual(self.json("GET", "/api/folders/nope")[0], 404)
+
+            status, headers, raw = self.request("GET", "/api/folders/gadget/file?path=pic.svg")
+            self.assertEqual((status, raw), (200, b"<svg/>"))
+            self.assertIn("sandbox", dict(headers)["Content-Security-Policy"])
+            self.assertEqual(self.request("GET", "/api/folders/gadget/file?path=how-to%2Fgo.md")[0], 404)
+
+            # found by search, with no note index in this repo
+            status, found = self.json("GET", "/api/search?q=quokka")
+            self.assertEqual((status, [(r["id"], r["project"], r["path"]) for r in found["items"]]),
+                             (200, [("gadget:how-to/go", "gadget", "how-to/go.md")]))
+            self.assertEqual(self.json("GET", "/api/search?q=quokka&project=gadget")[1], found)
+
+            with mock.patch.object(folders.subprocess, "Popen") as popen, \
+                    mock.patch.object(folders, "opener_argv", lambda path: ["opener", path]):
+                status, opened = self.json("POST", "/api/folders/gadget/open", {"path": "how-to/go.md"})
+                self.assertEqual((status, opened["with"]), (200, "opener"))
+                self.assertEqual(self.json("POST", "/api/folders/gadget/open", {"path": "../x.md"})[0], 404)
+                popen.assert_called_once()
+
+            # another name for this server (DNS rebinding) gets nothing from the folders
+            elsewhere = {"Host": "evil.example"}
+            for path in ("/api/folders", "/api/folders/gadget", "/api/folders/gadget/page?path=how-to%2Fgo.md"):
+                self.assertEqual(self.request("GET", path, headers=elsewhere)[0], 403, path)
+            self.assertEqual(self.request("GET", "/api/folders/gadget/file?path=pic.svg", headers=elsewhere)[0], 404)
+            self.assertNotIn(b"quokka", self.request("GET", "/api/search?q=quokka", headers=elsewhere)[2])
 
     def test_make_excerpt_is_plain_text_around_the_match(self):
         body = "# Title\n\n" + "filler " * 30 + "\n\n- [ ] rotate the **Tailscale** key, see [docs](https://x.test)\n"

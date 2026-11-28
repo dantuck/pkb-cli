@@ -38,6 +38,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check pkb_cli/templates/web/app.js
+      - run: node --check pkb_cli/templates/web/docs.js
       - run: node --check pkb_cli/templates/worker/public/app.js
       - run: node --check pkb_cli/templates/worker/public/sw.js
       - name: Type-check the Worker
