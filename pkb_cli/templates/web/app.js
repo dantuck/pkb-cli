@@ -2466,19 +2466,38 @@ document.addEventListener("alpine:init", () => {
     // ---------- live updates ----------
     // Picks up data written by another process -- a `kb sync` run from the
     // CLI, sync-service's timer, or bd -- that this tab has no other way to
-    // hear about. The server has no payload to send (see /api/events); on
-    // each "changed" event we re-run refreshAll(), debounced so a burst of
-    // writes (e.g. syncing several sources back to back) collapses into one
-    // reload instead of one per event.
+    // hear about. The server sends the data's version (see /api/events); when
+    // it differs from the last one seen we re-run refreshAll(), debounced so a
+    // burst of writes (e.g. syncing several sources back to back) collapses
+    // into one reload instead of one per event.
+    //
+    // A browser allows only six connections to one server and a stream holds
+    // one for good, so a hidden tab gives its stream up and takes a new one
+    // when it is looked at again.
     connectEvents() {
-      const es = new EventSource("/api/events");
+      let es = null;
       let debounceTimer = null;
-      es.addEventListener("changed", () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => this.refreshAll(), 500);
-      });
-      // EventSource retries on its own after a drop (server restart, laptop
-      // sleep) -- nothing to do here but let it.
+      // a tab that starts hidden may be out of date before it first connects
+      let seen = document.visibilityState === "hidden" ? "" : null;
+      const sync = () => {
+        if (document.visibilityState === "hidden") {
+          es?.close();
+          es = null;
+        } else if (!es) {
+          es = new EventSource("/api/events");
+          es.addEventListener("version", (e) => {
+            const stale = seen !== null && e.data !== seen;
+            seen = e.data;
+            if (!stale) return;
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => this.refreshAll(), 500);
+          });
+          // EventSource retries on its own after a drop (server restart,
+          // laptop sleep) -- nothing to do here but let it.
+        }
+      };
+      document.addEventListener("visibilitychange", sync);
+      sync();
     },
   }));
 });
