@@ -70,9 +70,9 @@ the data repo.
   To be reminded, add `--due WHEN` (`30m`, `2h`, `tomorrow 9am`, `friday`);
   `kb todo snooze <id> <when>` hides one until then and reminds again,
   `kb remind` lists what's due now. `kb remind push deploy|init|setup <worker-url>|sync|
-  status|devices|off` also pushes due TODOs (ids only; their titles sit on the
-  Worker for the phone page, which can close or snooze them) to the user's phone via
-  their own Cloudflare Worker. `deploy` logs in to and changes their Cloudflare
+  status|devices|off` also pushes due TODOs to the user's phone via their own
+  Cloudflare Worker (titles are stored there and show in the notification; its
+  phone page can close or snooze them). `deploy` logs in to and changes their Cloudflare
   account, and `kb update` offers it in a terminal -- run either only when asked.
 - **See how entries connect**: `kb links <id>` prints forward links and
   backlinks for an entry (`--json` for machine-readable).
@@ -225,8 +225,8 @@ kb remind [list|check|test|install|uninstall|status] [--interval-minutes MIN] [-
                                   list what's due; `check` sends desktop notifications;
                                   `install` runs `check` on a timer (launchd/systemd --user)
 kb remind push deploy|init [dir]|setup <worker-url>|sync|status|devices [rm <id>]|off
-                                  phone push via the user's Cloudflare Worker (ids only in
-                                  the push; the phone page lists, closes and snoozes TODOs)
+                                  phone push via the user's Cloudflare Worker (the push shows
+                                  titles; the phone page lists, closes and snoozes TODOs)
 kb bd <any bd subcommand>         show/close/comment/create/update, resolved-repo-aware
 kb sync [memos|gitlab|github|beads|all]  pull in external sources
 kb validate                       frontmatter/id/link integrity check
