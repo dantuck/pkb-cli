@@ -133,9 +133,7 @@ def _skipped(name):
 def docs_root(folder):
     """Where a folder's pages live: its docs/ when that holds markdown, else the folder itself."""
     nested = os.path.join(folder["path"], "docs")
-    if os.path.isdir(nested) and _markdown_under(nested, folder["path"], limit=1):
-        return nested
-    return folder["path"]
+    return nested if _markdown_under(nested, folder["path"], limit=1) else folder["path"]
 
 
 def _inside(path, base):
@@ -146,12 +144,16 @@ def _inside(path, base):
 def _markdown_under(top, boundary, limit=MAX_PAGES):
     """Markdown files below `top`; symlinks leading outside `boundary` are left out."""
     found = []
+    # the walk doesn't follow linked directories, so under a `top` that is itself inside, only a
+    # linked file needs resolving (resolving every file is a large part of a search)
+    top_inside = _inside(top, boundary)
     for dirpath, dirs, names in os.walk(top):
         dirs[:] = sorted(d for d in dirs if not _skipped(d))
         for name in sorted(names):
             path = os.path.join(dirpath, name)
             if name.lower().endswith(".md") and not name.startswith(".") and name.lower() not in SKIP_PAGES \
-                    and os.path.isfile(path) and _inside(path, boundary):
+                    and os.path.isfile(path) \
+                    and ((top_inside and not os.path.islink(path)) or _inside(path, boundary)):
                 found.append(path)
                 if len(found) >= limit:
                     return found
@@ -159,7 +161,7 @@ def _markdown_under(top, boundary, limit=MAX_PAGES):
 
 
 def _page_files(folder):
-    return _markdown_under(docs_root(folder), folder["path"]) if os.path.isdir(folder["path"]) else []
+    return _markdown_under(docs_root(folder), folder["path"])
 
 
 def _read(path):
@@ -191,26 +193,29 @@ def _page(folder, root, path, body):
             "type": AREA_TYPES.get(area.split("/")[0].lower()), "title": _title(body, path), "file": path}
 
 
+def _read_pages(folder):
+    """(page, body) for every readable page in a folder."""
+    root = docs_root(folder)
+    for path in _markdown_under(root, folder["path"]):
+        body = _read(path)
+        if body is not None:
+            yield _page(folder, root, path, body), body
+
+
 def folder_pages(name):
     """{name, path, pages: [...]} for one folder's tree view."""
     folder = get_folder(name)
     if folder is None:
         return {"error": f"no folder named '{name}'"}
-    root = docs_root(folder)
-    pages = []
-    for path in _page_files(folder):
-        body = _read(path)
-        if body is not None:
-            pages.append(_page(folder, root, path, body))
-    return {**folder, "docs": root, "pages": pages}
+    return {**folder, "pages": [page for page, _body in _read_pages(folder)]}
 
 
-def _resolve(folder, rel, extensions):
-    """The absolute path of `rel` (relative to the docs root) if it is a readable file of one of
+def _resolve(folder, root, rel, extensions):
+    """The absolute path of `rel` (relative to the docs `root`) if it is a readable file of one of
     `extensions` inside the folder and outside any hidden or skipped directory, else None."""
     if not rel or "\0" in rel or os.path.isabs(rel):
         return None
-    path = os.path.normpath(os.path.join(docs_root(folder), rel))
+    path = os.path.normpath(os.path.join(root, rel))
     if not path.lower().endswith(extensions) or not os.path.isfile(path):
         return None
     for candidate, base in ((path, folder["path"]), (os.path.realpath(path), os.path.realpath(folder["path"]))):
@@ -226,17 +231,18 @@ def get_page(name, rel):
     if folder is None:
         return {"error": f"no folder named '{name}'"}
     rel = rel if rel.lower().endswith(".md") else rel + ".md"
-    path = _resolve(folder, rel, (".md",))
+    root = docs_root(folder)
+    path = _resolve(folder, root, rel, (".md",))
     body = _read(path) if path else None
     if body is None:
         return {"error": f"no page '{rel}' in '{name}'"}
-    return {**_page(folder, docs_root(folder), path, body), "body": body}
+    return {**_page(folder, root, path, body), "body": body}
 
 
 def media_path(name, rel):
     """The file behind an image or video a page refers to, or None."""
     folder = get_folder(name)
-    return _resolve(folder, rel, MEDIA_EXTENSIONS) if folder else None
+    return _resolve(folder, docs_root(folder), rel, MEDIA_EXTENSIONS) if folder else None
 
 
 # --------------------------------------------------------------------------- search
@@ -244,19 +250,10 @@ def media_path(name, rel):
 def search(query, project_name=None, entry_type=None, limit=50):
     """Keyword matches across the added folders, best first: pages as from get_page(). The query
     syntax is `kb search`'s. An unusable query simply matches nothing."""
-    pages = []
-    for folder in list_folders():
-        if project_name and folder["name"] != project_name:
-            continue
-        root = docs_root(folder)
-        for path in _page_files(folder):
-            body = _read(path)
-            if body is None:
-                continue
-            page = _page(folder, root, path, body)
-            if entry_type and page["type"] != entry_type:
-                continue
-            pages.append({**page, "body": body})
+    pages = [{**page, "body": body}
+             for folder in list_folders() if not project_name or folder["name"] == project_name
+             for page, body in _read_pages(folder)
+             if not entry_type or page["type"] == entry_type]
     if not pages:
         return []
     conn = sqlite3.connect(":memory:")
