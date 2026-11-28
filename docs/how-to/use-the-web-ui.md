@@ -63,8 +63,9 @@ on macOS or `journalctl --user -u kb-web.service` on Linux.
   Under the rendered entry, a **Linked from** list shows the entries that link
   to it (the same data as `kb links <id>`); click one to open it.
   Task list boxes (`- [ ]`) can be ticked right there, which saves the entry,
-  and code blocks have a **Copy** button. Entries with tables or nested lists
-  are edited as markdown source rather than visually.
+  and code blocks have a **Copy** button. Entries with tables, indented lines
+  (such as nested lists) or hard-wrapped text are edited as markdown source
+  rather than visually.
   Entries mirrored from an external source (`sources/…`) are read-only: the
   modal shows a banner linking to the origin instead of an edit button.
 - **Write a full entry…** (link beside the Jot box's **Add** button) — opens a modal to
