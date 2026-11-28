@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23ff8c00'/%3E%3Cpath d='M7 5h7a3 3 0 0 1 3 3v11H10a3 3 0 0 1-3-3z' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7 16a3 3 0 0 1 3-3h7' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
-<body :class="{ 'dock-todos': dockTodos, 'docs-open': docsOpen }" x-data="kbApp()" x-init="init()" x-on:keydown.window="onKeydown($event)" x-on:click.window.capture="handleContentClick($event)">
+<body :class="{ 'dock-todos': dockTodos, 'docs-open': docsOpen }" x-data="kbApp()"x-on:keydown.window="onKeydown($event)" x-on:click.window.capture="handleContentClick($event)">
 
 <header id="site-header">
 <div id="header-row">
@@ -38,14 +38,14 @@
     </button>
   </span>
 </div>
-<p id="status" :class="statusClass" x-show="statusClass === 'err'" x-text="statusText" role="alert" style="display: none"></p>
+<p id="status" x-show="serverDown" role="alert" style="display: none">couldn't reach /api/health</p>
 <div id="capture-slot">
-<div id="capture" :class="{ compact: captureCompact }"
+<div id="capture" :class="{ open: captureOpen }"
      @focusout="captureFocusOut($event)">
   <textarea id="capture-text" aria-label="Add to today's journal"
             :placeholder="captureMsg && !captureOpen ? captureMsg : 'Jot something down for today’s journal…'"
             x-model="captureText" @focus="captureOpen = true" @keydown="captureKeydown($event)"></textarea>
-  <div class="capture-controls-wrap" :inert="captureCompact">
+  <div class="capture-controls-wrap" :inert="!captureOpen">
     <div class="capture-controls">
       <span class="capture-left">
         <button class="link-btn" type="button" @click="openNewEntryModal()"
@@ -845,7 +845,7 @@
       <template x-for="p in docsTree.top" :key="p.path"><a class="docs-link" :href="docLink(p)" :class="{ active: isDoc(p) }" x-text="p.title"></a></template>
       <template x-for="g in docsTree.groups" :key="g.dir">
         <div>
-          <button type="button" class="docs-group" :data-type="g.type" :aria-expanded="!!docsOpenGroups[g.dir]" @click="toggleDocGroup(g.dir)">
+          <button type="button" class="docs-group typed" :data-type="g.type" :aria-expanded="!!docsOpenGroups[g.dir]" @click="toggleDocGroup(g.dir)">
             <span x-text="g.dir"></span><span class="docs-count" x-text="g.pages.length"></span>
           </button>
           <div class="docs-pages" x-show="docsOpenGroups[g.dir]">

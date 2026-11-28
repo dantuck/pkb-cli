@@ -751,8 +751,7 @@ document.addEventListener("alpine:init", () => {
     dashes,
 
     // ---------- status ----------
-    statusText: "checking server…",
-    statusClass: "",
+    serverDown: false,
 
     // ---------- theme ----------
     theme: "system",
@@ -773,13 +772,8 @@ document.addEventListener("alpine:init", () => {
     captureMsg: "",
     captureBusy: false,
     // The capture box lives in the pinned header as a one-line bar and opens
-    // over the feed while focused (--p: 0 open .. 1 compact, see style.css).
+    // over the feed while focused (see #capture.open in style.css).
     captureOpen: false,
-    captureCompact: true,
-    updateCaptureProgress() {
-      document.getElementById("site-header")?.style.setProperty("--p", this.captureOpen ? 0 : 1);
-      this.captureCompact = !this.captureOpen;
-    },
     captureFocusOut(e) {
       if (e.currentTarget.contains(e.relatedTarget)) return;
       if (!this.captureText.trim() && !this.captureBusy) this.captureOpen = false;
@@ -835,8 +829,12 @@ document.addEventListener("alpine:init", () => {
     // Long entries are clamped in the feed (style.css); this marks the ones that
     // actually overflow, so only they get the fade and "Show more".
     watchClip(el) {
-      this._clipObserver ||= new ResizeObserver((entries) => {
-        for (const { target } of entries) target.classList.toggle("clipped", target.scrollHeight > target.clientHeight + 1);
+      this._clipObserver ||= new ResizeObserver((entries, observer) => {
+        for (const { target } of entries) {
+          // a row dropped by a reload or filter would otherwise be held on to
+          if (!target.isConnected) observer.unobserve(target);
+          else target.classList.toggle("clipped", target.scrollHeight > target.clientHeight + 1);
+        }
       });
       this._clipObserver.observe(el);
     },
@@ -1328,7 +1326,6 @@ document.addEventListener("alpine:init", () => {
     // True when the entry panel is docked inside its feed row (wide screens)
     // instead of floating as an overlay -- see dockEntryPanel().
     entryInline: false,
-    bootHashDone: false,
     modalEntryId: null,
     modalItem: null,
     modalStamp: "",
@@ -1599,8 +1596,12 @@ document.addEventListener("alpine:init", () => {
         this.modalSaveMsg = "Edited as source — this entry has formatting visual editing can't preserve";
       }
       this.modalEditing = true;
+      this.focusEditor(opts.offset);
+    },
+    // Focuses whichever editor is showing; `offset` applies to the visual one.
+    focusEditor(offset) {
       this.afterShown(() => {
-        if (this.modalMode === "rich") this.focusRich(opts.offset);
+        if (this.modalMode === "rich") this.focusRich(offset);
         else { const ta = document.querySelector("#entry-panel .edit-body"); autosizeTextarea(ta); ta?.focus(); }
       });
     },
@@ -1728,10 +1729,7 @@ document.addEventListener("alpine:init", () => {
         this.loadRich();
       }
       this.modalMode = mode;
-      this.afterShown(() => {
-        if (mode === "rich") this.focusRich();
-        else { const ta = document.querySelector("#entry-panel .edit-body"); autosizeTextarea(ta); ta?.focus(); }
-      });
+      this.focusEditor();
     },
     // Recomputes which toolbar buttons show as pressed for the current selection.
     updateToolActive() {
@@ -2389,22 +2387,9 @@ document.addEventListener("alpine:init", () => {
         mq.addEventListener("change", sync);
       }
 
-      // init() runs twice (see bootHashDone), so register this one only once.
-      if (!window.__kbSelectionListener) {
-        window.__kbSelectionListener = true;
-        document.addEventListener("selectionchange", () => this.updateToolActive());
-      }
+      document.addEventListener("selectionchange", () => this.updateToolActive());
       this.$watch("modalMode", () => this.$nextTick(() => this.updateToolActive()));
       this.$watch("modalEditing", () => this.$nextTick(() => this.updateToolActive()));
-
-      // Transitions are only switched on briefly around an open or close.
-      this.$watch("captureOpen", () => {
-        const el = document.getElementById("site-header");
-        el?.classList.add("snap");
-        this.updateCaptureProgress();
-        setTimeout(() => el?.classList.remove("snap"), 300);
-      });
-      this.$nextTick(() => this.updateCaptureProgress());
 
       // Lock the page's own scroll behind whichever modal or drawer is open
       // so dragging the feed underneath doesn't fight with scrolling the
@@ -2437,23 +2422,15 @@ document.addEventListener("alpine:init", () => {
 
       fetch("/api/health")
         .then((r) => r.json())
-        .then((data) => {
-          this.statusText = "";
-          this.statusClass = "ok";
-        })
-        .catch(() => {
-          this.statusText = "couldn't reach /api/health";
-          this.statusClass = "err";
-        });
+        .catch(() => { this.serverDown = true; });
 
       this.docsInit();
       const bootId = parseDocHash(location.hash) ? "" : decodeURIComponent(location.hash.slice(1));
       if (bootId) {
-        // init() runs twice (Alpine auto-calls it and x-init does too), so the
-        // "already handled" flag lives on the component, not in this closure.
+        let opened = false;  // only the first feed load opens it
         this.$watch("feedItems", () => {
-          if (this.bootHashDone) return;
-          this.bootHashDone = true;
+          if (opened) return;
+          opened = true;
           this.$nextTick(() => {
             const row = document.querySelector(`#feed > li[data-id="${CSS.escape(bootId)}"]`);
             const item = this.feedItems.find((i) => i.id === bootId) || { id: bootId, title: bootId };
