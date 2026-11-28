@@ -7,12 +7,18 @@ kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; -m TEXT
                                   timestamped line, bare -m opens $EDITOR for multiline input
 kb journal --tag <tag>            past entries carrying <tag>, newest first
 kb journal rollup [YYYY-MM] [--json]       generate/refresh that month's summary page (default: last month)
-kb search "<query>" [--type T] [--tag TAG] [--all] [--keyword|--semantic] [--plain] [--json]
+kb search "<query>" [--type T] [--tag TAG] [--all] [--project NAME] [--keyword|--semantic] [--plain] [--json]
+                                  notes, plus pages of added folders (see `kb folders`)
+kb folders add <path> [--name NAME] | rm <name> | list  [--json]
+                                  read other folders' markdown in place (nothing in them changes)
+kb folders scan <dir> [--depth N] [--add] [--json]
+                                  find projects with a docs/ folder; --add adds them all
 kb inbox [--plain] [--json]                interactive triage: promote / redirect / discard
 kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage (no terminal needed)
 kb triage [--json]                read-only overdue-inbox report
 kb links <id> [--json]            forward links + backlinks
-kb show <id> [--json]             print an entry's full content by id
+kb show <id> [--json]             print an entry's full content by id, or an added
+                                  folder's page by <folder>:<path>
 kb tag <id> [add|rm <tag>...] [--json]     view/add/remove tags (never hand-edit frontmatter)
 kb link <id> [add|rm <id>...] [--json]     view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]              delete an entry (refuses if other entries link to it,

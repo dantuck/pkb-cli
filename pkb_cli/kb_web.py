@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import __version__
 from . import admin
+from . import folders
 from . import health
 from . import index_fts
 from . import inbox
@@ -186,8 +187,8 @@ def api_capture(h, root):
 @route("GET", "/api/search")
 def api_search(h, root):
     """Relevance-ranked search, reusing cli.py's search_entries() -- the same
-    query `kb search --json` runs. ?q= is required; ?type=, ?tag=, ?all=1 mirror
-    the CLI's --type/--tag/--all flags."""
+    query `kb search --json` runs. ?q= is required; ?type=, ?tag=, ?all=1 and
+    ?project= mirror the CLI's --type/--tag/--all/--project flags."""
     query = (h.query.get("q", [""])[0] or "").strip()
     if not query:
         h.send_json({"error": "missing ?q="}, status=400)
@@ -196,6 +197,17 @@ def api_search(h, root):
     entry_type = h.query.get("type", [None])[0]
     tag = h.query.get("tag", [None])[0]
     include_all = h.query.get("all", ["0"])[0] in ("1", "true")
+    only = h.query.get("project", [None])[0]
+    pages = []
+    if not tag and h._local_host():
+        pages = [
+            {"id": p["id"], "title": p["title"], "type": p["type"] or "doc", "path": p["path"],
+             "project": p["project"], "excerpt": _make_excerpt(p["body"], query)}
+            for p in folders.search(query, only, entry_type)
+        ]
+    if only:
+        h.send_json({"items": pages})
+        return
 
     try:
         rows = search.search_entries(root, query, entry_type=entry_type, tag=tag,
@@ -206,9 +218,10 @@ def api_search(h, root):
     except sqlite3.OperationalError as e:
         h.send_json({"error": str(e)}, status=400)
         return
-    if rows is None:
+    if rows is None and not pages:
         h.send_json({"error": "no search index found -- run `kb index` first"}, status=503)
         return
+    rows = rows or []
 
     # search_entries() already ranked+joined everything it needs from fts, but
     # its row shape is shared with the CLI's plain-text output -- fetching
@@ -225,11 +238,70 @@ def api_search(h, root):
         ).fetchall())
         conn.close()
 
-    h.send_json({"items": [
+    notes = [
         {"id": r[0], "title": r[1], "type": r[2], "path": r[3],
          "snippet": _make_snippet(bodies.get(r[0])), "excerpt": _make_excerpt(bodies.get(r[0]), query)}
         for r in rows
-    ]})
+    ]
+    h.send_json({"items": folders.interleave(notes, pages)})
+
+
+# ---------- added folders (kb folders): documentation read in place ----------
+# These serve files from elsewhere on the machine, so even reads insist on a
+# loopback Host. Folders can only be added from the command line.
+
+def _folder_reply(h, make):
+    if not h._local_host():
+        h.send_json({"error": "refused: open kb web by its 127.0.0.1 address"}, status=403)
+        return
+    result = make()
+    h.send_json(result, status=404 if isinstance(result, dict) and "error" in result else 200)
+
+
+def _query_path(h):
+    return h.query.get("path", [""])[0]
+
+
+@route("GET", "/api/folders")
+def api_folders(h, root):
+    _folder_reply(h, lambda: {"items": folders.folder_summaries()})
+
+
+@route("GET", "/api/folders/{name}")
+def api_folder(h, root, name):
+    def make():
+        result = folders.folder_pages(unquote(name))
+        for page in result.get("pages", []):
+            del page["file"]
+        return result
+    _folder_reply(h, make)
+
+
+@route("GET", "/api/folders/{name}/page")
+def api_folder_page(h, root, name):
+    _folder_reply(h, lambda: folders.get_page(unquote(name), _query_path(h)))
+
+
+@route("GET", "/api/folders/{name}/file")
+def api_folder_file(h, root, name):
+    """An image or video a page refers to, from inside its folder."""
+    path = folders.media_path(unquote(name), _query_path(h)) if h._local_host() else None
+    if path is None:
+        h.send_json({"error": "not found"}, status=404)
+        return
+    base = folders.get_folder(unquote(name))["path"]
+    # an SVG opened by itself could run script as this page: sandbox whatever is served
+    h._serve_file("/" + os.path.relpath(path, base), base, {
+        "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+@route("POST", "/api/folders/{name}/open")
+def api_folder_open(h, root, name):
+    """Open a page's file on this machine, in a windowed editor or the system's default."""
+    path = (h.read_json() or {}).get("path") or ""
+    _folder_reply(h, lambda: folders.open_page(unquote(name), path))
 
 
 @route("GET", "/api/feed")
@@ -1021,6 +1093,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         self.send_json({"error": f"no route for {method} {path}"}, status=404)
 
+    def _local_host(self):
+        """True when the page was asked for by a loopback name, which blocks DNS rebinding."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+        return host in ("127.0.0.1", "localhost", "::1")
+
     def _same_origin(self):
         """Refuse a state-changing request that a *web page* sent: a plain form
         POST (text/plain body) skips CORS preflight, and read_json() ignores
@@ -1028,8 +1105,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         POST to 127.0.0.1 -- now including `kb update`/`kb setup`. Browsers
         always send Origin on cross-origin POSTs; non-browser clients (curl,
         the tests) send none and pass. The Host check also blocks DNS rebinding."""
-        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
-        if host not in ("127.0.0.1", "localhost", "::1"):
+        if not self._local_host():
             return False
         origin = self.headers.get("Origin")
         return origin is None or urlsplit(origin).netloc == self.headers.get("Host")
@@ -1047,7 +1123,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         self._serve_file(path, WEB_DIR)
 
-    def _serve_file(self, path, base_dir):
+    def _serve_file(self, path, base_dir, headers=None):
         """Serve `path` (a root-relative URL path) from under `base_dir`, refusing
         anything that normalizes outside it -- shared by the app's own static
         assets (base_dir=WEB_DIR) and repo content like synced attachment images
@@ -1081,6 +1157,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(length))
         self.send_header("Accept-Ranges", "bytes")
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()

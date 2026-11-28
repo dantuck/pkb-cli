@@ -74,6 +74,11 @@ the data repo.
   Cloudflare Worker (titles are stored there and show in the notification; its
   phone page can close or snooze them). `deploy` logs in to and changes their Cloudflare
   account, and `kb update` offers it in a terminal -- run either only when asked.
+- **Documentation in other folders**: `kb folders scan <dir>` lists projects with a
+  `docs/` folder, `kb folders add <path> [--name NAME]` adds one (nothing in it is
+  changed). Their pages then show in `kb search` (`--project NAME` for one), `kb show
+  NAME:how-to/page` prints one, and `kb web` browses them. `kb folders list` shows what
+  is added. Add or remove folders only when asked.
 - **See how entries connect**: `kb links <id>` prints forward links and
   backlinks for an entry (`--json` for machine-readable).
 - **Read an entry's content by id**: `kb show <id>` prints it directly --
@@ -205,12 +210,14 @@ kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; -m TEXT
                                   bare -m opens $EDITOR for multiline input
 kb journal --tag <tag> [--plain]  past entries carrying <tag>, newest first
 kb journal rollup [YYYY-MM] [--json]  generate/refresh that month's summary page (default: last month)
-kb search "<query>" [--type T] [--tag TAG] [--all] [--keyword|--semantic] [--plain] [--json]
+kb search "<query>" [--type T] [--tag TAG] [--all] [--project NAME] [--keyword|--semantic] [--plain] [--json]
+kb folders add <path> [--name NAME] | rm <name> | list | scan <dir> [--depth N] [--add]  [--json]
+                                  markdown in other folders, read in place
 kb inbox [--plain] [--json]       interactive triage: promote / redirect / discard
 kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage (no terminal needed)
 kb triage [--json]                read-only overdue-inbox report
 kb links <id> [--json]            forward links + backlinks
-kb show <id> [--json]             print an entry's full content by id
+kb show <id> [--json]             print an entry's content by id, or a folder page by <folder>:<path>
 kb tag <id> [add|rm <tag>...] [--json]   view/add/remove tags (never hand-edit frontmatter)
 kb link <id> [add|rm <id>...] [--json]   view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]     delete an entry (--force also cleans up backlinks)

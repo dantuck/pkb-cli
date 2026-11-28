@@ -32,7 +32,7 @@ def write_test_entry(root, rel_path, body="body\n", **fm_overrides):
 
 
 # Modules kb_web calls into that tests use for real (queries and fixtures) rather than mock.
-_REAL_IN_KB_WEB = {"pc", "search", "index_fts"}
+_REAL_IN_KB_WEB = {"pc", "search", "index_fts", "folders"}
 
 
 def kb_web_targets():

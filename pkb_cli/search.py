@@ -83,15 +83,22 @@ def search_entries(root, query, entry_type=None, tag=None, include_all=False, li
         conn.close()
 
 
-def _fts_rows(conn, query, entry_type, tag, include_all, limit):
+def with_literal_fallback(query, run):
+    """run(match expression) for `query`: bare words as prefixes first, and as plain terms if
+    that isn't valid FTS5."""
     match = _fts_autoprefix(query)
     try:
-        return _fts_query(conn, match, entry_type, tag, include_all, limit)
+        return run(match)
     except sqlite3.OperationalError:
         literal = _fts_literal(query)
         if not literal or literal == match:
             raise
-        return _fts_query(conn, literal, entry_type, tag, include_all, limit)
+        return run(literal)
+
+
+def _fts_rows(conn, query, entry_type, tag, include_all, limit):
+    return with_literal_fallback(
+        query, lambda match: _fts_query(conn, match, entry_type, tag, include_all, limit))
 
 
 def _fts_query(conn, match, entry_type, tag, include_all, limit):

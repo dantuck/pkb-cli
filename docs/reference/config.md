@@ -30,6 +30,7 @@ Settings that should *not* be committed live in `~/.config/kb/config.json`
 | Key | Set with | Meaning |
 |---|---|---|
 | `editor` | `kb config editor` | Editor kb spawns when `$EDITOR` isn't set. |
+| `folders` | `kb folders add` / `rm` | Directories whose markdown `kb search`, `kb show` and `kb web` read in place: `[{name, path}]`. See [how-to: browse your projects' docs](../how-to/browse-project-docs.md). |
 | `push.url`, `push.sync_token` | `kb remind push setup` (cleared by `push off`) | The phone-reminder Worker's URL and the token `kb remind check` uploads with. The token is a secret, so the file is created owner-only. `$KB_PUSH_URL` / `$KB_PUSH_TOKEN` override both. See [how-to: get TODO reminders on your phone](../how-to/get-phone-reminders.md). |
 
 Ingestion credentials never go in either file; see [how-to: set up ingestion

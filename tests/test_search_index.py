@@ -28,6 +28,8 @@ class SearchIndexTest(unittest.TestCase):
         self.root = self._tmp.name
         self.addCleanup(self._tmp.cleanup)
         os.makedirs(os.path.join(self.root, ".pkb"))
+        # folders added on this machine would otherwise show up in `kb search`
+        mock.patch.dict(os.environ, {"KB_CONFIG_DIR": os.path.join(self.root, "cfg")}).start()
         write_entry(self.root, "how-to", "2026-01-01-0001", "Bake sourdough bread", "flour and water", ["baking"])
         write_entry(self.root, "reference", "2026-01-01-0002", "Darren contact sheet", "phone numbers", ["people"])
         patch = mock.patch.object(pc, "get_repo_root", lambda: self.root)

@@ -27,6 +27,7 @@ from . import journal
 from . import inbox
 from . import pkb_entries
 from . import admin
+from . import folders
 from . import project
 from . import projdocs
 from . import reminders
@@ -72,12 +73,19 @@ class KBArgumentParser(argparse.ArgumentParser):
 
 
 def cmd_search(args):
-    root = pc.get_repo_root()
+    if args.project and folders.get_folder(args.project) is None:
+        return _fail(f"no folder named '{args.project}' -- see `kb folders list`", args.json)
+    if args.project and (args.tag or args.semantic):
+        return _fail("--project searches pages by keyword; they have no tags or embeddings", args.json)
+    # a search of one project never touches the data repo
+    root = None if args.project else pc.get_repo_root()
     notes = []
     mode = "keyword" if args.keyword else "semantic" if args.semantic else "auto"
+    # pages from added folders are keyword-matched only, and have no tags
+    pages = [] if args.tag or args.semantic else folders.search(args.query, args.project, args.type)
     try:
-        rows = search.search_entries(root, args.query, entry_type=args.type, tag=args.tag,
-                               include_all=args.all, mode=mode, notes=notes)
+        rows = [] if args.project else search.search_entries(
+            root, args.query, entry_type=args.type, tag=args.tag, include_all=args.all, mode=mode, notes=notes)
     except sqlite3.DatabaseError as e:  # a bad query (OperationalError) or a corrupt index
         return _fail(str(e) if isinstance(e, index_fts.IndexCorrupt) else f"search error: {e}", args.json)
     except semantic.SemanticUnavailable as e:
@@ -85,10 +93,15 @@ def cmd_search(args):
     finally:
         for note in notes:
             print(note, file=sys.stderr)
-    if rows is None:
+    if rows is None and not pages:
         print("no FTS index found. Run `kb index` first, or use ripgrep directly:")
         print(f"  rg --heading -n {args.query!r} tutorials how-to reference explanation")
         return 1
+
+    if rows is None:
+        print("no note index (run `kb index`) -- showing added folders' pages only", file=sys.stderr)
+    # (id, title, type, path, rank) like a note's row; the path is absolute, so os.path.join keeps it
+    rows = folders.interleave(rows or [], [(p["id"], p["title"], p["type"] or "doc", p["file"], None) for p in pages])
 
     if not rows:
         if args.json:
@@ -99,7 +112,8 @@ def cmd_search(args):
 
     if args.json:
         print(json.dumps([
-            {"id": entry_id, "title": title, "type": entry_type, "path": path}
+            {"id": entry_id, "title": title, "type": entry_type, "path": path,
+             **({"project": entry_id.split(":", 1)[0]} if ":" in entry_id else {})}
             for entry_id, title, entry_type, path, _rank in rows
         ]))
         return 0
@@ -160,7 +174,8 @@ def _search_interactive(root, rows):
     chosen_id, chosen_path = fields[0], fields[3]
     title = by_id.get(chosen_id, ("", chosen_path))[0]
 
-    choice = _fzf_select(["view", "edit", "links", "cancel"],
+    actions = ["view", "edit", "cancel"] if ":" in chosen_id else ["view", "edit", "links", "cancel"]
+    choice = _fzf_select(actions,
                           f"{chosen_id}> ", f"{title} -- choose an action")
     if choice is None:
         return 0
@@ -662,6 +677,8 @@ def cmd_show(args):
     """Print an entry's full content by id -- the id-addressed counterpart to
     kb search/kb links, for when you already know the id and just want the
     content without looking up its path first."""
+    if ":" in args.id:  # a page in an added folder: <folder>:<path>
+        return _show_page(args)
     root = pc.get_repo_root()
     found = _find_entry(root, args.id)
     if found is None:
@@ -677,6 +694,18 @@ def cmd_show(args):
 
     with open(path, "r", encoding="utf-8") as f:
         sys.stdout.write(f.read())
+    return 0
+
+
+def _show_page(args):
+    page = folders.get_page(*args.id.split(":", 1))
+    if "error" in page:
+        return _fail(page["error"], args.json)
+    if args.json:
+        print(json.dumps({"id": page["id"], "project": page["project"], "path": page["file"],
+                          "title": page["title"], "type": page["type"], "body": page["body"]}))
+    else:
+        sys.stdout.write(page["body"])
     return 0
 
 
@@ -1197,6 +1226,8 @@ def build_parser():
     p.add_argument("--type", choices=pc.CORE_TYPES, help="restrict to one Diataxis type")
     p.add_argument("--tag", help="restrict to entries with this tag")
     p.add_argument("--all", action="store_true", help="include journal/inbox/sources (default: core content only)")
+    p.add_argument("--project", metavar="NAME",
+                   help="search only this added folder's pages (see `kb folders list`)")
     p.add_argument("--plain", action="store_true",
                     help="force the plain list even if fzf + a terminal make interactive mode available")
     p.add_argument("--json", action="store_true", help="machine-readable output; implies --plain")
@@ -1326,9 +1357,9 @@ def build_parser():
     p.set_defaults(func=cmd_links)
 
     p = sub.add_parser("show", help="print an entry's full content by id")
-    p.add_argument("id", help="entry id, e.g. 2026-08-31-1423")
+    p.add_argument("id", help="entry id, e.g. 2026-08-31-1423, or a page in an added folder: my-app:how-to/deploy")
     p.add_argument("--json", action="store_true",
-                    help="machine-readable output ({id, path, frontmatter, body})")
+                    help="machine-readable output ({id, path, frontmatter, body}; pages have no frontmatter)")
     p.set_defaults(func=cmd_show)
 
     p = sub.add_parser(
@@ -1595,6 +1626,7 @@ def build_parser():
 
     project.add_parsers(sub)
     projdocs.add_parser(sub)
+    folders.add_parser(sub)
 
     parser._subcommands = list(sub.choices)  # for the "did you mean" suggestion
     return parser
