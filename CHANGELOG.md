@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/dantuck/pkb-cli/compare/v0.17.0...v0.18.0) (2026-11-28)
+
+
+### Features
+
+* **cli:** make setup, doctor and check output easier to scan ([8858ef4](https://github.com/dantuck/pkb-cli/commit/8858ef44c65582c5b90d6ad98746766db368f29a))
+
 ## [0.17.0](https://github.com/dantuck/pkb-cli/compare/v0.16.0...v0.17.0) (2026-11-28)
 
 
