@@ -278,6 +278,16 @@ class KbWebTest(unittest.TestCase):
             conn.close()
             self.assertEqual(resp.status, 403, headers)
 
+    def test_requests_under_another_host_name_are_refused(self):
+        # DNS rebinding: a website pointing its own name at 127.0.0.1 must not read anything
+        paths = ("/", "/app.js", "/sources/x.png", "/api/health", "/api/entries", "/api/entries/x", "/api/feed",
+                 "/api/search?q=x", "/api/todo", "/api/events", "/api/admin/config", "/api/folders")
+        for host in ("evil.example", f"evil.example:{self.port}", "127.0.0.1.evil.example", ""):
+            for path in paths:
+                self.assertEqual(self.request("GET", path, headers={"Host": host})[0], 403, (host, path))
+        for host in (f"127.0.0.1:{self.port}", f"localhost:{self.port}", f"[::1]:{self.port}", "localhost"):
+            self.assertEqual(self.request("GET", "/api/health", headers={"Host": host})[0], 200, host)
+
     def test_same_origin_post_is_allowed(self):
         headers = {"Origin": f"http://127.0.0.1:{self.port}"}
         with patched_kb_web() as kb:
@@ -486,13 +496,6 @@ class KbWebTest(unittest.TestCase):
                 self.assertEqual((status, opened["with"]), (200, "opener"))
                 self.assertEqual(self.json("POST", "/api/folders/gadget/open", {"path": "../x.md"})[0], 404)
                 popen.assert_called_once()
-
-            # another name for this server (DNS rebinding) gets nothing from the folders
-            elsewhere = {"Host": "evil.example"}
-            for path in ("/api/folders", "/api/folders/gadget", "/api/folders/gadget/page?path=how-to%2Fgo.md"):
-                self.assertEqual(self.request("GET", path, headers=elsewhere)[0], 403, path)
-            self.assertEqual(self.request("GET", "/api/folders/gadget/file?path=pic.svg", headers=elsewhere)[0], 404)
-            self.assertNotIn(b"quokka", self.request("GET", "/api/search?q=quokka", headers=elsewhere)[2])
 
     def test_make_excerpt_is_plain_text_around_the_match(self):
         body = "# Title\n\n" + "filler " * 30 + "\n\n- [ ] rotate the **Tailscale** key, see [docs](https://x.test)\n"

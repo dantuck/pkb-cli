@@ -17,6 +17,11 @@ network-reachable interface) and opens it in your browser. Default port is
 kb web --port 8080
 ```
 
+Open it as `127.0.0.1` or `localhost`. Requests under any other host name are
+refused, so a website can't read your notes by pointing its own domain at your
+machine (DNS rebinding). This also rules out reaching it through a proxy that
+passes its own host name along.
+
 If a `kb web` is already listening on that port (for instance the login
 service below), `kb web` doesn't fail: it just opens the running instance in
 your browser and exits. It warns if that instance is serving a different data
