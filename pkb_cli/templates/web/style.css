@@ -570,6 +570,7 @@ button.tag { font-family: inherit; line-height: inherit; border: 0; }
 .md-view blockquote {
   margin: 0.55rem 0; padding-left: 0.8rem; border-left: 3px solid var(--accent); color: var(--muted);
 }
+.md-view hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 .md-view a { color: var(--accent-text); }
 .md-view img.media-thumb { max-width: 100%; height: auto; border-radius: 6px; margin: 0.4rem 0; display: block; cursor: zoom-in; }
 .md-view .media-video {

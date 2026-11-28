@@ -13,7 +13,7 @@ function autosizeTextarea(el) {
 // (e.g. it flattens nested lists), richEditable() first checks that an
 // entry survives a render -> serialise round trip; entries that don't are
 // edited as source instead, so visual editing can never silently rewrite them.
-const RICH_BLOCK_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "pre"]);
+const RICH_BLOCK_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "pre", "hr"]);
 
 function mdMark(inner, mark) {
   const m = inner.match(/^(\s*)([\s\S]*?)(\s*)$/);
@@ -55,11 +55,14 @@ function htmlBlocks(node) {
       if (text) out.push("#".repeat(Number(t[1])) + " " + text);
     } else if (t === "ul" || t === "ol") {
       const items = [...n.children].filter((c) => c.tagName.toLowerCase() === "li");
-      const lines = items.map((li, i) => `${t === "ul" ? "-" : i + 1 + "."} ${htmlInline(li).trim()}`).filter((l) => l.replace(/^(-|\d+\.)\s*/, ""));
+      const first = Number(n.getAttribute("start") || 1);
+      const lines = items.map((li, i) => `${t === "ul" ? "-" : first + i + "."} ${htmlInline(li).trim()}`).filter((l) => l.replace(/^(-|\d+\.)\s*/, ""));
       if (lines.length) out.push(lines.join("\n"));
     } else if (t === "blockquote") {
       const lines = htmlBlocks(n).flatMap((b) => b.split("\n")).map((l) => "> " + l);
       if (lines.length) out.push(lines.join("\n"));
+    } else if (t === "hr") {
+      out.push("---");
     } else if (t === "pre") {
       out.push("```" + (n.dataset.lang || "") + "\n" + n.textContent.replace(/\n$/, "") + "\n```");
     } else if (t === "li") {
@@ -88,13 +91,15 @@ function splitLeadingH1(body) {
 
 function richEditable(body) {
   const { rest } = splitLeadingH1(body);
-  if (/^[ \t]+([-*]|\d+\.)\s/m.test(rest) || /\t/.test(rest)) return false;  // nested lists / tabs
+  if (/\t/.test(rest)) return false;
   // The renderer joins consecutive plain lines into one paragraph (that is how
   // tables and hard-wrapped text would be flattened on save), so any entry
   // with two plain lines in a row is edited as source instead.
   let inFence = false;
   let prevKind = "";
   for (const line of rest.split("\n")) {
+    // indented lines (nested lists, list continuations, fences inside a list) lose their indent
+    if (!inFence && /^\s+\S/.test(line)) return false;
     if (line.trim().startsWith("```")) { inFence = !inFence; prevKind = ""; continue; }
     if (inFence) continue;
     const kind = !line.trim() ? "" : /^#{1,6}\s/.test(line) ? "h" : /^\s*([-*]|\d+\.)\s/.test(line) ? "li" : /^>/.test(line) ? "q" : "p";
@@ -456,6 +461,7 @@ function splitTableRow(line) {
 
 const TABLE_RULE_RE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const TASK_RE = /^\[([ xX])\](?:\s+|$)(.*)$/;
+const RULE_RE = /^ {0,3}([-*_])(?: *\1){2,} *$/;  // ---, ***, ___ (spaces allowed)
 
 // Ticks or unticks the `index`th task in `md`, counting them the way
 // renderMarkdown does: list items outside fenced code.
@@ -476,6 +482,7 @@ function renderMarkdown(md, opts = {}) {
   let html = "";
   let code = null;  // { lang, lines } while inside a fence
   const lists = [];  // open lists, outermost first: { indent, type }
+  let item = null;  // the list item being read: { box, text: [lines] }
   let tasks = 0;
   let inBlockquote = false;
   let paragraph = [];
@@ -493,7 +500,20 @@ function renderMarkdown(md, opts = {}) {
       paragraph = [];
     }
   };
+  // An item is rendered once its wrapped lines are all in, so formatting can span them.
+  const flushItem = () => {
+    if (!item) return;
+    const text = item.text.join(" ");
+    html += (item.box ? `<input ${item.box} aria-label="${escapeHtml(text || "task")}"> ` : "") + renderInline(text);
+    item = null;
+  };
+  // A list broken by a blank line or a code block carries on from its own number.
+  const openList = (type, marker) => {
+    const n = parseInt(marker, 10);
+    html += type === "ol" && n !== 1 ? `<ol start="${n}">` : `<${type}>`;
+  };
   const closeList = () => {
+    flushItem();
     while (lists.length) html += `</li></${lists.pop().type}>`;
   };
   const closeBlockquote = () => {
@@ -509,6 +529,12 @@ function renderMarkdown(md, opts = {}) {
       : `<div class="code-block"><pre><code>${highlightCode(text, lang)}</code></pre>`
         + `<button type="button" class="code-copy" aria-label="Copy code"></button></div>`;
     code = null;
+  };
+
+  const startsTable = (i) => {
+    const rule = lines[i + 1] || "";
+    return lines[i].includes("|") && rule.includes("|") && TABLE_RULE_RE.test(rule)
+      && splitTableRow(lines[i]).length === splitTableRow(rule).length;
   };
 
   for (let i = 0; i < lines.length; i++) {
@@ -528,28 +554,38 @@ function renderMarkdown(md, opts = {}) {
       continue;
     }
 
-    const item = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
-    if (item) {
-      flushParagraph(); closeBlockquote();
-      const indent = item[1].replace(/\t/g, "    ").length;
-      const type = /\d/.test(item[2]) ? "ol" : "ul";
+    if (RULE_RE.test(line)) {  // before list items: "- - -" is a divider too
+      flushParagraph(); closeList(); closeBlockquote();
+      html += "<hr>";
+      continue;
+    }
+
+    const marker = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+    if (marker) {
+      flushParagraph(); flushItem(); closeBlockquote();
+      const indent = marker[1].replace(/\t/g, "    ").length;
+      const type = /\d/.test(marker[2]) ? "ol" : "ul";
       while (lists.length > 1 && indent <= lists[lists.length - 2].indent) html += `</li></${lists.pop().type}>`;
       const top = lists[lists.length - 1];
       if (!top || indent >= top.indent + 2) {  // first item, or nested under the previous one
-        html += `<${type}>`; lists.push({ indent, type });
+        openList(type, marker[2]); lists.push({ indent, type });
       } else {
         html += "</li>";
-        if (top.type !== type) { html += `</${top.type}><${type}>`; top.type = type; }
+        if (top.type !== type) { html += `</${top.type}>`; openList(type, marker[2]); top.type = type; }
       }
-      const task = item[3].match(TASK_RE);
+      const task = marker[3].match(TASK_RE);
       if (task) {
-        const attrs = `type="checkbox" data-task="${tasks++}"${task[1] === " " ? "" : " checked"}${opts.tasks || opts.editable ? "" : " disabled"}`;
-        html += `<li class="task"><input ${attrs} aria-label="${escapeHtml(task[2] || "task")}"> ${renderInline(task[2])}`;
+        const box = `type="checkbox" data-task="${tasks++}"${task[1] === " " ? "" : " checked"}${opts.tasks || opts.editable ? "" : " disabled"}`;
+        html += '<li class="task">';
+        item = { box, text: [task[2]] };
       } else {
-        html += `<li>${renderInline(item[3])}`;
+        html += "<li>";
+        item = { box: "", text: [marker[3]] };
       }
       continue;
     }
+    // an indented line straight after an item is the rest of that item
+    if (item && /^\s+\S/.test(line) && !startsTable(i)) { item.text.push(line.trim()); continue; }
     closeList();
 
     const bqMatch = line.match(/^>\s?(.*)$/);
@@ -561,9 +597,8 @@ function renderMarkdown(md, opts = {}) {
     }
     closeBlockquote();
 
-    const rule = lines[i + 1] || "";
-    if (line.includes("|") && rule.includes("|") && TABLE_RULE_RE.test(rule)
-        && splitTableRow(line).length === splitTableRow(rule).length) {
+    if (startsTable(i)) {
+      const rule = lines[i + 1];
       flushParagraph();
       const align = splitTableRow(rule).map((c) => (/^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : ""));
       const row = (cells, tag) => "<tr>" + align.map((a, n) =>
