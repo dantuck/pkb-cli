@@ -4,10 +4,13 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
 from pkb_cli import folders
+from pkb_cli import pkb_common as pc
+from pkb_cli import remind_push
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -152,6 +155,29 @@ class FoldersTest(unittest.TestCase):
             for editor in ("vim", "sh -c boom", ""):
                 with mock.patch.dict(os.environ, {"EDITOR": editor}):
                     self.assertEqual(folders.opener_argv("/p.md"), ["open", "-t", "/p.md"], editor)
+
+    def test_every_preference_writer_waits_for_the_config_lock(self):
+        other = os.path.join(self.tmp, "other")
+        os.makedirs(other)
+        writers = {
+            "add": lambda: folders.add_folder(self.project),
+            "remove": lambda: folders.remove_folder("widget"),
+            "ignore": lambda: folders.ignore_folder(other),
+            "unignore": lambda: folders.unignore_folder(other),
+            "editor": lambda: pc.set_editor("vim"),
+            "decline push": remind_push.decline_offer,
+            "save push": lambda: remind_push.save_config("https://x.test", "t"),
+            "disable push": remind_push.disable,
+        }
+        for label, change in writers.items():
+            with self.subTest(label):
+                thread = threading.Thread(target=change, daemon=True)
+                with pc.kb_config_lock():
+                    thread.start()
+                    thread.join(0.1)
+                    self.assertTrue(thread.is_alive())
+                thread.join(5)
+                self.assertFalse(thread.is_alive())
 
     def kb(self, *args):
         env = {**os.environ, "PYTHONPATH": REPO}

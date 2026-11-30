@@ -3,7 +3,23 @@
 Use this guide to read the markdown in your other projects and note folders
 from `kb`, without copying it anywhere.
 
-## Add folders
+## Add folders in the web UI
+
+In `kb web`, click **Add folders…** under **Projects** in the sidebar (on a
+narrower window, choose it in the **Projects…** menu), or open **Manage** →
+**Folders**.
+
+- **Find documentation** — enter a directory such as `~/Code` and **Scan**. Each
+  project found shows its page count and which Diataxis folders it has. **Add**
+  or **Ignore** them one at a time, or **Add all**. Scanning alone adds nothing.
+- **Add one folder** — enter its path, and a name if you don't want the
+  directory's. Use this too when two projects share a directory name.
+- **Added folders** — open, **Remove** or **Ignore** one (click twice).
+- **Ignored by scans** — **Stop ignoring** lets scans find a directory again.
+
+Type paths in full or starting with `~/`.
+
+## Add folders in a terminal
 
 Find the projects that have a `docs/` folder, then add the ones you want:
 

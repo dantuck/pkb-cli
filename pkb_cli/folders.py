@@ -44,7 +44,9 @@ _HEADING_RE = re.compile(r"^#\s+(.+?)\s*#*\s*$")
 # --------------------------------------------------------------------------- the folder list
 
 def list_folders():
-    """[{name, path}] as saved, skipping anything malformed."""
+    """[{name, path}] as saved, skipping anything malformed.
+
+    The functions below that change the list read it and save it under pc.kb_config_lock()."""
     saved = pc.load_kb_config().get(CONFIG_KEY)
     return [{"name": f["name"], "path": f["path"]} for f in saved or []
             if isinstance(f, dict) and isinstance(f.get("name"), str) and isinstance(f.get("path"), str)]
@@ -85,50 +87,54 @@ def add_folder(path, name=None):
     home = os.path.realpath(os.path.expanduser("~"))
     if path == home or home.startswith(path.rstrip(os.sep) + os.sep):
         return {"error": f"{path} is too broad: add a project or notes folder inside it"}
-    folders = list_folders()
-    for f in folders:
-        if f["path"] == path:
-            return {"error": f"already added as '{f['name']}'"}
     name = name if name is not None else default_name(path)
-    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", name):
-        return {"error": f"'{name}' is not a usable name: use letters, digits, '.', '_' or '-'"}
-    if any(f["name"] == name for f in folders):
-        return {"error": f"a folder named '{name}' already exists: pick another with --name"}
     folder = {"name": name, "path": path}
-    pages = len(_page_files(folder))
-    # adding a folder by hand overrides having ignored it
-    _save(folders + [folder], [p for p in list_ignored() if p != path])
-    return {**folder, "pages": pages}
+    with pc.kb_config_lock():
+        folders = list_folders()
+        for f in folders:
+            if f["path"] == path:
+                return {"error": f"already added as '{f['name']}'"}
+        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", name):
+            return {"error": f"'{name}' is not a usable name: use letters, digits, '.', '_' or '-'"}
+        if any(f["name"] == name for f in folders):
+            return {"error": f"a folder named '{name}' already exists: pick another with --name", "name_taken": name}
+        # adding a folder by hand overrides having ignored it
+        _save(folders + [folder], [p for p in list_ignored() if p != path])
+    # counted after the lock is let go: a big folder takes a while to walk
+    return {**folder, "pages": len(_page_files(folder))}
 
 
 def remove_folder(name):
-    folders = list_folders()
-    kept = [f for f in folders if f["name"] != name]
-    if len(kept) == len(folders):
-        return {"error": f"no folder named '{name}'"}
-    _save(kept)
+    with pc.kb_config_lock():
+        folders = list_folders()
+        kept = [f for f in folders if f["name"] != name]
+        if len(kept) == len(folders):
+            return {"error": f"no folder named '{name}'"}
+        _save(kept)
     return {"removed": name}
 
 
 def ignore_folder(target):
     """Keep `target` (an added folder's name, or a directory) out of scans. An added folder is taken
     off the list too."""
-    folders = list_folders()
-    named = next((f for f in folders if f["name"] == target), None)
-    path = named["path"] if named else os.path.realpath(os.path.expanduser(target))
-    if named is None and not os.path.isdir(path):
-        return {"error": f"no added folder or directory '{target}'"}
-    removed = next((f["name"] for f in folders if f["path"] == path), None)
-    _save([f for f in folders if f["path"] != path], set(list_ignored()) | {path})
+    with pc.kb_config_lock():
+        folders = list_folders()
+        named = next((f for f in folders if f["name"] == target), None)
+        path = named["path"] if named else os.path.realpath(os.path.expanduser(target))
+        if named is None and not os.path.isdir(path):
+            return {"error": f"no added folder or directory '{target}'"}
+        removed = next((f["name"] for f in folders if f["path"] == path), None)
+        _save([f for f in folders if f["path"] != path], set(list_ignored()) | {path})
     return {"ignored": path, "removed": removed}
 
 
 def unignore_folder(path):
     path = os.path.realpath(os.path.expanduser(path))
-    ignored = list_ignored()
-    if path not in ignored:
-        return {"error": f"not ignored: {path}"}
-    _save(ignored=[p for p in ignored if p != path])
+    with pc.kb_config_lock():
+        ignored = list_ignored()
+        if path not in ignored:
+            return {"error": f"not ignored: {path}"}
+        _save(ignored=[p for p in ignored if p != path])
     return {"unignored": path}
 
 
@@ -137,7 +143,8 @@ def folder_summaries():
 
 
 def scan(directory, depth=SCAN_DEPTH):
-    """Projects under `directory` (itself included) that have markdown in a docs/ folder."""
+    """Projects under `directory` (itself included) that have markdown in a docs/ folder, each with
+    the Diataxis quadrants its docs/ has pages in."""
     base = os.path.realpath(os.path.expanduser(directory))
     if not os.path.isdir(base):
         return {"error": f"not a directory: {base}"}
@@ -151,10 +158,12 @@ def scan(directory, depth=SCAN_DEPTH):
             continue
         level = 0 if dirpath == base else os.path.relpath(dirpath, base).count(os.sep) + 1
         if "docs" in dirs:
-            pages = len(_markdown_under(os.path.join(dirpath, "docs"), dirpath))
+            docs = os.path.join(dirpath, "docs")
+            pages = _markdown_under(docs, dirpath)
             if pages:
                 found.append({"name": registered.get(dirpath) or default_name(dirpath), "path": dirpath,
-                              "pages": pages, "added": dirpath in registered})
+                              "pages": len(pages), "types": _quadrants(docs, pages),
+                              "added": dirpath in registered})
                 dirs[:] = []  # a project's own subfolders belong to it
                 continue
         dirs[:] = sorted(d for d in dirs if not _skipped(d)) if level < depth else []
@@ -162,6 +171,18 @@ def scan(directory, depth=SCAN_DEPTH):
 
 
 # --------------------------------------------------------------------------- pages
+
+def _area_type(rel):
+    """The Diataxis type a "/"-separated path under a docs root falls into by its first part, or None."""
+    return AREA_TYPES.get(rel.split("/")[0].lower())
+
+
+def _quadrants(root, paths):
+    """The Diataxis types, in their usual order, that the pages under `root` fall into."""
+    # every path starts with `root`; a page directly in it ("x.md") matches no area name
+    found = {_area_type(path[len(root) + 1:].replace(os.sep, "/")) for path in paths}
+    return [t for t in pc.CORE_TYPES if t in found]
+
 
 def _skipped(name):
     return name.startswith(".") or name in SKIP_DIRS
@@ -227,7 +248,7 @@ def _page(folder, root, path, body):
     rel = os.path.relpath(path, root).replace(os.sep, "/")
     area = rel.rsplit("/", 1)[0] if "/" in rel else ""
     return {"id": f"{folder['name']}:{rel[:-3]}", "project": folder["name"], "path": rel, "area": area,
-            "type": AREA_TYPES.get(area.split("/")[0].lower()), "title": _title(body, path), "file": path}
+            "type": _area_type(area), "title": _title(body, path), "file": path}
 
 
 def _read_pages(folder):

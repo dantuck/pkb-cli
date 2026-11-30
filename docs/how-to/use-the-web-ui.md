@@ -112,6 +112,8 @@ An open page reloads its lists when your notes change, such as after a
     against a chosen source (`kb sync [memos|gitlab|github|beads|all]`),
     **Validate**, **Doctor**, **Triage report**, **Journal rollup**
     (`kb journal rollup [YYYY-MM]`: collects a month's daily entries into one page under `journal/summaries/`; pick from the months that have entries), and **Run setup** (`kb setup --yes`).
+  - **Folders** — scan for projects with documentation, and add, remove or
+    ignore them (see **Projects** below).
   - **Services** — status of the login services behind `kb service` and
     `kb sync-service`. Install, change, or remove the scheduled sync; refresh
     or uninstall the web service. Installing the web service itself stays a
@@ -123,9 +125,10 @@ An open page reloads its lists when your notes change, such as after a
   Update, setup, and service removal/restart ask for a second click to confirm.
   State-changing requests are also refused unless they come from this page
   itself (same-origin), so another site open in your browser can't trigger them.
-- **Projects** — documentation from folders added with `kb folders`, with a
-  page tree and working links; ⌘K searches it along with your notes. See
-  [how to browse your projects' docs](browse-project-docs.md).
+- **Projects** — documentation from your other folders, with a page tree and
+  working links; ⌘K searches it along with your notes. **Add folders…** (or
+  **Manage** → **Folders**) scans for, adds, removes and ignores them, like
+  `kb folders`. See [how to browse your projects' docs](browse-project-docs.md).
 - **Theme toggle** — light / dark / system, in the header.
 - **Keyboard** — `⌘K`/`Ctrl-K` search, `n` new entry, `j`/`k` next/previous
   entry, `Enter` open the focused one, `e` edit it, `Esc` close. Tab reaches

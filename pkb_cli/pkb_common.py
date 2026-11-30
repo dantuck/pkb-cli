@@ -711,6 +711,16 @@ def save_kb_config(data):
     os.replace(tmp, path)
 
 
+@contextlib.contextmanager
+def kb_config_lock():
+    """Hold across loading, changing and saving the preferences, so that writers (CLI commands,
+    kb web's threads) take turns instead of dropping each other's changes. Not reentrant."""
+    path = kb_config_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with entry_lock(path):
+        yield
+
+
 def split_editor(editor):
     """Tokenize an editor command string into argv parts. Returns None if the
     string is empty/whitespace, or can't be tokenized at all (e.g. unbalanced
@@ -758,14 +768,15 @@ def set_editor(value):
     """Save `value` as the editor preference, or clear it when blank. Returns
     False (saving nothing) if it can't be parsed as a command."""
     value = (value or "").strip()
-    cfg = load_kb_config()
-    if value:
-        if split_editor(value) is None:
-            return False
-        cfg["editor"] = value
-    else:
-        cfg.pop("editor", None)
-    save_kb_config(cfg)
+    if value and split_editor(value) is None:
+        return False
+    with kb_config_lock():
+        cfg = load_kb_config()
+        if value:
+            cfg["editor"] = value
+        else:
+            cfg.pop("editor", None)
+        save_kb_config(cfg)
     return True
 
 
