@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.0](https://github.com/dantuck/pkb-cli/compare/v0.19.0...v0.20.0) (2026-11-30)
+
+
+### Features
+
+* **web:** scan for and manage documentation folders ([5f35419](https://github.com/dantuck/pkb-cli/commit/5f35419d7f3dee4d8a35d2c35ee065993ecf938b))
+
+
+### Bug Fixes
+
+* **web:** open project docs again ([31ddaec](https://github.com/dantuck/pkb-cli/commit/31ddaecc297ee75190dc8df167a2b74a9be5abda))
+
 ## [0.19.0](https://github.com/dantuck/pkb-cli/compare/v0.18.0...v0.19.0) (2026-11-28)
 
 
