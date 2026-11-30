@@ -111,8 +111,9 @@ function projectDocs() {
     },
 
     openProject(name) { this.openDoc(name, ""); },
-    openDoc(project, path) {
-      if (!this.guardUnsaved()) return;
+    async openDoc(project, path) {
+      // (only awaits while editing, so a plain open stays synchronous)
+      if (this.modalEditing && !(await this.commitEdit())) return;
       if (this.modalOpen) this.closeEntryModal();
       history.pushState(null, "", docHash(project, path));
       this.showDocRoute();
@@ -132,7 +133,8 @@ function projectDocs() {
       const seq = ++this._docsSeq;
       if (!route) { this.docsOpen = false; return; }
       if (this.modalOpen) {
-        if (!this.guardUnsaved()) return;
+        if (this.modalEditing && !(await this.commitEdit())) return;
+        if (seq !== this._docsSeq) return;
         this.closeEntryModal();
         history.replaceState(null, "", hash);  // closing an entry clears the address
       }
