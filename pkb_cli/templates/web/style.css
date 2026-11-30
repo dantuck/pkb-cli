@@ -716,6 +716,19 @@ button.tag { font-family: inherit; line-height: inherit; border: 0; }
 .admin-row input[type=text] { flex: 1; min-width: 8rem; }
 .admin-row select { flex: 1; }
 .admin-num { width: 4.5rem; }
+.admin-row input[type=text].folder-name-input { flex: 0 1 9rem; }
+.folder-list { list-style: none; margin: 0; padding: 0; }
+.folder-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  padding: 0.5rem 0; border-top: 1px solid var(--divider);
+}
+.folder-info { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.folder-name { display: flex; align-items: baseline; gap: 0.5rem; color: var(--heading); font-weight: 600; }
+.folder-name .docs-count { font-weight: 400; white-space: nowrap; }
+.folder-name .link-btn { text-align: left; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.folder-path { color: var(--muted); font-size: 0.76rem; overflow-wrap: anywhere; min-width: 0; }
+.folder-types { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.folder-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 .admin-check { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.82rem; }
 .admin-hint { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
 .admin-hint.warn, #admin-msg.warn { color: var(--danger-text); }
@@ -1055,6 +1068,7 @@ h1 { font-size: 1.3rem; }
 
 /* ---------- projects: documentation from added folders (docs.js) ---------- */
 .side-project > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-add { font-size: 0.8rem; }
 .docs-count { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 0.5rem; }
 /* only what differs from the global select, whose chevron and padding stay */
 select.docs-picker { font-size: 0.82rem; padding-block: 0.3rem; border-radius: var(--radius-xs); background-color: var(--surface); color: var(--muted); }

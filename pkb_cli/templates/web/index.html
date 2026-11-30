@@ -71,17 +71,16 @@
   <template x-for="t in ALL_TYPES" :key="t">
     <button class="side-nav typed" :data-type="t" :class="{ active: !docsOpen && activeType === t }" @click="setTypeFilter(t)"><span class="side-type" x-text="t"></span></button>
   </template>
-  <template x-if="docsFolders.length">
-    <div>
-      <p class="side-label">Projects</p>
-      <template x-for="f in docsFolders" :key="f.name">
-        <button class="side-nav side-project" :class="{ active: docsOpen && docsProject === f.name }" :title="f.missing ? `${f.path} (missing)` : f.path" @click="openProject(f.name)">
-          <span x-text="f.name"></span>
-          <span class="docs-count" x-text="f.missing ? 'missing' : f.pages"></span>
-        </button>
-      </template>
-    </div>
-  </template>
+  <div>
+    <p class="side-label">Projects</p>
+    <template x-for="f in docsFolders" :key="f.name">
+      <button class="side-nav side-project" :class="{ active: docsOpen && docsProject === f.name }" :title="f.missing ? `${f.path} (missing)` : f.path" @click="openProject(f.name)">
+        <span x-text="f.name"></span>
+        <span class="docs-count" x-text="f.missing ? 'missing' : f.pages"></span>
+      </button>
+    </template>
+    <button class="side-nav side-add" @click="showFolderAdmin()">Add folders…</button>
+  </div>
   <template x-if="allTags.length">
     <div>
       <p class="side-label">Tags</p>
@@ -104,7 +103,7 @@
     </button>
   </div>
   <div id="admin-tabs" role="tablist">
-    <template x-for="tab in [['overview', 'Overview'], ['maintenance', 'Maintenance'], ['services', 'Services'], ['settings', 'Settings']]" :key="tab[0]">
+    <template x-for="tab in [['overview', 'Overview'], ['maintenance', 'Maintenance'], ['folders', 'Folders'], ['services', 'Services'], ['settings', 'Settings']]" :key="tab[0]">
       <button role="tab" class="admin-tab" :class="{ active: adminTab === tab[0] }" :aria-selected="adminTab === tab[0]"
               @click="adminSetTab(tab[0])" x-text="tab[1]"></button>
     </template>
@@ -202,6 +201,93 @@
       <p class="admin-hint">Re-runs <code>kb setup --yes</code>: the pre-commit hook, index, bd store, and any missing optional tools (via brew). Safe to repeat.</p>
       <button class="btn" @click="adminSetup()" :disabled="adminBusy"
               x-text="adminConfirm === 'setup' ? 'Click again to run setup' : 'Run setup'"></button>
+    </div>
+  </div>
+
+  <div class="admin-section" x-show="adminTab === 'folders'">
+    <p class="admin-hint">Read and search the Markdown in your other projects. Nothing is copied, and nothing in those folders is changed.</p>
+    <div class="admin-card">
+      <strong>Find documentation</strong>
+      <p class="admin-hint">Looks for projects with a <code>docs/</code> folder, a few levels down. Scanning adds nothing by itself.</p>
+      <form class="admin-row" @submit.prevent="scanFolders()">
+        <input type="text" x-model="scanDir" placeholder="~/Code" aria-label="Directory to scan" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" :disabled="folderBusy || !scanDir.trim()">Scan</button>
+      </form>
+      <p class="admin-hint" role="status" x-bind="folderNoteAt('scan')"></p>
+      <ul class="folder-list" x-show="scanResult?.found.length">
+        <template x-for="found in scanResult?.found || []" :key="found.path">
+          <li>
+            <div class="folder-info">
+              <span class="folder-name"><span x-text="addedAs(found.path) || found.name"></span>
+                <span class="docs-count" x-text="pageCount(found.pages)"></span></span>
+              <span class="folder-path" x-text="found.path"></span>
+              <span class="folder-types" x-show="found.types.length">
+                <template x-for="t in found.types" :key="t"><span class="type-badge typed" :data-type="t" x-text="t"></span></template>
+              </span>
+            </div>
+            <span class="folder-actions">
+              <span class="admin-badge ok" x-show="addedAs(found.path)">added</span>
+              <button class="btn" x-show="!addedAs(found.path)" :disabled="folderBusy" @click="addFound(found)">Add</button>
+              <button class="link-btn" x-show="!addedAs(found.path)" :disabled="folderBusy" @click="ignorePath('scan', found.path)"
+                      title="Leave out of future scans">Ignore</button>
+            </span>
+          </li>
+        </template>
+      </ul>
+      <div class="admin-row" x-show="scanNew().length > 1">
+        <button class="btn" :disabled="folderBusy" @click="addAllFound()" x-text="`Add all ${scanNew().length} new`"></button>
+      </div>
+      <p class="admin-hint" role="status" x-bind="folderNoteAt('add-all')"></p>
+    </div>
+
+    <div class="admin-card">
+      <strong>Add one folder</strong>
+      <p class="admin-hint">Any project or notes folder, added as one entry. Its <code>docs/</code> is used when it has one.
+        For a folder holding many projects, scan it above instead.</p>
+      <form class="admin-row" @submit.prevent="addFolderByPath()">
+        <input type="text" x-model="addPath" placeholder="~/Code/my-app" aria-label="Folder to add" autocomplete="off" spellcheck="false">
+        <input type="text" x-model="addName" x-ref="addName" class="folder-name-input" placeholder="name (optional)" aria-label="Name" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" :disabled="folderBusy || !addPath.trim()">Add</button>
+      </form>
+      <p class="admin-hint" role="status" x-bind="folderNoteAt('add')"></p>
+    </div>
+
+    <div class="admin-card" x-show="docsFolders.length || folderNote.at === 'list'">
+      <strong>Added folders</strong>
+      <p class="admin-hint" role="status" x-bind="folderNoteAt('list')"></p>
+      <ul class="folder-list">
+        <template x-for="f in docsFolders" :key="f.name">
+          <li>
+            <div class="folder-info">
+              <span class="folder-name"><button type="button" class="link-btn" x-text="f.name" title="Open" @click="adminOpen = false; openProject(f.name)"></button>
+                <span class="docs-count" x-text="f.missing ? 'missing' : pageCount(f.pages)"></span></span>
+              <span class="folder-path" x-text="f.path"></span>
+            </div>
+            <span class="folder-actions">
+              <button class="btn btn-danger" :disabled="folderBusy" @click="removeFolder(f.name)"
+                      x-text="adminConfirm === `folder:${f.name}` ? 'Click again to remove' : 'Remove'"></button>
+              <button class="link-btn" :disabled="folderBusy" @click="ignorePath('list', f.path)"
+                      title="Remove, and leave out of future scans"
+                      x-text="adminConfirm === `folder-ignore:${f.path}` ? 'Click again to ignore' : 'Ignore'"></button>
+            </span>
+          </li>
+        </template>
+      </ul>
+    </div>
+
+    <div class="admin-card" x-show="docsIgnored.length || folderNote.at === 'ignored'">
+      <strong>Ignored by scans</strong>
+      <p class="admin-hint" role="status" x-bind="folderNoteAt('ignored')"></p>
+      <ul class="folder-list">
+        <template x-for="p in docsIgnored" :key="p">
+          <li>
+            <span class="folder-path" x-text="p"></span>
+            <span class="folder-actions">
+              <button class="link-btn" :disabled="folderBusy" @click="unignorePath(p)">Stop ignoring</button>
+            </span>
+          </li>
+        </template>
+      </ul>
     </div>
   </div>
 
@@ -781,12 +867,12 @@
   <template x-for="t in ALL_TYPES" :key="t">
     <button class="type-chip typed" :data-type="t" :class="{ active: activeType === t }" @click="setTypeFilter(t)" x-text="t"></button>
   </template>
-  <template x-if="docsFolders.length">
-    <select class="docs-picker" aria-label="Open a project's documentation" @change="openProject($event.target.value); $event.target.value = ''">
-      <option value="">Projects…</option>
-      <template x-for="f in docsFolders" :key="f.name"><option :value="f.name" x-text="f.name"></option></template>
-    </select>
-  </template>
+  <!-- "/" can't be a folder's name -->
+  <select class="docs-picker" aria-label="Open a project's documentation" @change="$event.target.value === '/' ? showFolderAdmin() : openProject($event.target.value); $event.target.value = ''">
+    <option value="">Projects…</option>
+    <template x-for="f in docsFolders" :key="f.name"><option :value="f.name" x-text="f.name"></option></template>
+    <option value="/">Add folders…</option>
+  </select>
 </div>
 
 <div id="filter-bar" x-show="activeTag">

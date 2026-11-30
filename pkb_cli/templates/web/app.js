@@ -2155,6 +2155,7 @@ document.addEventListener("alpine:init", () => {
     adminTabOpened() {
       if (this.adminTab === "overview" && !this.adminUpdate && !this.adminUpdateChecking) this.checkAdminUpdate();
       if (this.adminTab === "maintenance") this.loadAdminJournalMonths();
+      if (this.adminTab === "folders") this.loadFolders();
       if (this.adminTab === "services") { this.loadAdminServices(); this.loadAdminReminders(); }
       if (this.adminTab === "settings") this.loadAdminConfig();
     },

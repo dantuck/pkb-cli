@@ -251,10 +251,27 @@ def api_search(h, root):
 
 
 # ---------- added folders (kb folders): documentation read in place ----------
-# Folders can only be added from the command line.
+# Changing the list goes through the same functions as `kb folders`; nothing in a folder is written.
 
-def _folder_reply(h, result):
-    h.send_json(result, status=404 if "error" in result else 200)
+def _folder_reply(h, result, error_status=404):
+    h.send_json(result, status=error_status if "error" in result else 200)
+
+
+def _folder_path(h, key, payload):
+    """The directory named by `key` in the request body, with ~ expanded, or None after replying 400.
+    A relative path would mean wherever the server happens to be running, so it is refused."""
+    value = payload.get(key)
+    path = os.path.expanduser(value.strip()) if isinstance(value, str) else ""
+    if os.path.isabs(path):
+        return path
+    h.send_json({"error": "give a full path, or one starting with ~/"}, status=400)
+    return None
+
+
+def _folder_change_by_path(h, fn):
+    path = _folder_path(h, "path", h.read_json() or {})
+    if path is not None:
+        _folder_reply(h, fn(path), error_status=400)
 
 
 def _query_path(h):
@@ -263,7 +280,44 @@ def _query_path(h):
 
 @route("GET", "/api/folders")
 def api_folders(h, root):
-    _folder_reply(h, {"items": folders.folder_summaries()})
+    _folder_reply(h, {"items": folders.folder_summaries(), "ignored": folders.list_ignored()})
+
+
+@route("POST", "/api/folders")
+def api_folder_add(h, root):
+    """`kb folders add`."""
+    payload = h.read_json() or {}
+    path = _folder_path(h, "path", payload)
+    if path is None:
+        return
+    name = payload.get("name")
+    name = name.strip() if isinstance(name, str) else ""
+    _folder_reply(h, folders.add_folder(path, name or None), error_status=400)
+
+
+@route("POST", "/api/folders/scan")
+def api_folder_scan(h, root):
+    """`kb folders scan`: lists only. A POST so that other sites can't have this machine searched."""
+    directory = _folder_path(h, "directory", h.read_json() or {})
+    if directory is None:
+        return
+    _folder_reply(h, folders.scan(directory), error_status=400)
+
+
+@route("POST", "/api/folders/ignore")
+def api_folder_ignore(h, root):
+    _folder_change_by_path(h, folders.ignore_folder)
+
+
+@route("POST", "/api/folders/unignore")
+def api_folder_unignore(h, root):
+    _folder_change_by_path(h, folders.unignore_folder)
+
+
+@route("DELETE", "/api/folders/{name}")
+def api_folder_remove(h, root, name):
+    """`kb folders rm`: takes a folder off the list; its files are untouched."""
+    _folder_reply(h, folders.remove_folder(unquote(name)), error_status=400)
 
 
 @route("GET", "/api/folders/{name}")

@@ -524,6 +524,51 @@ class KbWebTest(unittest.TestCase):
                 self.assertEqual(self.json("POST", "/api/folders/gadget/open", {"path": "../x.md"})[0], 404)
                 popen.assert_called_once()
 
+    def test_folders_are_scanned_added_ignored_and_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = os.path.realpath(tmp)
+            project = os.path.join(base, "gizmo")
+            for area in ("reference", "tutorials", "notes"):
+                os.makedirs(os.path.join(project, "docs", area))
+                with open(os.path.join(project, "docs", area, "a.md"), "w") as f:
+                    f.write("# A\n")
+            self.addCleanup(folders.unignore_folder, project)
+            self.addCleanup(folders.remove_folder, "mine")
+
+            status, scanned = self.json("POST", "/api/folders/scan", {"directory": base})
+            self.assertEqual(status, 200)
+            self.assertEqual([(f["path"], f["pages"], f["types"], f["added"]) for f in scanned["found"]],
+                             [(project, 3, ["tutorial", "reference"], False)])
+            self.assertEqual(self.json("GET", "/api/folders")[1]["items"], [])  # scanning adds nothing
+
+            status, added = self.json("POST", "/api/folders", {"path": project, "name": " mine "})
+            self.assertEqual((status, added["name"], added["pages"]), (200, "mine", 3))
+            self.assertEqual(self.json("POST", "/api/folders", {"path": project})[0], 400)  # twice
+            other = os.path.join(base, "other")
+            os.makedirs(other)
+            status, taken = self.json("POST", "/api/folders", {"path": other, "name": "mine"})
+            self.assertEqual((status, taken["name_taken"]), (400, "mine"))
+
+            self.assertEqual(self.json("DELETE", "/api/folders/mine"), (200, {"removed": "mine"}))
+            self.assertEqual(self.json("DELETE", "/api/folders/mine")[0], 400)
+
+            self.assertEqual(self.json("POST", "/api/folders/ignore", {"path": project})[0], 200)
+            self.assertEqual(self.json("GET", "/api/folders")[1]["ignored"], [project])
+            self.assertEqual(self.json("POST", "/api/folders/scan", {"directory": base})[1]["found"], [])
+            self.assertEqual(self.json("POST", "/api/folders/unignore", {"path": project})[0], 200)
+            self.assertEqual(self.json("GET", "/api/folders")[1]["ignored"], [])
+
+    def test_folder_changes_need_a_full_path_and_the_same_origin(self):
+        for url, key in (("/api/folders", "path"), ("/api/folders/scan", "directory"),
+                         ("/api/folders/ignore", "path"), ("/api/folders/unignore", "path")):
+            for value in ("", "  ", "relative/dir", None, 3):
+                self.assertEqual(self.json("POST", url, {key: value})[0], 400, (url, value))
+        self.assertEqual(self.json("POST", "/api/folders", {"path": "~"})[0], 400)  # too broad
+        for method, url in (("POST", "/api/folders"), ("POST", "/api/folders/scan"), ("DELETE", "/api/folders/x")):
+            status, _, _ = self.request(method, url, {"path": "/tmp"}, {"Origin": "https://evil.test"})
+            self.assertEqual(status, 403, url)
+        self.assertEqual(self.json("GET", "/api/folders")[1], {"items": [], "ignored": []})
+
     def test_make_excerpt_is_plain_text_around_the_match(self):
         body = "# Title\n\n" + "filler " * 30 + "\n\n- [ ] rotate the **Tailscale** key, see [docs](https://x.test)\n"
         out = kb_web._make_excerpt(body, "tailscale")

@@ -96,9 +96,10 @@ def offer_declined():
 
 def decline_offer():
     """Remember that the user said no to `kb update`'s offer, so it asks only once."""
-    cfg = pc.load_kb_config()
-    cfg["push_offer_declined"] = True
-    pc.save_kb_config(cfg)
+    with pc.kb_config_lock():
+        cfg = pc.load_kb_config()
+        cfg["push_offer_declined"] = True
+        pc.save_kb_config(cfg)
 
 
 def _read_manifest(dest):
@@ -170,19 +171,21 @@ def valid_url(url):
 def save_config(url, token):
     """Store the Worker URL + sync token. The file holds a secret, so it's created
     owner-only (save_kb_config writes a temp file, hence the umask, not a later chmod)."""
-    cfg = pc.load_kb_config()
-    cfg["push"] = {"url": _norm(url), "sync_token": token}
     old = os.umask(0o077)
     try:
-        pc.save_kb_config(cfg)
+        with pc.kb_config_lock():
+            cfg = pc.load_kb_config()
+            cfg["push"] = {"url": _norm(url), "sync_token": token}
+            pc.save_kb_config(cfg)
     finally:
         os.umask(old)
 
 
 def disable():
-    cfg = pc.load_kb_config()
-    if cfg.pop("push", None) is not None:
-        pc.save_kb_config(cfg)
+    with pc.kb_config_lock():
+        cfg = pc.load_kb_config()
+        if cfg.pop("push", None) is not None:
+            pc.save_kb_config(cfg)
 
 
 def snapshot(issues):

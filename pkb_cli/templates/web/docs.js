@@ -86,6 +86,7 @@ function docTree(pages) {
 function projectDocs() {
   return {
     docsFolders: [],
+    docsIgnored: [],
     docsOpen: false,
     docsProject: "",
     docsTree: { top: [], groups: [], rest: [] },
@@ -107,7 +108,134 @@ function projectDocs() {
     },
     async loadFolders() {
       const { ok, data } = await apiFetch("/api/folders", "GET");
-      if (ok) this.docsFolders = data.items;
+      if (!ok) return;
+      this.docsFolders = data.items;
+      this.docsIgnored = data.ignored;
+    },
+
+    // ---------- managing the list (Manage > Folders, the web form of `kb folders`) ----------
+    scanDir: "",
+    scanResult: null, // /api/folders/scan's reply; null until a scan
+    addPath: "",
+    addName: "",
+    folderBusy: false,
+    folderNote: { at: "", text: "", err: false }, // shown in the card `at` names
+
+    showFolderAdmin() {
+      if (this.adminOpen) { this.adminSetTab("folders"); return; }
+      this.adminTab = "folders";
+      this.adminOpen = true;  // opening loads the tab
+    },
+    pageCount(n) { return n === 1 ? "1 page" : `${n} pages`; },
+    folderSay(at, text, err = false) { this.folderNote = { at, text: dashes(text), err }; },
+    folderNoteAt(at) {
+      return {
+        "x-show": () => this.folderNote.at === at,
+        ":class": () => ({ warn: this.folderNote.err }),
+        "x-text": () => this.folderNote.text,
+      };
+    },
+    // never throws: an unreachable server reads like any other failure
+    async folderCall(url, method, body) {
+      try {
+        const { ok, data } = await apiFetch(url, method, body);
+        return { ok, data, error: data?.error || "that didn't work" };
+      } catch { return { ok: false, data: null, error: "couldn't reach kb web" }; }
+    },
+    // resolves to the reply, or null after saying in card `at` what went wrong
+    async folderRequest(at, url, method, body) {
+      const { ok, data, error } = await this.folderCall(url, method, body);
+      if (ok) return data;
+      this.folderSay(at, error, true);
+      return null;
+    },
+    // one change at a time, followed by a fresh list
+    async folderTask(fn) {
+      if (this.folderBusy) return;
+      this.folderBusy = true;
+      try { await fn(); await this.loadFolders(); }
+      finally { this.folderBusy = false; }
+    },
+    scanFolders() {
+      return this.folderTask(async () => {
+        this.scanResult = null;
+        this.folderSay("scan", "Scanning…");
+        const data = await this.folderRequest("scan", "/api/folders/scan", "POST", { directory: this.scanDir });
+        if (!data) return;
+        this.scanResult = data;
+        const skipped = data.ignored.length ? ` ${data.ignored.length} ignored, skipped.` : "";
+        this.folderSay("scan", (data.found.length
+          ? `${data.found.length} with documentation under ${data.directory}.`
+          : `No docs/ folders with Markdown under ${data.directory}.`) + skipped);
+      });
+    },
+    addedAs(path) { return this.docsFolders.find((f) => f.path === path)?.name || ""; },
+    scanNew() { return (this.scanResult?.found || []).filter((found) => !this.addedAs(found.path)); },
+    addFound(found) {
+      return this.folderTask(async () => {
+        const { ok, data, error } = await this.folderCall("/api/folders", "POST", { path: found.path });
+        if (ok) { this.folderSay("scan", `Added ${data.name}.`); return; }
+        if (!data?.name_taken) { this.folderSay("scan", error, true); return; }
+        // two projects with the same directory name: hand it to the form to be named
+        this.addPath = found.path;
+        this.addName = "";
+        this.folderSay("add", `“${data.name_taken}” is taken: give this folder another name.`, true);
+        this.$nextTick(() => this.$refs.addName.focus());
+      });
+    },
+    addAllFound() {
+      return this.folderTask(async () => {
+        const failed = [];
+        let added = 0;
+        for (const found of this.scanNew()) {
+          const { ok, data, error } = await this.folderCall("/api/folders", "POST", { path: found.path });
+          if (ok) added++;
+          else failed.push(`${found.path} (${data?.name_taken ? "name taken: use Add to name it" : error})`);
+        }
+        // said beside the button: the top of a long list is out of sight
+        this.folderSay("add-all", `Added ${added}.` + (failed.length ? ` Not added: ${failed.join(", ")}` : ""), failed.length > 0);
+      });
+    },
+    addFolderByPath() {
+      return this.folderTask(async () => {
+        const { ok, data, error } = await this.folderCall("/api/folders", "POST", { path: this.addPath, name: this.addName });
+        if (!ok) {
+          this.folderSay("add", data?.name_taken ? `“${data.name_taken}” is taken: pick another name.` : error, true);
+          return;
+        }
+        this.addPath = "";
+        this.addName = "";
+        this.folderSay("add", `Added ${data.name} (${this.pageCount(data.pages)}).`);
+      });
+    },
+    ignorePath(at, path) {
+      // ignoring an added folder takes it off the list too, so it asks like Remove does
+      if (this.addedAs(path) && this.adminNeedsConfirm(`folder-ignore:${path}`)) return;
+      return this.folderTask(async () => {
+        const data = await this.folderRequest(at, "/api/folders/ignore", "POST", { path });
+        if (!data) return;
+        if (this.scanResult) {
+          this.scanResult.found = this.scanResult.found.filter(
+            (found) => found.path !== data.ignored && !found.path.startsWith(data.ignored + "/"));
+        }
+        if (data.removed && data.removed === this.docsProject) this.leaveDocs();
+        this.folderSay(at, `Ignoring ${data.ignored}.`);
+      });
+    },
+    unignorePath(path) {
+      return this.folderTask(async () => {
+        const data = await this.folderRequest("ignored", "/api/folders/unignore", "POST", { path });
+        if (data) this.folderSay("ignored", `Scans will find ${data.unignored} again.`);
+      });
+    },
+    removeFolder(name) {
+      if (this.adminNeedsConfirm(`folder:${name}`)) return;
+      return this.folderTask(async () => {
+        const data = await this.folderRequest("list", `/api/folders/${encodeURIComponent(name)}`, "DELETE");
+        if (!data) return;
+        if (name === this.docsProject) this.leaveDocs();
+        this.folderSay("list", `Removed ${name}. Its files are untouched.`);
+      });
     },
 
     openProject(name) { this.openDoc(name, ""); },
