@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/dantuck/pkb-cli/compare/v0.22.0...v0.23.0) (2026-12-04)
+
+
+### Features
+
+* **journal:** list past entries with kb journal list ([dcd34b4](https://github.com/dantuck/pkb-cli/commit/dcd34b489b8579a0b65340d2a749064c4173bad4))
+
 ## [0.22.0](https://github.com/dantuck/pkb-cli/compare/v0.21.0...v0.22.0) (2026-12-04)
 
 
