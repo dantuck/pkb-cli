@@ -32,6 +32,56 @@ def _fts_literal(query):
     return " ".join(f'"{w}"*' for w in words)
 
 
+_TITLE_LINE_RE = re.compile(r"^#{1,6}\s+\S.*(?:\n+|$)")
+_SEARCH_OPERATORS = {"and", "or", "not", "near"}
+
+
+def make_excerpt(body, query, width=140):
+    """One plain-text line of `body` for a search result, starting a little
+    before the first word of `query` found in it (or at the top, when the match
+    was in the title or came from semantic ranking)."""
+    text = _TITLE_LINE_RE.sub("", (body or "").lstrip("\n"), count=1)
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)  # links and images -> their text
+    text = re.sub(r"(?m)^\s*(?:#{1,6}|>|[-*]|\d+\.)\s+(?:\[[ xX]\]\s+)?", "", text)  # line markers
+    text = re.sub(r"(?m)^\s*(?:```.*|[|:\s-]*-{3,}[|:\s-]*)$", "", text)  # fences, table rules
+    text = " ".join(re.sub(r"[`|]|\*\*", " ", text).split())
+    lowered = text.lower()
+    hits = [lowered.find(term) for term in re.findall(r"\w+", query.lower()) if term not in _SEARCH_OPERATORS]
+    at = min((h for h in hits if h >= 0), default=0)
+    start = text.rfind(" ", 0, max(0, at - 40)) + 1 if at > 40 else 0
+    cut = text[start:start + width]
+    if start + width < len(text) and " " in cut:
+        cut = cut.rsplit(" ", 1)[0] + "…"
+    return ("…" if start else "") + cut
+
+
+def note_bodies(root, ids):
+    """{id: body} from the index, for previews of search results."""
+    if not ids:
+        return {}
+    conn = sqlite3.connect(os.path.join(root, ".pkb", "fts.db"))
+    try:
+        placeholders = ",".join("?" for _ in ids)
+        return dict(conn.execute(f"SELECT id, body FROM fts WHERE id IN ({placeholders})", ids).fetchall())
+    finally:
+        conn.close()
+
+
+def recent_entries(root, limit=20):
+    """The core notes last changed, newest first, as (id, title, type, path, updated) rows --
+    or None if there's no index."""
+    if not os.path.exists(os.path.join(root, ".pkb", "fts.db")):
+        return None
+    conn = index_fts.get_db(root)
+    try:
+        placeholders = ",".join("?" for _ in pc.CORE_TYPES)
+        return conn.execute(
+            f"SELECT id, title, type, path, updated FROM files WHERE type IN ({placeholders}) "
+            "ORDER BY updated DESC, id DESC LIMIT ?", (*pc.CORE_TYPES, limit)).fetchall()
+    finally:
+        conn.close()
+
+
 def search_entries(root, query, entry_type=None, tag=None, include_all=False, limit=50,
                    mode="auto", notes=None):
     """Search the index, returning (id, title, type, path, rank) rows best first --

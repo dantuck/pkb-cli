@@ -50,7 +50,8 @@ the data repo.
   sanctioned way to change `tags`/`links` after creation -- see below.
 - **Delete or move a core entry**: `kb rm <id>` deletes it (refuses if other
   entries still link to it, unless `--force`, which also strips it from those
-  entries' `links`). `kb mv <id> [--type T] [--title "..."]` recategorizes
+  entries' `links`). `kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]   replace an entry's whole body
+kb mv <id> [--type T] [--title "..."]` recategorizes
   and/or renames it, relocating the file to match. These are the sanctioned
   way to remove or reorganize a file created under the Diataxis structure --
   not `rm`/`mv` on the filesystem, which would leave the search index (and,
@@ -128,13 +129,16 @@ You never get a TTY, so the fzf pickers never open. Rules of thumb:
   | `kb link <id>` / `kb links <id>` | `{id, path, forward, backlinks}` |
   | `kb rm` | `{id, path, backlinks_cleared}` |
   | `kb mv` | `{id, path}` |
+  | `kb edit` | `{id, title, body}` |
+  | `kb recent` | `[{id, title, type, path, updated, excerpt}]` |
   | `kb inbox` | `[{id, name, title, age_days, created}, ...]` |
   | `kb inbox <id> promote <type>` | `{action, id, type, path}` |
   | `kb inbox <id> redirect` | `{action, id, path}` |
   | `kb inbox <id> discard` | `{action, name}` |
   | `kb todo -a "<title>"` | bd's issue JSON for the new TODO |
   | `kb todo snooze\|unsnooze\|due ...` | `{action, id, until\|due}` |
-  | `kb search` / `kb show` / `kb todo` / `kb triage` | read-only; they take `--json` too |
+  | `kb search` | `[{id, title, type, path, excerpt}]` (`excerpt`: a line of the body near the match) |
+  | `kb show` / `kb todo` / `kb triage` | read-only; they take `--json` too |
 
   Paths other than `kb new`'s and `kb journal rollup`'s are relative to the data repo.
 - **Errors**: exit code 1, and with `--json` stderr is `{"error": "..."}`
@@ -225,6 +229,8 @@ kb show <id> [--json]             print an entry's content by id, or a folder pa
 kb tag <id> [add|rm <tag>...] [--json]   view/add/remove tags (never hand-edit frontmatter)
 kb link <id> [add|rm <id>...] [--json]   view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]     delete an entry (--force also cleans up backlinks)
+kb recent [--limit N] [--json]   core notes changed most recently, newest first
+kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]   replace an entry's whole body
 kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry
 kb todo [--all] [--plain] [--json]   open bd TODOs, by priority then soonest due
 kb todo -a ["<title>"] [-p 0-4] [-t TYPE] [-d TEXT] [-l labels] [--due WHEN] [--json]

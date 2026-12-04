@@ -40,7 +40,8 @@ from . import semantic
 from . import __version__
 from .pkb_entries import (
     _all_tags, _find_entry, _iter_all_entries, entry_delete,
-    entry_move, entry_new, entry_set_links, entry_set_tags, inbox_list,
+    entry_move, entry_new, entry_set_links, entry_set_tags, entry_update_content,
+    inbox_list,
 )
 
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -111,8 +112,12 @@ def cmd_search(args):
         return 0
 
     if args.json:
+        bodies = {p["id"]: p["body"] for p in pages}
+        if root:  # none for a --project search, which has only pages
+            bodies.update(search.note_bodies(root, [r[0] for r in rows if r[0] not in bodies]))
         print(json.dumps([
             {"id": entry_id, "title": title, "type": entry_type, "path": path,
+             "excerpt": search.make_excerpt(bodies.get(entry_id), args.query),
              **({"project": entry_id.split(":", 1)[0]} if ":" in entry_id else {})}
             for entry_id, title, entry_type, path, _rank in rows
         ]))
@@ -596,6 +601,42 @@ def cmd_rm(args):
         return _fail(result["error"], args.json)
     suffix = f" ({result['backlinks_cleared']} backlink(s) cleaned up)" if result["backlinks_cleared"] else ""
     _emit(args.json, {"id": args.id, **result}, f"deleted {result['path']}{suffix}")
+    return 0
+
+
+def cmd_recent(args):
+    """The notes changed most recently, for browsing without a query."""
+    root = pc.get_repo_root()
+    try:
+        rows = search.recent_entries(root, max(args.limit, 0))
+    except sqlite3.DatabaseError as e:
+        return _fail(str(e), args.json)
+    if rows is None:
+        return _fail("no index found -- run `kb index` first", args.json)
+    if args.json:
+        bodies = search.note_bodies(root, [r[0] for r in rows])
+        print(json.dumps([
+            {"id": i, "title": title, "type": kind, "path": path, "updated": updated,
+             "excerpt": search.make_excerpt(bodies.get(i), "")}
+            for i, title, kind, path, updated in rows
+        ]))
+        return 0
+    for i, title, kind, path, _updated in rows:
+        print(f"[{kind:11}] {i}  {title}\n    {path}")
+    if not rows:
+        print("no notes yet")
+    return 0
+
+
+def cmd_edit(args):
+    """Replace an entry's body without opening an editor; the frontmatter stays kb's."""
+    root = pc.get_repo_root()
+    result = entry_update_content(root, args.id, body=args.body, expect_sha256=args.expect_sha256)
+    if result is None:
+        return _fail(f"no entry with id '{args.id}'", args.json)
+    if "error" in result:
+        return _fail(result["error"], args.json)
+    _emit(args.json, {"id": args.id, **result}, f"saved {args.id}")
     return 0
 
 
@@ -1429,6 +1470,23 @@ def build_parser():
                     help="delete even if other entries still link to it, cleaning up those links")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.set_defaults(func=cmd_rm)
+
+    p = sub.add_parser("recent", help="list the notes changed most recently")
+    p.add_argument("--limit", type=int, default=20, metavar="N", help="how many (default: 20)")
+    p.add_argument("--json", action="store_true",
+                   help="machine-readable output: [{id, title, type, path, updated, excerpt}]")
+    p.set_defaults(func=cmd_recent)
+
+    p = sub.add_parser(
+        "edit", help="replace an entry's body",
+        description="Replace an entry's body (everything after the frontmatter) without an "
+                    "editor, for scripts and other front ends.")
+    p.add_argument("id", help="entry id, e.g. 2026-08-31-1423")
+    p.add_argument("--body", metavar="TEXT", required=True, help="the whole new body")
+    p.add_argument("--expect-sha256", metavar="HEX",
+                   help="only save if the current body has this SHA-256 (it hasn't changed meanwhile)")
+    p.add_argument("--json", action="store_true", help="machine-readable output: {id, title, body}")
+    p.set_defaults(func=cmd_edit)
 
     p = sub.add_parser(
         "mv", help="move an entry to a different Diataxis type and/or rename it",

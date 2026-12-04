@@ -15,6 +15,7 @@ from pkb_cli import folders  # noqa: E402
 from pkb_cli import kb_web  # noqa: E402
 from pkb_cli import pkb_common as pc  # noqa: E402
 from pkb_cli import pkb_entries  # noqa: E402
+from pkb_cli import search  # noqa: E402
 
 
 class KbWebTest(unittest.TestCase):
@@ -571,14 +572,14 @@ class KbWebTest(unittest.TestCase):
 
     def test_make_excerpt_is_plain_text_around_the_match(self):
         body = "# Title\n\n" + "filler " * 30 + "\n\n- [ ] rotate the **Tailscale** key, see [docs](https://x.test)\n"
-        out = kb_web._make_excerpt(body, "tailscale")
+        out = search.make_excerpt(body, "tailscale")
         self.assertTrue(out.startswith("…"), out)
         self.assertIn("rotate the Tailscale key, see docs", out)
         self.assertNotIn("https://", out)
 
     def test_make_excerpt_without_a_match_starts_at_the_top(self):
-        self.assertEqual(kb_web._make_excerpt("# Title\n\nfirst line", "AND zzz"), "first line")
-        self.assertEqual(kb_web._make_excerpt(None, "x"), "")
+        self.assertEqual(search.make_excerpt("# Title\n\nfirst line", "AND zzz"), "first line")
+        self.assertEqual(search.make_excerpt(None, "x"), "")
 
     def test_make_snippet_strips_title_and_truncates(self):
         self.assertEqual(kb_web._make_snippet("# Title\n\nbody"), "body")
