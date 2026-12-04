@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/dantuck/pkb-cli/compare/v0.20.0...v0.21.0) (2026-12-04)
+
+
+### Features
+
+* **cli:** add search excerpts, kb recent and kb edit ([cc921ac](https://github.com/dantuck/pkb-cli/commit/cc921ac55cafaf8d4961c86d1a0dddbc9593f21b))
+
 ## [0.20.0](https://github.com/dantuck/pkb-cli/compare/v0.19.0...v0.20.0) (2026-11-30)
 
 
