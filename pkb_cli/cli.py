@@ -236,6 +236,17 @@ def _open_in_editor(file_path):
         sys.exit(1)
 
 
+def _journal_show(root, target):
+    """Print one day's entry as `kb show --json` would, or null if there is none. Read-only."""
+    path = journal._journal_path(root, target)
+    if not os.path.exists(path):
+        print("null")
+        return 0
+    fm, body = pc.read_entry(path)
+    print(json.dumps({"id": fm.get("id"), "path": os.path.relpath(path, root), "frontmatter": fm, "body": body}))
+    return 0
+
+
 def _journal_add(root, target, text, json_out=False):
     result = journal.journal_append(root, target, text)
     if result is None:
@@ -287,6 +298,9 @@ def cmd_journal(args):
     explicit_date = args.date not in (None, "today")
     target = (datetime.now().date() if args.date in (None, "today")
               else datetime.strptime(args.date, "%Y-%m-%d").date())
+
+    if args.json and args.add is None:
+        return _journal_show(root, target)
 
     if args.add is not None:
         if args.add == "":  # -m/--add with no TEXT: open a scratch buffer instead

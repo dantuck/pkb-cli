@@ -51,6 +51,14 @@ class JsonOutputTest(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         return json.loads(err)["error"]
 
+    def test_journal_json_reads_without_creating(self):
+        self.assertIsNone(self.ok("journal", "2026-01-02", "--json"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "journal", "2026")))
+        self.ok("journal", "2026-01-02", "-m", "did a thing", "--json")
+        entry = self.ok("journal", "2026-01-02", "--json")
+        self.assertIn("did a thing", entry["body"])
+        self.assertEqual(entry["frontmatter"]["title"], "2026-01-02")
+
     def test_new_tag_link_mv_rm(self):
         a = self.ok("new", "how-to", "Alpha", "--tags", "x", "--json")
         self.assertEqual((a["type"], a["title"]), ("how-to", "Alpha"))

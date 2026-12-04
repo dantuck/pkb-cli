@@ -121,6 +121,7 @@ You never get a TTY, so the fzf pickers never open. Rules of thumb:
   | command | `--json` output |
   |---|---|
   | `kb new` | `{id, path, type, title}` (`path` is absolute) |
+  | `kb journal [date]` (no `-m`) | `{id, path, frontmatter, body}` or `null`; read-only |
   | `kb journal -m` | `{added, date, path, time}` (`{added: false}` if the text was empty) |
   | `kb journal rollup` | `{id, path, month, entries}` |
   | `kb tag <id>` | `{id, tags}` |

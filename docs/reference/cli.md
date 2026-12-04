@@ -3,7 +3,8 @@
 ```
 kb new <type> "<title>" [--tags a,b] [--links id,id] [--body TEXT] [--json]
                                   type: tutorial|how-to|reference|explanation
-kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; -m TEXT quick-adds a
+kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; --json without -m prints
+                                  that day's entry (null if none) and creates nothing; -m TEXT quick-adds a
                                   timestamped line, bare -m opens $EDITOR for multiline input
 kb journal --tag <tag>            past entries carrying <tag>, newest first
 kb journal rollup [YYYY-MM] [--json]       generate/refresh that month's summary page (default: last month)
