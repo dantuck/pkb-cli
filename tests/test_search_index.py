@@ -69,6 +69,15 @@ class SearchIndexTest(unittest.TestCase):
         self.assertEqual((code, out.getvalue()), (1, ""))
         self.assertIn("search error", json.loads(err.getvalue())["error"])
 
+    def test_json_results_carry_an_excerpt_of_the_body(self):
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["kb", "search", "flour", "--json", "--keyword"]), \
+                mock.patch.object(kb_cli.pc, "get_repo_root", return_value=self.root), \
+                contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):
+            kb_cli.main()
+        [hit] = json.loads(out.getvalue())
+        self.assertIn("flour", hit["excerpt"])
+
     def test_incremental_index_updates_and_prunes(self):
         os.remove(os.path.join(self.root, "how-to", "2026-01-01-0001.md"))
         write_entry(self.root, "explanation", "2026-01-01-0003", "Why tea", "leaves")

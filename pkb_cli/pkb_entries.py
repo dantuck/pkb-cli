@@ -6,6 +6,7 @@ Shared by the `kb` CLI and `kb web`. Everything here operates on an explicit
 printing or exiting, so both front ends can render results their own way.
 """
 import json
+import hashlib
 import os
 import re
 from datetime import datetime
@@ -211,11 +212,12 @@ def entry_set_links(root, entry_id, add=None, rm=None):
     return links
 
 
-def entry_update_content(root, entry_id, title=None, body=None):
+def entry_update_content(root, entry_id, title=None, body=None, expect_sha256=None):
     """Overwrite an entry's title and/or body and persist if anything changed.
     Returns {"title", "body"} for the resulting entry, or None if no entry has
-    this id. Shared by kb web's content-edit endpoint (no CLI counterpart yet
-    -- editing full content is currently a web-only affordance)."""
+    this id. Shared by kb web's content-edit endpoint and `kb edit`.
+    `expect_sha256` is the hash of the body the caller started from: if the
+    entry's body no longer matches, nothing is written."""
     found = _find_entry(root, entry_id)
     if found is None:
         return None
@@ -225,6 +227,8 @@ def entry_update_content(root, entry_id, title=None, body=None):
         return guard
     with pc.entry_lock(path):
         fm, cur_body = pc.read_entry(path)
+        if expect_sha256 and hashlib.sha256(cur_body.encode("utf-8")).hexdigest() != expect_sha256:
+            return {"error": "the entry changed since it was opened -- reopen it and edit again"}
         changed = False
         if title is not None and title != fm.get("title"):
             fm["title"] = title

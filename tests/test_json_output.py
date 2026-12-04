@@ -1,6 +1,7 @@
 """`--json` on the write commands: each prints exactly one parseable JSON value
 on stdout on success, and {"error": ...} on stderr (exit 1) on failure -- the
 contract the kb skill promises an agent. Runs `main()` against a throwaway repo."""
+import hashlib
 import contextlib
 import io
 import json
@@ -11,6 +12,7 @@ import unittest
 from unittest import mock
 
 from pkb_cli import cli as kb_cli  # noqa: E402
+from pkb_cli import index_fts  # noqa: E402
 from pkb_cli import pkb_common as pc  # noqa: E402
 
 
@@ -64,6 +66,18 @@ class JsonOutputTest(unittest.TestCase):
                          {"id": a["id"], "links": [b["id"]], "changed": True})
         self.assertEqual(self.ok("links", b["id"], "--json")["backlinks"][0]["id"], a["id"])
 
+        shown = self.ok("show", a["id"], "--json")
+        digest = hashlib.sha256(shown["body"].encode("utf-8")).hexdigest()
+        new_body = shown["body"] + "\n- more\n"
+        self.ok("edit", a["id"], f"--body={new_body}", "--expect-sha256", digest, "--json")
+        self.assertIn("- more", self.ok("show", a["id"], "--json")["body"])
+        self.assertIn("changed since", self.fails("edit", a["id"], "--body=x", "--expect-sha256", digest, "--json"))
+        self.assertIn("no entry", self.fails("edit", "nope", "--body=x", "--json"))
+        index_fts.index_repo(self.root, quiet=True)
+        recent = self.ok("recent", "--json")
+        self.assertEqual(recent[0]["id"], a["id"])  # just edited, so first
+        self.assertIn("more", recent[0]["excerpt"])
+        self.assertEqual(len(self.ok("recent", "--limit", "1", "--json")), 1)
         moved = self.ok("mv", a["id"], "--type", "tutorial", "--json")
         self.assertEqual(moved["id"], a["id"])
         self.assertTrue(moved["path"].startswith("tutorials/"))

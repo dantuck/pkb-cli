@@ -26,6 +26,9 @@ kb tag <id> [add|rm <tag>...] [--json]     view/add/remove tags (never hand-edit
 kb link <id> [add|rm <id>...] [--json]     view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]              delete an entry (refuses if other entries link to it,
                                   unless --force, which also cleans up those links)
+kb recent [--limit N] [--json]    the core notes changed most recently, newest first
+kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]
+                                  replace an entry's body; refuses if it no longer has that hash
 kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry
 kb todo [--all] [--plain] [--json]   open bd TODOs, by priority then soonest due (undated last)
 kb todo -a ["<title>"] [-p 0-4] [-t TYPE] [-d TEXT] [-l labels] [--due WHEN] [--json]
@@ -94,7 +97,8 @@ the top-level list.
 Every command that writes (`new`, `journal -m`/`rollup`, `inbox <id> ...`, `tag`,
 `link`, `rm`, `mv`, `todo -a`/`snooze`/`unsnooze`/`due`) and every read command
 that has one (`search`, `show`, `links`, `triage`, `inbox`, `todo`) accepts
-`--json`. On success stdout is exactly one JSON value, with no other text. On
+`--json`. On success stdout is exactly one JSON value, with no other text. Each `kb search` result carries an
+`excerpt`: one plain-text line of the body, starting near the first matching word. On
 failure the exit code is 1 and stderr is `{"error": "..."}`. The shape of each
 result is tabulated in the [Claude Code skill](../../pkb_cli/skills/kb/SKILL.md),
 which is what an agent driving `kb` reads.
