@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/dantuck/pkb-cli/compare/v0.21.0...v0.22.0) (2026-12-04)
+
+
+### Features
+
+* **journal:** print a day's entry with --json without creating it ([7bc9b2d](https://github.com/dantuck/pkb-cli/commit/7bc9b2d025a6a72be5e8b127c50a08b2e61f849b))
+
 ## [0.21.0](https://github.com/dantuck/pkb-cli/compare/v0.20.0...v0.21.0) (2026-12-04)
 
 
