@@ -121,6 +121,7 @@ You never get a TTY, so the fzf pickers never open. Rules of thumb:
   | command | `--json` output |
   |---|---|
   | `kb new` | `{id, path, type, title}` (`path` is absolute) |
+  | `kb journal list [--before D] [--limit N]` | `[{date, id, path, frontmatter, body}]`, newest first; read-only |
   | `kb journal [date]` (no `-m`) | `{id, path, frontmatter, body}` or `null`; read-only |
   | `kb journal -m` | `{added, date, path, time}` (`{added: false}` if the text was empty) |
   | `kb journal rollup` | `{id, path, month, entries}` |
@@ -213,6 +214,7 @@ personal kb, so they survive sessions:
 ```
 kb new <type> "<title>" [--tags a,b] [--links id,id] [--body TEXT] [--json]
                                   type: tutorial|how-to|reference|explanation
+kb journal list [--before DATE] [--limit N] [--json]  dates with entries, newest first; read-only
 kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; -m TEXT quick-adds,
                                   bare -m opens $EDITOR for multiline input
 kb journal --tag <tag> [--plain]  past entries carrying <tag>, newest first
