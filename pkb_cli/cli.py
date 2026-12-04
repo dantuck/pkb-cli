@@ -247,6 +247,25 @@ def _journal_show(root, target):
     return 0
 
 
+def _journal_list(root, before, limit, json_out):
+    """Past entries, newest first, with their bodies. `before` (a date) pages back from there. Read-only."""
+    if limit < 1:
+        return _fail("--limit must be at least 1", json_out)
+    found = [(d, p) for d, p in journal.list_journal_entries(root)
+             if journal._looks_like_date(d) and (before is None or d < before)][:limit]
+    if not json_out:
+        for day, _ in found:
+            print(day)
+        return 0
+    entries = []
+    for day, path in found:
+        fm, body = pc.read_entry(path)
+        entries.append({"date": day, "id": fm.get("id"), "path": os.path.relpath(path, root),
+                        "frontmatter": fm, "body": body})
+    print(json.dumps(entries))
+    return 0
+
+
 def _journal_add(root, target, text, json_out=False):
     result = journal.journal_append(root, target, text)
     if result is None:
@@ -292,6 +311,8 @@ def cmd_journal(args):
 
     if args.date == "rollup":
         return journal.journal_rollup(root, args.month, args.json)
+    if args.date == "list":
+        return _journal_list(root, args.before, args.limit, args.json)
     if args.tag:
         return _journal_by_tag(root, args.tag)
 
@@ -1335,12 +1356,15 @@ def build_parser():
             "journal/summaries/YYYY-MM.md (every day's entry concatenated, "
             "plus a tag-frequency line) -- defaults to last month if MONTH is omitted:\n"
             "  kb journal rollup\n"
-            "  kb journal rollup 2026-07"
+            "  kb journal rollup 2026-07\n\n"
+            "`list` prints the dates that have entries, newest first, without creating anything "
+            "(--json includes each body; --before pages back):\n"
+            "  kb journal list --limit 20 --before 2026-07-01"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("date", nargs="?", default=None, metavar="DATE",
-                    help="YYYY-MM-DD, 'today' (default), or 'rollup' to generate a monthly summary")
+                    help="YYYY-MM-DD, 'today' (default), 'list' to list past entries, or 'rollup' to generate a monthly summary")
     p.add_argument("month", nargs="?", default=None, metavar="MONTH",
                     help="YYYY-MM, only used with `rollup` (default: last month)")
     p.add_argument("-m", "--add", nargs="?", const="", default=None, metavar="TEXT",
@@ -1351,6 +1375,8 @@ def build_parser():
                     help="force opening/creating today's entry directly, skipping the interactive picker")
     p.add_argument("--json", action="store_true",
                     help="machine-readable result for -m/--add and `rollup`")
+    p.add_argument("--before", metavar="DATE", help="with `list`: only entries older than this YYYY-MM-DD")
+    p.add_argument("--limit", type=int, default=20, help="with `list`: how many entries (default 20)")
     p.set_defaults(func=cmd_journal)
 
     p = sub.add_parser(

@@ -3,6 +3,7 @@
 ```
 kb new <type> "<title>" [--tags a,b] [--links id,id] [--body TEXT] [--json]
                                   type: tutorial|how-to|reference|explanation
+kb journal list [--before DATE] [--limit N] [--json]  dates with entries, newest first; read-only
 kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; --json without -m prints
                                   that day's entry (null if none) and creates nothing; -m TEXT quick-adds a
                                   timestamped line, bare -m opens $EDITOR for multiline input

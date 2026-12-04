@@ -59,6 +59,16 @@ class JsonOutputTest(unittest.TestCase):
         self.assertIn("did a thing", entry["body"])
         self.assertEqual(entry["frontmatter"]["title"], "2026-01-02")
 
+    def test_journal_list_pages_back_newest_first(self):
+        self.assertEqual(self.ok("journal", "list", "--json"), [])
+        for day in ("2026-01-02", "2025-12-30", "2026-01-05"):
+            self.ok("journal", day, "-m", f"line for {day}", "--json")
+        first = self.ok("journal", "list", "--limit", "2", "--json")
+        self.assertEqual([e["date"] for e in first], ["2026-01-05", "2026-01-02"])
+        self.assertIn("line for 2026-01-05", first[0]["body"])
+        older = self.ok("journal", "list", "--before", "2026-01-02", "--json")
+        self.assertEqual([e["date"] for e in older], ["2025-12-30"])
+
     def test_new_tag_link_mv_rm(self):
         a = self.ok("new", "how-to", "Alpha", "--tags", "x", "--json")
         self.assertEqual((a["type"], a["title"]), ("how-to", "Alpha"))
