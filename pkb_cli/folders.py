@@ -383,6 +383,10 @@ def cmd_folders(args):
         r = folder_summaries()
         text = "\n".join(f"{f['name']:<20} {f['pages']:>4} pages  {f['path']}{'  (missing)' if f['missing'] else ''}"
                          for f in r) or "no folders added -- try `kb folders scan <dir>`"
+    elif args.action == "pages":
+        r = folder_pages(args.name)
+        if "error" not in r:
+            text = "\n".join(f"{page['id']:<44} {page['title']}" for page in r["pages"]) or "no pages"
     elif args.action == "ignore" and args.target is None:
         r = list_ignored()
         text = "\n".join(r) or "nothing ignored"
@@ -438,6 +442,9 @@ def add_parser(sub):
     rm = actions.add_parser("rm", help="stop showing a folder (deletes nothing)")
     rm.add_argument("name", help="folder name, as in `kb folders list`")
     ls = actions.add_parser("list", help="added folders and their page counts")
+    pages = actions.add_parser("pages", help="list one folder's pages",
+                               description="List a folder's pages. Read one with `kb show <id>`.")
+    pages.add_argument("name", help="folder name, as in `kb folders list`")
     sc = actions.add_parser("scan", help="find projects with a docs/ folder",
                             description="Find directories with markdown under docs/. Lists only, unless --add.")
     sc.add_argument("directory", help="where to look, e.g. ~/Code")
@@ -450,6 +457,6 @@ def add_parser(sub):
     ig.add_argument("target", nargs="?", help="an added folder's name, or a directory")
     un = actions.add_parser("unignore", help="let scans find an ignored folder again")
     un.add_argument("path", help="directory, as listed by `kb folders ignore`")
-    for leaf in (add, rm, ls, sc, ig, un):
+    for leaf in (add, rm, ls, pages, sc, ig, un):
         leaf.add_argument("--json", action="store_true", help="machine-readable output")
         leaf.set_defaults(func=cmd_folders)

@@ -193,6 +193,10 @@ class FoldersTest(unittest.TestCase):
         self.assertIn("Ship the zebra.", self.kb("show", "widget:how-to/deploy").stdout)
         self.assertEqual(json.loads(self.kb("show", "widget:README", "--json").stdout)["title"], "Widget docs")
         self.assertEqual(self.kb("show", "widget:nope").returncode, 1)
+        listed = json.loads(self.kb("folders", "pages", "--json", "--", "widget").stdout)
+        self.assertEqual([p["id"] for p in listed["pages"]][:2], ["widget:README", "widget:how-to/deploy"])
+        self.assertIn("Deploy widget", self.kb("folders", "pages", "widget").stdout)
+        self.assertEqual(self.kb("folders", "pages", "nope").returncode, 1)
         self.assertEqual(self.kb("search", "x", "--project", "nope").returncode, 1)
         self.assertEqual(self.kb("search", "x", "--project", "widget", "--tag", "t").returncode, 1)
 
