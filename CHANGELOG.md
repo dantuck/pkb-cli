@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/dantuck/pkb-cli/compare/v0.24.0...v0.24.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **search:** match --tag against whole tags ([6cc1a55](https://github.com/dantuck/pkb-cli/commit/6cc1a5538600b6b1af6db76fdc495616d64d71bf))
+
 ## [0.24.0](https://github.com/dantuck/pkb-cli/compare/v0.23.0...v0.24.0) (2026-12-07)
 
 
