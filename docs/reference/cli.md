@@ -13,6 +13,7 @@ kb search "<query>" [--type T] [--tag TAG] [--all] [--project NAME] [--keyword|-
                                   notes, plus pages of added folders (see `kb folders`)
 kb folders add <path> [--name NAME] | rm <name> | list  [--json]
                                   read other folders' markdown in place (nothing in them changes)
+kb folders pages <name> [--json]  list one folder's pages
 kb folders scan <dir> [--depth N] [--add] [--json]
                                   find projects with a docs/ folder; --add adds those not
                                   yet added, marked "new"

@@ -38,8 +38,9 @@ the like) are left out.
 Run `kb folders scan ~/Code --add` again whenever you start new projects: it
 adds only those that aren't on the list yet, and marks them `new`.
 
-`kb folders list` shows what is added. `kb folders rm my-app` takes a folder
-off the list and leaves its files alone.
+`kb folders list` shows what is added, and `kb folders pages my-app` lists one
+folder's pages. `kb folders rm my-app` takes a folder off the list and leaves
+its files alone.
 
 ## Leave folders out of scans
 
