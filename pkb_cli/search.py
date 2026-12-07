@@ -99,6 +99,8 @@ def search_entries(root, query, entry_type=None, tag=None, include_all=False, li
     db_path = os.path.join(root, ".pkb", "fts.db")
     if not os.path.exists(db_path):
         return None
+    # Quoting was once the only way to search a hyphenated tag, and some callers still do.
+    tag = tag.strip('"') if tag else None
 
     conn = index_fts.get_db(root)  # one connection for the whole search; applies any newer tables
     try:
@@ -162,7 +164,9 @@ def _fts_query(conn, match, entry_type, tag, include_all, limit):
         where.append("fts.type = ?")
         params.append(entry_type)
     if tag:
-        where.append("fts.tags MATCH ?")
+        # not `fts.tags MATCH`: FTS5 splits "home-lab" into words, and reads a bare hyphen as syntax
+        conn.create_function("has_tag", 2, pc.has_tag)
+        where.append("has_tag(f.tags, ?)")
         params.append(tag)
 
     sql = f"""
