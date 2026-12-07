@@ -49,6 +49,21 @@ class SearchIndexTest(unittest.TestCase):
         self.assertEqual(len(self.search("bread", tag="baking")), 1)
         self.assertEqual(self.search("bread", tag="people"), [])
 
+    def test_tag_filter_matches_whole_tags_only(self):
+        for n, tag in enumerate(["lab", "home-lab", "home-lab-old"], start=3):
+            write_entry(self.root, "how-to", f"2026-01-01-000{n}", f"Note {n}", "shelf", [tag])
+        index_fts.index_repo(self.root, quiet=True)
+
+        def found(tag):
+            return sorted(r[0][-1] for r in self.search("shelf", tag=tag))
+
+        self.assertEqual(found("lab"), ["3"])
+        self.assertEqual(found("home-lab"), ["4"])
+        self.assertEqual(found("Home-Lab"), ["4"])
+        self.assertEqual(found("home"), [])
+        # quoting was the only way to pass a hyphenated tag before, so callers may still do it
+        self.assertEqual(found('"home-lab"'), ["4"])
+
     def test_invalid_fts_query_falls_back_to_plain_terms(self):
         for q in ('bread"', "bread -", "bread ("):
             rows = self.search(q)

@@ -191,6 +191,11 @@ def dump_frontmatter(data, fields=None):
     return "\n".join(lines) + "\n"
 
 
+def has_tag(tags, tag):
+    """Whether the index's space-separated `tags` include `tag` as a whole tag, ignoring case."""
+    return f" {tag.casefold()} " in f" {(tags or '').casefold()} "
+
+
 def slugify(title):
     slug = "".join(c if c.isalnum() else "-" for c in title.lower()).strip("-")
     slug = "-".join(filter(None, slug.split("-")))[:60] or "untitled"

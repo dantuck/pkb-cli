@@ -17,6 +17,8 @@ import hashlib
 import importlib.util
 import os
 
+from . import pkb_common as pc
+
 MAX_LENGTH = 1024  # tokens embedded per entry; static models just average, so longer is cheap
 MIN_SCORE = 0.15   # cosine floor -- below this a "match" is noise, not meaning
 RRF_K = 60         # reciprocal-rank-fusion constant (the usual default)
@@ -162,7 +164,7 @@ def rank(conn, model_ref, query, allow_types=None, tag=None, limit=50):
     for entry_id, blob, entry_type, tags in conn.execute(sql):
         if allow_types is not None and entry_type not in allow_types:
             continue
-        if tag and tag not in (tags or "").split():
+        if tag and not pc.has_tag(tags, tag):
             continue
         ids.append(entry_id)
         blobs.append(blob)
