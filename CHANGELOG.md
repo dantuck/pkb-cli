@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/dantuck/pkb-cli/compare/v0.23.0...v0.24.0) (2026-12-07)
+
+
+### Features
+
+* **folders:** list a folder's pages with kb folders pages ([c11ce5b](https://github.com/dantuck/pkb-cli/commit/c11ce5b7c99c8b727be6bcf4127940af490fcaa6))
+
 ## [0.23.0](https://github.com/dantuck/pkb-cli/compare/v0.22.0...v0.23.0) (2026-12-04)
 
 
