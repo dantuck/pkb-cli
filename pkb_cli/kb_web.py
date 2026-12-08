@@ -809,7 +809,7 @@ def api_admin_rollup(h, root):
 def api_admin_setup(h, root):
     """`kb setup --yes` -- idempotent, so re-running it is how the pre-commit
     hook, index, bd store and optional tools get repaired after an update."""
-    _admin_task(h, onboarding.cmd_setup, types.SimpleNamespace(yes=True))
+    _admin_task(h, onboarding.cmd_setup, types.SimpleNamespace(yes=True, no_install=False))
 
 
 @route("GET", "/api/admin/update")
