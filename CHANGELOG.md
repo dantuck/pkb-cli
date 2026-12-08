@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/dantuck/pkb-cli/compare/v0.24.1...v0.25.0) (2026-12-08)
+
+
+### Features
+
+* **setup:** add --no-install to skip Homebrew installs ([03d7183](https://github.com/dantuck/pkb-cli/commit/03d7183f9bc6e5ec77db11bf8208a91546f13906))
+
 ## [0.24.1](https://github.com/dantuck/pkb-cli/compare/v0.24.0...v0.24.1) (2026-12-07)
 
 
