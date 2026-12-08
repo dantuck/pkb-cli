@@ -125,6 +125,7 @@ You never get a TTY, so the fzf pickers never open. Rules of thumb:
   | `kb journal [date]` (no `-m`) | `{id, path, frontmatter, body}` or `null`; read-only |
   | `kb journal -m` | `{added, date, path, time}` (`{added: false}` if the text was empty) |
   | `kb journal rollup` | `{id, path, month, entries}` |
+  | `kb tags` | `[tag, ...]` (every tag in use, sorted) |
   | `kb tag <id>` | `{id, tags}` |
   | `kb tag <id> add\|rm ...` | `{id, tags, changed}` (`changed: false` = no-op) |
   | `kb link <id> add\|rm ...` | `{id, links, changed}` |
@@ -229,6 +230,7 @@ kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage 
 kb triage [--json]                read-only overdue-inbox report
 kb links <id> [--json]            forward links + backlinks
 kb show <id> [--json]             print an entry's content by id, or a folder page by <folder>:<path>
+kb tags [--json]                  list every tag in use
 kb tag <id> [add|rm <tag>...] [--json]   view/add/remove tags (never hand-edit frontmatter)
 kb link <id> [add|rm <id>...] [--json]   view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]     delete an entry (--force also cleans up backlinks)

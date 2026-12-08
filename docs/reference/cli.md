@@ -25,6 +25,7 @@ kb triage [--json]                read-only overdue-inbox report
 kb links <id> [--json]            forward links + backlinks
 kb show <id> [--json]             print an entry's full content by id, or an added
                                   folder's page by <folder>:<path>
+kb tags [--json]                  list every tag in use
 kb tag <id> [add|rm <tag>...] [--json]     view/add/remove tags (never hand-edit frontmatter)
 kb link <id> [add|rm <id>...] [--json]     view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]              delete an entry (refuses if other entries link to it,
