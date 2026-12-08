@@ -1651,6 +1651,8 @@ def build_parser():
     )
     p.add_argument("-y", "--yes", action="store_true",
                     help="skip prompts and accept defaults (for scripted installs)")
+    p.add_argument("--no-install", action="store_true",
+                    help="never install tools with brew, even with --yes or no terminal; just list what's missing")
     p.set_defaults(func=onboarding.cmd_setup)
 
     p = sub.add_parser(

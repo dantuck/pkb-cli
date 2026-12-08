@@ -53,7 +53,7 @@ class SetupBootstrapTest(unittest.TestCase):
         # cmd_setup's optional-deps step is guided but unconditional with --yes,
         # so a real `brew` on the test machine would actually get shelled out
         # to. Hide it so this test can't touch the real machine.
-        args = argparse.Namespace(yes=True)
+        args = argparse.Namespace(yes=True, no_install=False)
         buf = io.StringIO()
         real_which = shutil.which
         with contextlib.redirect_stdout(buf), \
@@ -91,6 +91,27 @@ class SetupBootstrapTest(unittest.TestCase):
         install.assert_not_called()
         if shutil.which("bd"):
             self.assertIn("kb remind install", output)
+
+    def test_no_install_never_runs_brew(self):
+        # parsed from the real command line, with --yes, so the flag has to win over it
+        args = kb_cli.build_parser().parse_args(["setup", "--yes", "--no-install"])
+        buf = io.StringIO()
+        real_which, real_run = shutil.which, onboarding.subprocess.run
+        ran = []
+
+        def run(cmd, *a, **kw):
+            ran.append(cmd[0])
+            return real_run(cmd, *a, **kw) if cmd[0] == "git" else mock.Mock(returncode=0, stdout="", stderr="")
+
+        with contextlib.redirect_stdout(buf), \
+                mock.patch.object(onboarding.shutil, "which",
+                                  side_effect=lambda name: "/fake/brew" if name == "brew" else real_which(name)), \
+                mock.patch.object(onboarding.health, "missing_deps_with_formulas", return_value=[("rg", "ripgrep")]), \
+                mock.patch.object(onboarding.subprocess, "run", side_effect=run):
+            onboarding.cmd_setup(args)
+
+        self.assertNotIn("brew", ran)
+        self.assertIn("brew install ripgrep", buf.getvalue())
 
     def test_existing_data_repo_elsewhere_is_not_overridden(self):
         # A repo found by walking up from cwd should win over bootstrapping a

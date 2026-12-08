@@ -92,7 +92,8 @@ def cmd_setup(args):
                                 ", ".join(f"{t} (`{f}`)" for t, f in to_install), optional=True))
     else:
         names = ", ".join(t for t, _f in to_install)
-        if _confirm(f"Install missing optional CLI deps via brew ({names})?", default=True, assume_yes=args.yes):
+        if not args.no_install and _confirm(f"Install missing optional CLI deps via brew ({names})?",
+                                            default=True, assume_yes=args.yes):
             formulas = sorted({f for _t, f in to_install})
             result = subprocess.run(["brew", "install", *formulas], capture_output=True, text=True)
             if result.returncode == 0:

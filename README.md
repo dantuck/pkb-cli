@@ -28,6 +28,10 @@ uv tool install git+https://github.com/dantuck/pkb-cli     # or: pipx install gi
 kb setup
 ```
 
+Without a terminal, `kb setup` takes each prompt's default, which includes
+installing missing optional tools with Homebrew. A script or app that
+shouldn't do that can run `kb setup --no-install`.
+
 or, in one step (installs the latest release, then runs `kb setup --yes`):
 
 ```bash

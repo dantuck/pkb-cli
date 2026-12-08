@@ -258,7 +258,7 @@ kb sync-service install|uninstall|status [--interval-minutes MIN] [--repo DIR]  
 kb secrets                        manage ingestion credentials (sops)
 kb doctor                         read-only health check
 kb config editor [<cmd>]          view/set the editor kb spawns when $EDITOR isn't set
-kb setup [--yes]                  guided onboarding, asks before each optional step
+kb setup [--yes] [--no-install]   guided onboarding, asks before each optional step
 kb update [--check]               upgrade kb (--check: only look)
 kb project init|status [--json]   scaffold/inspect a project's docs/ tree
 kb spec new "<title>" | list [--status S] | show <id> | status <id> [<status>] [--by ID] [--force]
