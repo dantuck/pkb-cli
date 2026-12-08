@@ -568,6 +568,17 @@ def _pick_tags_to_add(root, prompt, header):
     return None
 
 
+def cmd_tags(args):
+    """List every tag in use, for pickers and completion. `kb tag` is the one that changes them."""
+    tags = _all_tags(pc.get_repo_root())
+    if args.json:
+        print(json.dumps(tags))
+    else:
+        for tag in tags:
+            print(tag)
+    return 0
+
+
 def cmd_tag(args):
     """Add/remove tags on an entry -- the only sanctioned way to change `tags`,
     since hand-editing frontmatter is off limits. With no action, just list the
@@ -1442,6 +1453,10 @@ def build_parser():
     p.add_argument("--json", action="store_true",
                     help="machine-readable output ({id, path, frontmatter, body}; pages have no frontmatter)")
     p.set_defaults(func=cmd_show)
+
+    p = sub.add_parser("tags", help="list every tag in use")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(func=cmd_tags)
 
     p = sub.add_parser(
         "tag", help="view, add, or remove tags on an entry",
