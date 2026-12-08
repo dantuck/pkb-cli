@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/dantuck/pkb-cli/compare/v0.25.0...v0.26.0) (2026-12-08)
+
+
+### Features
+
+* **tags:** list every tag in use with kb tags ([3efa88a](https://github.com/dantuck/pkb-cli/commit/3efa88a180188d96d4d5474e2bcb0e6e4fed147f))
+
 ## [0.25.0](https://github.com/dantuck/pkb-cli/compare/v0.24.1...v0.25.0) (2026-12-08)
 
 
