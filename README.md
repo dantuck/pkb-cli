@@ -47,6 +47,15 @@ Next: point it at a data repo — see [how-to: use a data
 repo](docs/how-to/use-a-data-repo.md), or walk through the full
 [getting started tutorial](docs/tutorials/getting-started.md).
 
+## Jotlet: `kb` in your Mac's menu bar
+
+[Jotlet](https://jotlet.plantolive.app/) is a free app for searching your notes,
+writing the journal and managing TODOs without opening a terminal.
+**[Try it in your browser](https://jotlet.plantolive.app/#demo)**, with nothing
+to install.
+
+[![The Jotlet panel searching notes. Select it to try the demo.](https://jotlet.plantolive.app/panel-dark.png)](https://jotlet.plantolive.app/#demo)
+
 ## Layout
 
 ```
