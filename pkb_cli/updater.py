@@ -1,4 +1,5 @@
 """kb update / kb push helpers: how kb was installed, whether a newer release exists, and applying or scheduling an update."""
+import importlib.util
 import json
 import os
 import re
@@ -81,31 +82,49 @@ def _installer():
     return None
 
 
-def _install_command(installer, ref, extras=None):
-    """Install pkb-cli at `ref` (a tag or branch) with `installer`, optionally with an extra
-    (e.g. "semantic"). Reinstalling by ref rather than running `upgrade`: installs are pinned to
+def _install_command(installer, ref, extras=()):
+    """Install pkb-cli at `ref` (a tag or branch) with `installer`, optionally with extras
+    (e.g. ["semantic"]). Reinstalling by ref rather than running `upgrade`: installs are pinned to
     the tag they were made from (see install.sh), and uv/pipx `upgrade` never moves a pinned ref.
 
     install.sh builds the same command in shell, because it runs before kb exists -- keep the two
-    in step (and PKB_CLI_SEMANTIC there is this function's `extras`)."""
+    in step (its PKB_CLI_* extra switches are this function's `extras`)."""
     base = [installer, "tool", "install"] if installer == "uv" else [installer, "install"]
     spec = f"git+https://github.com/{TOOL_REPO_SLUG}@{ref}"
     if extras:
-        spec = f"pkb-cli[{extras}] @ {spec}"
+        spec = f"pkb-cli[{','.join(extras)}] @ {spec}"
     return base + ["--force", spec]
 
 
 def _installed_extras():
     """The extras this install has, so that an update does not silently drop them."""
-    return None if semantic.missing_dependency() else "semantic"
+    extras = [] if semantic.absent_dependency() else ["semantic"]
+    if importlib.util.find_spec("truststore"):
+        extras.append("system-certs")
+    return extras
 
 
-def install_hint(extras):
-    """The one-line command that reinstalls this kb with `extras`, for the installer that owns
+def install_hint(extra):
+    """The one-line command that reinstalls this kb with `extra` added to the ones it has, for the installer that owns
     this venv (uv when that can't be told) -- what a "not installed (optional)" message tells the
     user to run, instead of a hardcoded `uv tool install` that is wrong under pipx."""
     ref = f"v{__version__}" if re.fullmatch(r"\d+(\.\d+)*", __version__) else "main"
+    extras = sorted({*_installed_extras(), extra})
     return shlex.join(_install_command(_installer() or "uv", ref, extras))
+
+
+def _certificate_hint(error):
+    """What to add to a failed release check when the cause is a certificate `system-certs`
+    would likely accept; "" otherwise."""
+    if "CERTIFICATE_VERIFY_FAILED" not in str(error) or importlib.util.find_spec("truststore"):
+        return ""
+    if sys.version_info < (3, 10):
+        return ("\nbehind a proxy such as Zscaler? the `system-certs` extra can help, but needs kb "
+                "installed on Python 3.10 or later")
+    command = install_hint("system-certs")
+    if command.startswith("uv ") and sys.platform != "win32":
+        command = f"env UV_NATIVE_TLS=1 {command}"  # so uv can download truststore through the proxy
+    return f"\nbehind a proxy such as Zscaler? let the operating system verify certificates:\n  {command}"
 
 
 def update_status(fetch=False):
@@ -200,7 +219,7 @@ def plan_update():
             plan["error"] = f"couldn't check for updates: {e}"
         return plan
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
-        plan["error"] = f"couldn't check for updates: {e}"
+        plan["error"] = f"couldn't check for updates: {e}{_certificate_hint(e)}"
         return plan
 
     plan["latest"] = latest

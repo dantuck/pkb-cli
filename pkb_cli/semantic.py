@@ -41,15 +41,20 @@ def config(root):
     return section["enabled"], os.environ.get("PKB_SEMANTIC_MODEL") or section["model"]
 
 
+def absent_dependency():
+    """The first package of the extra that isn't installed, or None."""
+    return next((n for n in ("numpy", "model2vec") if importlib.util.find_spec(n) is None), None)
+
+
 @functools.lru_cache(maxsize=None)
 def missing_dependency():
     """None if the extra is installed, else a one-line reason. Checks presence
     without importing, so every write command can ask without paying for numpy."""
-    for name in ("numpy", "model2vec"):
-        if importlib.util.find_spec(name) is None:
-            from . import updater  # deferred: only the not-installed message needs it
-            return f"{name} isn't installed -- `{updater.install_hint('semantic')}`"
-    return None
+    name = absent_dependency()
+    if name is None:
+        return None
+    from . import updater  # deferred: only the not-installed message needs it
+    return f"{name} isn't installed -- `{updater.install_hint('semantic')}`"
 
 
 def active_model(root):

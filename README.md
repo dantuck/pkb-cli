@@ -47,6 +47,9 @@ Next: point it at a data repo — see [how-to: use a data
 repo](docs/how-to/use-a-data-repo.md), or walk through the full
 [getting started tutorial](docs/tutorials/getting-started.md).
 
+Behind a proxy such as Zscaler and seeing certificate errors? See
+[how-to: work behind an inspecting proxy](docs/how-to/work-behind-an-inspecting-proxy.md).
+
 ## Jotlet: `kb` in your Mac's menu bar
 
 [Jotlet](https://jotlet.plantolive.app/) is a free app for searching your notes,

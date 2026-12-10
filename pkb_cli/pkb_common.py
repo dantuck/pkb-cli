@@ -890,11 +890,20 @@ def todo_remind_at(issue):
 
 
 def ssl_context():
-    """Default TLS context, plus (on macOS) the certificates in the system
+    """The TLS context for every HTTPS request kb makes.
+
+    With the `system-certs` extra installed, the operating system verifies certificates
+    (truststore). Otherwise: Python's default context, plus (on macOS) the certificates in the system
     keychains. TLS-inspecting proxies like Zscaler re-sign traffic with a root CA
     that IT installs in the keychain but that Python's own CA bundle (python.org /
     uv builds) doesn't know, so requests would fail CERTIFICATE_VERIFY_FAILED."""
     import ssl  # deferred: ~4ms to import, and only network commands need it
+    try:
+        import truststore
+    except ImportError:
+        pass
+    else:
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx = ssl.create_default_context()
     if sys.platform == "darwin":
         keychains = ["/Library/Keychains/System.keychain", "/System/Library/Keychains/SystemRootCertificates.keychain"]
