@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.28.1](https://github.com/dantuck/pkb-cli/compare/v0.28.0...v0.28.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **update:** keep the semantic extra when kb update reinstalls ([8a55e8f](https://github.com/dantuck/pkb-cli/commit/8a55e8f962b5a5b164f7384a68c61e4f32c8e1d7))
+
+
+### Documentation
+
+* **agents:** use the task section kb now writes ([05134af](https://github.com/dantuck/pkb-cli/commit/05134affe97d4cc2857d6cec10da6d1c8a30dac5))
+* **specs:** tick the Jotlet tasks of the health spec ([6aa6788](https://github.com/dantuck/pkb-cli/commit/6aa67883c82793131a1a17da52f9fa094f29268e))
+
 ## [0.28.0](https://github.com/dantuck/pkb-cli/compare/v0.27.0...v0.28.0) (2026-12-10)
 
 
