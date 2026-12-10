@@ -14,6 +14,7 @@ mod notifier;
 mod projdocs;
 mod project_cmd;
 mod remind_cmd;
+mod remind_push;
 mod repo;
 mod report;
 mod runlog;
@@ -28,6 +29,7 @@ mod sync_cmd;
 mod testdir;
 mod todos;
 mod validate;
+mod worker_deploy;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -80,6 +82,7 @@ impl<'a> Args<'a> {
                     | "--link"
                     | "--hook"
                     | "--guard"
+                    | "--ask"
             ) && known.contains(&arg)
             {
                 out.switches.push(arg);

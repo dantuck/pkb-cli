@@ -1,4 +1,5 @@
 //! kb's machine-local preferences, shared with Python `kb`.
+use std::io::Write;
 use std::path::PathBuf;
 
 use serde_json::{Map, Value};
@@ -35,6 +36,17 @@ pub fn save(mut config: Map<String, Value>) -> Result<(), String> {
     let text = serde_json::to_string_pretty(&config).map_err(|error| error.to_string())?;
     let (path, fail) = (path(), |error: std::io::Error| error.to_string());
     let temp = path.with_extension("json.tmp");
-    std::fs::write(&temp, text + "\n").map_err(fail)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    // it holds a secret once phone reminders are set up
+    #[cfg(unix)]
+    if config.contains_key("push") {
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    }
+    let _ = std::fs::remove_file(&temp);
+    options
+        .open(&temp)
+        .and_then(|mut file| file.write_all((text + "\n").as_bytes()))
+        .map_err(fail)?;
     std::fs::rename(&temp, &path).map_err(fail)
 }
