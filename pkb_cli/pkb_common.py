@@ -113,7 +113,10 @@ def _parse_scalar(raw):
     if raw == "" or raw == "null" or raw == "~":
         return None
     if raw.startswith('"') and raw.endswith('"') and len(raw) >= 2:
-        return raw[1:-1].replace('\\"', '"')
+        try:
+            return json.loads(raw)  # what _quoted() writes
+        except ValueError:  # hand-written, with a backslash that isn't an escape
+            return raw[1:-1].replace('\\"', '"')
     if raw.startswith("'") and raw.endswith("'") and len(raw) >= 2:
         return raw[1:-1].replace("''", "'")
     return raw
@@ -165,12 +168,16 @@ def parse_frontmatter(text):
     return data, body
 
 
+def _quoted(text):
+    return json.dumps(text, ensure_ascii=False)
+
+
 def _dump_scalar(value):
     if value is None:
         return "null"
     s = str(value)
     if s == "" or any(c in s for c in ':#[]{}') or s != s.strip():
-        return json.dumps(s)
+        return _quoted(s)
     return s
 
 
@@ -184,7 +191,7 @@ def dump_frontmatter(data, fields=None):
             items = value or []
             lines.append(f"{key}: [{', '.join(str(i) for i in items)}]")
         elif key == "title":
-            lines.append(f"title: {json.dumps(value or '')}")
+            lines.append(f"title: {_quoted(value or '')}")
         else:
             lines.append(f"{key}: {_dump_scalar(value)}")
     lines.append("---")

@@ -38,7 +38,11 @@ fn scalar(raw: &str) -> Value {
     if matches!(raw, "" | "null" | "~") {
         Value::Null
     } else if let Some(inner) = quoted('"') {
-        inner.replace("\\\"", "\"").into()
+        // what dump() writes; else hand-written, with a backslash that isn't an escape
+        match serde_json::from_str::<String>(raw) {
+            Ok(text) => text.into(),
+            Err(_) => inner.replace("\\\"", "\"").into(),
+        }
     } else if let Some(inner) = quoted('\'') {
         inner.replace("''", "'").into()
     } else {
@@ -108,23 +112,9 @@ fn list(items: &[Value]) -> String {
     format!("[{}]", items.join(", "))
 }
 
-/// A double-quoted string as Python's `json.dumps` writes it: ASCII only.
+/// A double-quoted string as Python's `json.dumps(..., ensure_ascii=False)` writes it.
 fn quoted(text: &str) -> String {
-    let mut out = String::from("\"");
-    for unit in text.encode_utf16() {
-        match unit {
-            0x22 => out.push_str("\\\""),
-            0x5c => out.push_str("\\\\"),
-            0x08 => out.push_str("\\b"),
-            0x09 => out.push_str("\\t"),
-            0x0a => out.push_str("\\n"),
-            0x0c => out.push_str("\\f"),
-            0x0d => out.push_str("\\r"),
-            0x20..=0x7e => out.push(unit as u8 as char),
-            _ => out.push_str(&format!("\\u{unit:04x}")),
-        }
-    }
-    out + "\""
+    Value::from(text).to_string()
 }
 
 #[cfg(test)]
@@ -193,13 +183,34 @@ mod tests {
     }
 
     #[test]
-    fn quoted_text_is_escaped_to_ascii_like_python() {
-        // kb-c9k: parse() does not undo these escapes, here or in Python. Fix both together.
-        let fields = json!({"title": "caf\u{e9} \u{1F600} a\\b\n\u{7f}"});
-        let dumped = dump(fields.as_object().unwrap());
-        assert!(
-            dumped.contains(r#"title: "caf\u00e9 \ud83d\ude00 a\\b\n\u007f""#),
-            "{dumped}"
+    fn quoted_text_survives_a_round_trip() {
+        for title in [
+            "caf\u{e9} \u{1F600}",
+            "a \\ b",
+            "say \"hi\": now",
+            "tab\there",
+            "C:\\new",
+        ] {
+            let block = dump(json!({ "title": title }).as_object().unwrap());
+            assert_eq!(parse(&block).unwrap().0["title"], title, "{block}");
+        }
+    }
+
+    #[test]
+    fn writes_accented_characters_as_they_are() {
+        let block = dump(json!({"title": "caf\u{e9}"}).as_object().unwrap());
+        assert!(block.contains("title: \"caf\u{e9}\""), "{block}");
+    }
+
+    #[test]
+    fn reads_escapes_written_by_older_versions_and_leaves_invalid_ones() {
+        let got = fields(
+            r#"a: "caf\u00e9 \ud83d\ude00"
+b: "C:\path \"x\"""#,
+        );
+        assert_eq!(
+            got,
+            json!({"a": "caf\u{e9} \u{1F600}", "b": "C:\\path \"x\""})
         );
     }
 }
