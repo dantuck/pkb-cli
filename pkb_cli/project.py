@@ -7,6 +7,7 @@ this module holds the docs scaffold and the argparse/rendering layer shared with
 import os
 import sys
 
+from . import folders
 from . import agentfiles, report, specs
 from . import pkb_common as pc
 from .specs import DOCS_DIR
@@ -132,8 +133,14 @@ def cmd_doc(args):
     kind, root = args.command, root_for(args)
     action = args.action
     if action == "new":
-        r = specs.doc_new(root, kind, args.title, args.tags.split(",") if args.tags else [])
+        r = specs.doc_new(root, kind, args.title, args.tags.split(",") if args.tags else [],
+                          problem=getattr(args, "problem", None))
         text = r.get("path")
+    elif action == "list" and getattr(args, "all", False):
+        r = specs.spec_list_all(folders.list_folders(), args.status)
+        lines = [f"{s['project']:<20} {_line(s)}" for s in r["specs"]]
+        lines += [f"! {p['project']}: {p['message']}" for p in r["problems"]]
+        text = "\n".join(lines) or "no specs in any added folder (see `kb folders`)"
     elif action == "list":
         r = specs.doc_list(root, kind, args.status)
         text = "\n".join(_line(s) for s in r) or f"no {kind}s"
@@ -145,7 +152,8 @@ def cmd_doc(args):
         r = {"error": err} if err else specs.summary(root, doc)
         text = None if err else _line(r)
     elif action == "status":
-        r = specs.doc_set_status(root, kind, args.ref, args.new_status, by=args.by, force=args.force)
+        r = specs.doc_set_status(root, kind, args.ref, args.new_status, by=args.by, force=args.force,
+                                 expect_sha256=args.expect_sha256)
         text = f"{r.get('id')}: {r.get('previous')} -> {r.get('status')}"
     elif action == "task":
         r = specs.spec_task(root, args.ref, args.task, undo=args.undo)
@@ -225,14 +233,20 @@ def add_parsers(sub):
                             epilog=f"statuses: {', '.join(info['statuses'])}")
         actions = kp.add_subparsers(dest="action", metavar="<action>")
         show_help_for(kp)
-        _leaf(actions, "new", f"create a {noun}", ("title", "title", {})).add_argument(
-            "--tags", metavar="TAG,TAG", help="comma-separated tags")
-        _leaf(actions, "list", f"list {noun}s").add_argument("--status", help="only this status")
+        np = _leaf(actions, "new", f"create a {noun}", ("title", "title", {}))
+        np.add_argument("--tags", metavar="TAG,TAG", help="comma-separated tags")
+        lp = _leaf(actions, "list", f"list {noun}s")
+        lp.add_argument("--status", help="only this status")
+        if kind == "spec":
+            np.add_argument("--problem", metavar="TEXT", help="fill in the Problem section")
+            lp.add_argument("--all", action="store_true", help="every folder added with `kb folders`")
         _leaf(actions, "show", f"print a {noun}", ref)
         sp = _leaf(actions, "status", f"show or change a {noun}'s status", ref,
                    ("new_status", "the new status (omit to just show it)", {"nargs": "?", "metavar": "status"}))
         sp.add_argument("--by", metavar="ID", help="with superseded: the replacing doc")
         sp.add_argument("--force", action="store_true", help="skip the lifecycle gates")
+        sp.add_argument("--expect-sha256", metavar="HASH",
+                        help="change nothing unless the file still has the hash `show --json` gave")
         _leaf(actions, "renumber", f"give a {noun} the next free id (after a merge duplicated one)", ref)
         if kind == "spec":
             _leaf(actions, "task", "tick (or untick) a task", ref,

@@ -67,10 +67,12 @@ kb setup [--yes]                # guided onboarding: PATH, Claude Code skill, op
                                  # --yes skips prompts and accepts defaults (scripted installs)
 kb project init|status [--dir DIR] [--json]
                                   scaffold / inspect a code project's docs/ (Diataxis + specs/ + decisions/)
-kb spec new "<title>" [--tags a,b] [--json]   create docs/specs/NNNN-slug.md (status: draft)
+kb spec new "<title>" [--tags a,b] [--problem TEXT] [--json]
+                                              create docs/specs/NNNN-slug.md (status: draft)
 kb spec list [--status S] [--json]            specs with status and task progress
+kb spec list --all [--status S] [--json]      specs of every `kb folders` folder; --json gives {specs, problems}
 kb spec show <id> [--json]                    print a spec (id: 3, 0003, or a slug fragment)
-kb spec status <id> [<status>] [--by ID] [--force] [--json]
+kb spec status <id> [<status>] [--by ID] [--force] [--json] [--expect-sha256 HASH]
                                   show or move a spec: draft -> approved -> implementing -> done
                                   (or superseded/abandoned); gated, --force skips the gates
 kb spec task <id> <T-id> [--undo] [--json]    tick (or untick) a task under "## Tasks"; ids (T1, T2, ...)

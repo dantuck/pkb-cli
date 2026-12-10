@@ -4,6 +4,7 @@
 Everything operates on an explicit project `root` and returns plain dicts (`{"error": ...}` on
 failure); nothing here prints or exits. `kb spec` / `kb adr` render the results (see project.py).
 """
+import hashlib
 import json
 import os
 import re
@@ -172,7 +173,7 @@ KINDS = {
     },
 }
 
-_NUMBERED_RE = re.compile(r"^\d{4}-")
+_NUMBERED_RE = re.compile(r"^\d{4}-(?!\d\d-\d\d-)")  # NNNN-slug, not a date
 
 
 def kind_dir(root, kind):
@@ -242,7 +243,11 @@ def find_doc(root, kind, ref):
 
 # --------------------------------------------------------------------------- spec / adr
 
-def doc_new(root, kind, title, tags=None):
+_PROBLEM_PROMPT = "What is wrong or missing today, and for whom? Link the explanation/ page if one exists."
+
+
+def doc_new(root, kind, title, tags=None, problem=None):
+    """`problem` fills a spec's "Problem" section in place of the template's prompt."""
     title = (title or "").strip()
     if not title:
         return {"error": "title is empty"}
@@ -265,7 +270,11 @@ def doc_new(root, kind, title, tags=None):
     now = pc.now_iso()
     fm = {"id": doc_id, "title": title, "status": KINDS[kind]["statuses"][0],
           "created": now, "updated": now, "tags": tags or []}
-    _write(path, fm, KINDS[kind]["template"].format(title=title))
+    body = KINDS[kind]["template"].format(title=title)
+    if problem and problem.strip():
+        # a heading in the text would end the section, or pose as another one
+        body = body.replace(_PROBLEM_PROMPT, re.sub(r"(?m)^(?=#)", r"\\", problem.strip()), 1)
+    _write(path, fm, body)
     return {"id": doc_id, "title": title, "status": fm["status"], "path": os.path.relpath(path, root)}
 
 
@@ -306,6 +315,33 @@ def doc_list(root, kind, status=None):
     return [summary(root, d) for d in docs]
 
 
+def spec_list_all(folders, status=None):
+    """The specs of every folder ({name, path}), as {specs, problems}: a folder or file that
+    cannot be read is named in `problems` and does not stop the rest."""
+    specs, problems = [], []
+    for folder in folders:
+        name, root = folder["name"], folder["path"]
+        if not os.path.isdir(root):
+            problems.append({"project": name, "message": f"folder not found: {root}"})
+            continue
+        try:
+            paths = _paths(root, "spec")
+        except OSError as e:
+            problems.append({"project": name, "message": f"cannot read its specs: {e.strerror}"})
+            continue
+        for path in paths:
+            doc = load_doc(path)
+            if not doc or not doc["id"]:
+                problems.append({"project": name, "message": f"cannot read {os.path.relpath(path, root)}"})
+                continue
+            if status and doc["status"] != status:
+                continue
+            nt = next_task(doc["body"])
+            specs.append({"project": name, "root": root, **summary(root, doc),
+                          "next_task": nt and {"id": nt["id"], "text": nt["text"]}})
+    return {"specs": specs, "problems": problems}
+
+
 def spec_lint(doc):
     """Problems that should block approval or implementation."""
     body, problems = doc["body"], []
@@ -319,11 +355,19 @@ def spec_lint(doc):
     return problems
 
 
-def doc_set_status(root, kind, ref, status, by=None, force=False):
+def _sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def doc_set_status(root, kind, ref, status, by=None, force=False, expect_sha256=None):
+    """`expect_sha256` is the hash `doc_show` gave: the change is refused if the file differs now."""
     doc, err = find_doc(root, kind, ref)
     if err:
         return {"error": err}
     with _locked(doc["path"]):
+        if expect_sha256 and _sha256(doc["path"]) != expect_sha256:
+            return {"error": "the file changed since it was read; read it again"}
         doc = load_doc(doc["path"])  # reread under the lock
         info = KINDS[kind]
         if status not in info["statuses"]:
@@ -460,5 +504,7 @@ def doc_show(root, kind, ref):
     doc, err = find_doc(root, kind, ref)
     if err:
         return {"error": err}
-    with open(doc["path"], encoding="utf-8") as f:
-        return {**summary(root, doc), "content": f.read()}
+    with open(doc["path"], "rb") as f:
+        data = f.read()
+    return {**summary(root, doc), "content": data.decode("utf-8").replace("\r\n", "\n"),
+            "sha256": hashlib.sha256(data).hexdigest()}
