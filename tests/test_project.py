@@ -262,6 +262,13 @@ class ProjectTest(unittest.TestCase):
         agentfiles.agents_init(self.root, link=True)
         self.assertEqual(open(path).read(), "@AGENTS.md\n\n# Mine\n")
 
+    def test_agents_block_covers_tasks_under_the_project_label(self):
+        agentfiles.agents_init(self.root)
+        with open(os.path.join(self.root, "AGENTS.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("## Tasks and status", text)
+        self.assertIn(f"-l {os.path.basename(self.root)}`", text)
+
     def test_agents_block_refreshes_in_place(self):
         agentfiles.agents_init(self.root)
         path = os.path.join(self.root, "AGENTS.md")

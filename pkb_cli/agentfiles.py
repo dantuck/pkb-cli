@@ -24,13 +24,26 @@ Put new docs in the quadrant that matches the reader's need; do not mix them.
 - **Before non-trivial work:** find a spec (`kb spec list`) or write one (`kb spec new "<title>"`).
   Get it approved by the user before implementing. Never start from an unapproved spec.
 - Move it forward with `kb spec status <id> approved|implementing|done`. Tick finished work
-  with `kb spec task <id> <T-id>` as you go, not at the end. `kb spec todos <id>` mirrors open
-  tasks into bd issues (ticking a task closes its issue).
+  with `kb spec task <id> <T-id>` as you go, not at the end.
 - Record a significant choice with `kb adr new "<title>"`, and link it from the spec.
 - Change behaviour: update the spec first, then the code. Update `reference/` and `how-to/`
   docs in the same change. `kb docs search "<q>"` finds existing pages, `kb docs new <type> "<title>"`
   adds one in the right quadrant, `kb docs check` flags misfiled or unlinked pages.
 - Add `--json` to `kb` commands and parse the result.
+
+## Tasks and status
+
+The spec holds the plan; TODOs hold the work and its status. Use both.
+
+- Once a spec is approved, run `kb spec todos <id>`. The issues go in this project's own beads
+  store if it has one (use `bd` for them), otherwise in kb's shared list (use `kb bd`), labelled
+  `{label}`.
+- Starting a task: `kb bd update <bd-id> --claim`. Note progress and blockers with
+  `kb bd comment <bd-id> "..."`.
+- Finishing a task: `kb spec task <spec-id> <T-id>`, which ticks the spec and closes its issue.
+  Do not close a spec's issue by hand.
+- Work too small for a spec still gets a TODO: `kb todo -a "title" -l {label}`.
+- At the start of a session, check `kb todo --json` for open `{label}` issues too.
 {end}
 """
 
@@ -44,8 +57,9 @@ def _has_import(text):
     return re.search(rf"^{re.escape(IMPORT_LINE)}\s*$", text, re.M) is not None
 
 
-def _block():
-    return AGENTS_BLOCK.format(begin=MARK_BEGIN, end=MARK_END)
+def _block(root):
+    label = os.path.basename(os.path.abspath(root))  # the label `kb spec todos` gives
+    return AGENTS_BLOCK.format(begin=MARK_BEGIN, end=MARK_END, label=label)
 
 
 GUARD_RULES = ("Bash(kb spec status * approved*)", "Bash(kb spec * --force*)")
@@ -151,7 +165,7 @@ def agents_check(root):
             text = f.read()
         if MARK_BEGIN not in text:
             findings.append({"issue": "AGENTS.md has no kb workflow block", "fix": "kb agents init"})
-        elif _block().strip() not in text:
+        elif _block(root).strip() not in text:
             findings.append({"issue": "kb workflow block in AGENTS.md is out of date",
                              "fix": "kb agents init"})
     if has_a and has_c and not os.path.islink(claude):
@@ -178,7 +192,7 @@ def agents_init(root, link=False, hook=False, guard=False):
     """Create/refresh AGENTS.md with the managed workflow block and make CLAUDE.md import it."""
     actions = []
     agents, claude = os.path.join(root, "AGENTS.md"), os.path.join(root, "CLAUDE.md")
-    block = _block()
+    block = _block(root)
     if not os.path.exists(agents):
         with open(agents, "w", encoding="utf-8") as f:
             f.write(f"# {os.path.basename(root)}\n\nOne paragraph on what this project is, how to build and "

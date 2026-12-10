@@ -46,6 +46,9 @@ kb spec status 1 done       # refused while any task is unticked
 ```
 
 Run `kb spec todos 1` to mirror the open tasks into beads issues; ticking a task then closes its issue.
+The issues go in the project's own beads store, or in your data repo (labelled with the project's
+folder name) if it has none. The managed block in `AGENTS.md` tells agents to track work this way;
+rerun `kb agents init` in an existing project to get it.
 `--force` skips a gate when you need to. Use `kb spec status <id> superseded
 --by <id>` when a newer spec replaces one.
 
