@@ -9,6 +9,7 @@ from unittest import mock
 
 from pkb_cli import admin
 from pkb_cli import pkb_common as pc
+from pkb_cli import runlog
 
 SETTINGS = ("PKB_GITHUB_REPO", "PKB_GITLAB_PROJECT", "PKB_MEMOS_URL", "PKB_MEMOS_TOKEN")
 
@@ -43,6 +44,14 @@ class SyncUnconfiguredTest(unittest.TestCase):
         rc, out = self.sync("all")
         self.assertEqual(rc, 0, out)
         self.assertEqual(out.count("skipped, not configured"), 3, out)
+
+    def test_each_run_is_recorded_per_source(self):
+        os.environ["PKB_MEMOS_URL"] = "http://memos.invalid"
+        self.sync("all")
+        last = runlog.load(self.root, "sync-memos")["runs"][-1]
+        self.assertFalse(last["ok"])
+        self.assertIn("missing memos credentials", last["errors"][0])
+        self.assertEqual(runlog.load(self.root, "sync-github")["runs"], [])  # skipped, so no run
 
     def test_a_named_source_still_fails(self):
         for source in ("github", "gitlab", "memos"):

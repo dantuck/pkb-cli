@@ -3,8 +3,13 @@ import subprocess
 import sys
 
 def run_captured(cmd, **kw):
+    """run_output() when only the returncode matters."""
+    return run_output(cmd, **kw)[0]
+
+
+def run_output(cmd, **kw):
     """Run `cmd` with stderr merged into stdout, print the combined output, and
-    return the returncode -- rather than inheriting stdio directly, so kb web
+    return (returncode, output) -- rather than inheriting stdio directly, so kb web
     can capture the real output via redirect_stdout (see kb_web.py's
     _capture_stdout) instead of it only reaching the terminal kb web happens to
     be running in, which, launched from a launchd plist, has no terminal
@@ -15,7 +20,7 @@ def run_captured(cmd, **kw):
     result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, errors="replace", **kw)
     print(result.stdout, end="")
-    return result.returncode
+    return result.returncode, result.stdout
 
 
 def module_cmd(module):

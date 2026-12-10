@@ -37,6 +37,7 @@ pkb/
     cursors.json          # per-source incremental sync cursors
     fts.db                # SQLite FTS5 index (gitignored)
     embeddings.db          # optional vector index (gitignored)
+    health/               # run records of sync and the reminder check, 7 days (gitignored)
     schema.sql
 
   .gitignore               # excludes .pkb/*.db

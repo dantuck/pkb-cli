@@ -91,6 +91,9 @@ kb agents check [--json]          read-only: report AGENTS.md / CLAUDE.md proble
 kb docs new <type> "<title>" [--json]         add a page in the right docs/ quadrant from a skeleton
 kb docs check [--json]                        misfiled, unlinked or step-heavy explanation pages, broken links
 kb docs search "<query>" [--limit N] [--json] AND-search docs/ pages, best match first
+kb health [--json]                service state, last run and last success of each background job, errors
+                                  from the last 7 days (grouped, secrets removed) and what `kb doctor`
+                                  would report; only reads, and works offline
 kb doctor                       # diagnose issues -- read-only, never writes anything
 kb update [--check]             # reinstall the latest release (via uv/pipx), refresh installed services, or git pull
                                  # for a source checkout; --check reports without upgrading
@@ -152,6 +155,9 @@ web UI is always reachable without running `kb web` by hand. It still binds
 platforms. `kb service refresh` repoints any installed `kb service` / `kb sync-service`
 unit at the current install (keeping its repo, port, and interval) and restarts it; `kb update`
 runs it after a successful reinstall so a long-running `kb web` picks up the new code.
+
+On macOS the background jobs log to `~/Library/Logs/kb-{web,sync,remind}.log` and `.err.log`. Each line
+starts with the time, and a log that reaches 1 MB starts again, its last 1 MB kept as `<name>.1`.
 
 `kb sync-service` is the same idea for `kb sync`: a launchd LaunchAgent with
 `StartInterval` (macOS) or a systemd `--user` timer + oneshot service (Linux)
