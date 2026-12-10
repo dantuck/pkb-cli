@@ -45,7 +45,7 @@ pub struct Page {
 // --------------------------------------------------------------------------- paths
 
 /// Absolute, with links resolved for as much of the path as exists.
-fn real(path: &Path) -> PathBuf {
+pub fn real(path: &Path) -> PathBuf {
     let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     if let Ok(found) = path.canonicalize() {
         // Windows' canonical form, which Python does not write
@@ -73,7 +73,7 @@ fn resolve_path(text: &str) -> PathBuf {
 }
 
 /// `.` and `..` removed, without looking at the disk.
-fn normalize(path: &Path) -> PathBuf {
+pub fn normalize(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {

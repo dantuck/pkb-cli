@@ -46,8 +46,8 @@ fn source_link(body: &str) -> Option<(&str, &str)> {
     (!label.is_empty()).then_some((label, url))
 }
 
-fn sha256_hex(text: &str) -> String {
-    Sha256::digest(text)
+pub fn sha256_hex(data: &[u8]) -> String {
+    Sha256::digest(data)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
@@ -136,7 +136,7 @@ pub fn edit(
     expect: Option<&str>,
 ) -> Result<(Value, String), String> {
     rewrite(root, id, &format!("edit: {id}"), |fields, body| {
-        if expect.is_some_and(|hash| !hash.is_empty() && hash != sha256_hex(body)) {
+        if expect.is_some_and(|hash| !hash.is_empty() && hash != sha256_hex(body.as_bytes())) {
             return Err("the entry changed since it was opened -- reopen it and edit again".into());
         }
         let changed = body != new_body;
@@ -338,7 +338,7 @@ mod tests {
     #[test]
     fn hashes_text() {
         assert_eq!(
-            sha256_hex("abc"),
+            sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
