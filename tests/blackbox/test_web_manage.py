@@ -119,7 +119,7 @@ class ManageTest(ChangeCase):
                 ("sync/explode", {}, 404, "no such service action: sync explode")):
             self.assertEqual(self.send("POST", "/api/admin/services/" + route, body, status), {"error": error})
 
-    def test_removing_the_web_service_is_left_to_a_job_of_its_own(self):
+    def test_changing_the_web_service_is_left_to_a_job_of_its_own(self):
         from pkb_cli import service
         mac = os.uname().sysname == "Darwin"
         agent = service.AGENTS["web"]
@@ -134,6 +134,9 @@ class ManageTest(ChangeCase):
                          {"ok": True, "output": "", "restart_scheduled": True})
         [job] = self.calls("launchctl" if mac else "systemd-run")[-1:]
         self.assertEqual(job[-2:], ["service", "uninstall"])
+        self.assertEqual(self.send("POST", "/api/admin/services/web/refresh"),
+                         {"ok": True, "output": "", "restart_scheduled": True})
+        self.assertEqual(self.calls("launchctl" if mac else "systemd-run")[-1][-2:], ["service", "refresh"])
 
     def test_reminders(self):
         self.serve()

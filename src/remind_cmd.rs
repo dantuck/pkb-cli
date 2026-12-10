@@ -400,15 +400,18 @@ fn timer(action: &str, repo: Option<&str>, minutes: u32) -> ExitCode {
             }
         }),
         _ => match service::repo(repo) {
-            Ok(root) => {
-                service::install(kind, &service::REMIND, &root, &["remind", "check"], minutes).map(
-                    |done| {
-                        println!("{done}");
-                        let (ok, message) = notifier::finish_install();
-                        tell(ok, &message);
-                    },
-                )
-            }
+            Ok(root) => service::install(
+                kind,
+                &service::REMIND,
+                &root,
+                &["remind", "check"],
+                Some(minutes),
+            )
+            .map(|done| {
+                println!("{done}");
+                let (ok, message) = notifier::finish_install();
+                tell(ok, &message);
+            }),
             Err(error) => {
                 eprintln!("{error}");
                 return ExitCode::FAILURE;

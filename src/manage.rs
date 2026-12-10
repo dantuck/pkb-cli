@@ -193,7 +193,7 @@ fn minutes(request: &Request, default: u64) -> Result<String, Reply> {
     }
 }
 
-/// Run `kb <args>` in a second's time as a job of its own: removing the service kb web runs under
+/// Run `kb <args>` in a second's time as a job of its own: restarting or removing the service kb web runs under
 /// would take a child process down with it.
 fn schedule(args: &[&str]) -> std::io::Result<()> {
     let kb = std::env::current_exe()?;
@@ -255,13 +255,7 @@ fn service_action(root: &Path, request: &Request, name: &str, action: &str) -> R
         if !service::state(kind, &service::WEB).installed {
             return error(400, "the web service isn't installed");
         }
-        if action == "refresh" {
-            return error(
-                501,
-                "refreshing the web service isn't ported to the Rust kb yet",
-            );
-        }
-        return match schedule(&["service", "uninstall"]) {
+        return match schedule(&["service", action]) {
             Ok(()) => ok(json!({"ok": true, "output": "", "restart_scheduled": true})),
             Err(why) => error(500, why.to_string()),
         };
