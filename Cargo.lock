@@ -422,6 +422,7 @@ dependencies = [
  "chrono",
  "serde_json",
  "sha2",
+ "shlex",
  "ureq",
 ]
 

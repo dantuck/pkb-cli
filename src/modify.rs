@@ -254,21 +254,19 @@ fn lock(path: &Path) -> Result<std::fs::File, String> {
     repo::lock(Path::new(&lock_path)).map_err(|error| error.to_string())
 }
 
-fn read(path: &Path) -> Result<(Map<String, Value>, String), String> {
+pub fn read(path: &Path) -> Result<(Map<String, Value>, String), String> {
     let text = repo::read_text(path).map_err(|error| error.to_string())?;
     Ok(frontmatter::parse(&text)?)
 }
 
-fn write(path: &Path, fields: &Map<String, Value>, body: &str) -> Result<(), String> {
+pub fn write(path: &Path, fields: &Map<String, Value>, body: &str) -> Result<(), String> {
     let text = frontmatter::dump(fields) + "\n" + body.trim_start_matches('\n');
     std::fs::write(path, text)
         .map_err(|error| format!("couldn't write {}: {error}", path.display()))
 }
 
-fn touch(fields: &mut Map<String, Value>) {
-    let now = chrono::Local::now()
-        .format("%Y-%m-%dT%H:%M:%S%.6f%:z")
-        .to_string();
+pub fn touch(fields: &mut Map<String, Value>) {
+    let now = repo::now_iso();
     fields.insert("updated".into(), now.into());
 }
 

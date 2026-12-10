@@ -54,7 +54,7 @@ pub fn slugify(title: &str) -> String {
 }
 
 /// `stamp` (YYYY-MM-DD-HHMM), with -1, -2, ... if it is taken.
-fn free_id(stamp: &str, taken: &HashSet<String>) -> String {
+pub fn free_id(stamp: &str, taken: &HashSet<String>) -> String {
     let mut id = stamp.to_string();
     let mut n = 0;
     while taken.contains(&id) {
@@ -87,7 +87,7 @@ pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String>
 
     let clock = chrono::Local::now();
     let id = free_id(&clock.format("%Y-%m-%d-%H%M").to_string(), &ids);
-    let now = clock.format("%Y-%m-%dT%H:%M:%S%.6f%:z").to_string();
+    let now = repo::now_iso();
     let fields = json!({"id": id, "created": now, "updated": now, "type": entry.kind, "extension": null,
                         "source": "manual", "source_id": null, "tags": tags, "links": links,
                         "title": entry.title});
