@@ -1,5 +1,36 @@
 //! Where the data repo is, and the entries in it.
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+
+use serde_json::{Map, Value};
+
+use crate::frontmatter;
+
+pub struct Entry {
+    /// relative to the data repo, with `/` separators
+    pub path: String,
+    pub fields: Map<String, Value>,
+    pub body: String,
+}
+
+/// Every entry with readable frontmatter.
+pub fn entries(root: &Path) -> impl Iterator<Item = Entry> + '_ {
+    markdown_files(root).into_iter().filter_map(|path| {
+        let text = read_text(&root.join(&path)).ok()?;
+        let (fields, body) = frontmatter::parse(&text).ok()?;
+        Some(Entry { path, fields, body })
+    })
+}
+
+pub fn find(root: &Path, id: &str) -> Option<Entry> {
+    entries(root).find(|entry| entry.fields.get("id").and_then(Value::as_str) == Some(id))
+}
+
+pub fn ids(root: &Path) -> HashSet<String> {
+    entries(root)
+        .filter_map(|entry| entry.fields.get("id")?.as_str().map(String::from))
+        .collect()
+}
 
 const CONTENT_DIRS: [&str; 7] = [
     "tutorials",

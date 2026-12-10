@@ -53,15 +53,6 @@ fn free_id(stamp: &str, taken: &HashSet<String>) -> String {
     id
 }
 
-fn existing_ids(root: &Path) -> HashSet<String> {
-    repo::markdown_files(root)
-        .iter()
-        .filter_map(|path| repo::read_text(&root.join(path)).ok())
-        .filter_map(|text| frontmatter::parse(&text).ok())
-        .filter_map(|(fields, _)| fields.get("id")?.as_str().map(String::from))
-        .collect()
-}
-
 /// Write the entry and commit it. Returns (id, path relative to `root`).
 pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String> {
     let (tags, links) = (clean_list(entry.tags), clean_list(entry.links));
@@ -70,7 +61,7 @@ pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String>
     // one writer at a time from reading the ids to writing the file, Python `kb` included
     fs::create_dir_all(root.join(".pkb")).map_err(io)?;
     let _lock = repo::lock(&root.join(".pkb/entry-new.lock")).map_err(io)?;
-    let ids = existing_ids(root);
+    let ids = repo::ids(root);
     let unknown: Vec<&str> = links
         .iter()
         .filter(|id| !ids.contains(*id))
