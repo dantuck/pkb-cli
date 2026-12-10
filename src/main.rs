@@ -372,8 +372,12 @@ fn cmd_new(root: &Path, args: &Args) -> Result<(), String> {
     let entry = NewEntry {
         kind: args.words[0],
         title: args.words[1],
-        tags: args.flag("--tags"),
-        links: args.flag("--links"),
+        tags: args
+            .flag("--tags")
+            .map_or_else(Vec::new, |list| list.split(',').collect()),
+        links: args
+            .flag("--links")
+            .map_or_else(Vec::new, |list| list.split(',').collect()),
         body: args.flag("--body"),
     };
     let (id, path) = new::create(root, &entry)?;
@@ -491,7 +495,7 @@ fn cmd_links(root: &Path, args: &Args) -> Result<(), String> {
 fn cmd_edit(root: &Path, args: &Args) -> Result<(), String> {
     let id = args.words[0];
     let body = args.flag("--body").unwrap_or_default();
-    let (title, body) = modify::edit(root, id, body, args.flag("--expect-sha256"))?;
+    let (title, body) = modify::edit(root, id, None, Some(body), args.flag("--expect-sha256"))?;
     emit(
         args,
         json!({"id": id, "title": title, "body": body}),

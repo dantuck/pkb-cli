@@ -1,13 +1,14 @@
 //! Documentation folders elsewhere on this machine, read in place and never written to.
 
 use std::path::{Component, Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use regex::Regex;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
 use crate::new::CORE_TYPES;
-use crate::{config, search};
+use crate::{config, editor, search};
 
 const FOLDERS: &str = "folders";
 const IGNORED: &str = "folders_ignored";
@@ -494,6 +495,63 @@ pub fn media(name: &str, rel: &str) -> Option<(PathBuf, PathBuf)> {
     let base = PathBuf::from(&folder.path);
     let inner = file.strip_prefix(&base).ok()?.to_path_buf();
     Some((base, inner))
+}
+
+/// Editors that open their own window, so one started with no terminal can be seen.
+const WINDOWED: [&str; 12] = [
+    "code",
+    "code-insiders",
+    "codium",
+    "cursor",
+    "windsurf",
+    "zed",
+    "subl",
+    "mate",
+    "bbedit",
+    "gedit",
+    "kate",
+    "idea",
+];
+
+/// Open a page's file on this machine, in a windowed editor or the system's default.
+/// Returns (the file, what opened it).
+pub fn open_page(name: &str, rel: &str) -> Result<(String, String), String> {
+    let page = get_page(name, rel)?;
+    let editor = editor::command().and_then(|parts| {
+        let program = Path::new(&parts[0])
+            .file_name()?
+            .to_string_lossy()
+            .into_owned();
+        WINDOWED
+            .contains(&program.as_str())
+            .then(|| editor::find(&program))?
+    });
+    let (program, before): (PathBuf, &[&str]) = match editor {
+        Some(program) => (program, &[]),
+        None if cfg!(target_os = "macos") => ("open".into(), &["-t"]),
+        None => match editor::find("xdg-open") {
+            Some(program) => (program, &[]),
+            None => return Err(format!("nothing here can open files: {}", page.file)),
+        },
+    };
+    let mut command = Command::new(&program);
+    command
+        .args(before)
+        .arg(&page.file)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // so that it outlives kb web
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut child = command
+        .spawn()
+        .map_err(|error| format!("couldn't open {}: {error}", page.file))?;
+    std::thread::spawn(move || child.wait());
+    let with = program
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    Ok((page.file, with))
 }
 
 // --------------------------------------------------------------------------- scan

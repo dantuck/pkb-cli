@@ -76,6 +76,14 @@ pub fn upstream(root: &Path) -> Option<Upstream> {
 
 /// `git push`, or why it did not work.
 pub fn push(root: &Path) -> Result<(), String> {
+    if !root.join(".git").is_dir() {
+        return Err("not a git repo".into());
+    }
+    if upstream(root).is_none() {
+        return Err(
+            "no upstream configured -- `git push -u <remote> <branch>` once to set one".into(),
+        );
+    }
     let output = run(root, &["push"]).ok_or("git push failed")?;
     if output.status.success() {
         return Ok(());

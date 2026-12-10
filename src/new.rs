@@ -10,8 +10,8 @@ use crate::{frontmatter, index, repo};
 pub struct NewEntry<'a> {
     pub kind: &'a str,
     pub title: &'a str,
-    pub tags: Option<&'a str>,
-    pub links: Option<&'a str>,
+    pub tags: Vec<&'a str>,
+    pub links: Vec<&'a str>,
     pub body: Option<&'a str>,
 }
 
@@ -26,13 +26,12 @@ pub fn folder(kind: &str) -> &str {
     }
 }
 
-/// A comma-separated list without blanks or repeats.
-fn clean_list(items: Option<&str>) -> Vec<String> {
+/// A list without blanks or repeats.
+fn clean_list(items: &[&str]) -> Vec<String> {
     let mut seen = HashSet::new();
     items
-        .unwrap_or_default()
-        .split(',')
-        .map(str::trim)
+        .iter()
+        .map(|item| item.trim())
         .filter(|item| !item.is_empty() && seen.insert(*item))
         .map(String::from)
         .collect()
@@ -66,7 +65,7 @@ pub fn free_id(stamp: &str, taken: &HashSet<String>) -> String {
 
 /// Write the entry and commit it. Returns (id, path relative to `root`).
 pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String> {
-    let (tags, links) = (clean_list(entry.tags), clean_list(entry.links));
+    let (tags, links) = (clean_list(&entry.tags), clean_list(&entry.links));
     let io = |error: std::io::Error| error.to_string();
 
     // one writer at a time from reading the ids to writing the file, Python `kb` included
@@ -110,8 +109,11 @@ mod tests {
 
     #[test]
     fn cleans_lists() {
-        assert_eq!(clean_list(Some(" ops, vault ,ops,,")), ["ops", "vault"]);
-        assert_eq!(clean_list(None), Vec::<String>::new());
+        assert_eq!(
+            clean_list(&[" ops", "vault ", "ops", "", "a, b"]),
+            ["ops", "vault", "a, b"]
+        );
+        assert_eq!(clean_list(&[]), Vec::<String>::new());
     }
 
     #[test]

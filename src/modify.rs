@@ -128,20 +128,29 @@ pub fn set_list(
     })
 }
 
-/// Replace the body, only if its SHA-256 is still `expect`. Returns the title and body.
+/// Set the title and body that are given. With `expect`, only if the body's SHA-256 is still
+/// that. Returns the title and body.
 pub fn edit(
     root: &Path,
     id: &str,
-    new_body: &str,
+    new_title: Option<&str>,
+    new_body: Option<&str>,
     expect: Option<&str>,
 ) -> Result<(Value, String), String> {
     rewrite(root, id, &format!("edit: {id}"), |fields, body| {
         if expect.is_some_and(|hash| !hash.is_empty() && hash != sha256_hex(body.as_bytes())) {
             return Err("the entry changed since it was opened -- reopen it and edit again".into());
         }
-        let changed = body != new_body;
-        if changed {
-            *body = new_body.to_string();
+        let mut changed = false;
+        if let Some(title) =
+            new_title.filter(|title| fields.get("title").and_then(Value::as_str) != Some(title))
+        {
+            fields.insert("title".into(), title.into());
+            changed = true;
+        }
+        if let Some(text) = new_body.filter(|text| text != body) {
+            *body = text.to_string();
+            changed = true;
         }
         let title = fields.get("title").cloned().unwrap_or(Value::Null);
         Ok((changed, (title, body.clone())))

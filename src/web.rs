@@ -1,6 +1,6 @@
 //! `kb web`: a small HTTP server for the app in the browser, on this machine only.
 //!
-//! Like Python's, it answers one request on each connection. Only reading is ported.
+//! Like Python's, it answers one request on each connection. The Manage panel is not ported.
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
@@ -42,7 +42,7 @@ const CONTENT: [&str; 7] = [
     "sources",
 ];
 const MAX_HEAD: u64 = 64 * 1024;
-const MAX_BODY: u64 = 1024 * 1024;
+const MAX_BODY: u64 = 16 * 1024 * 1024;
 
 pub enum Body {
     Bytes(Vec<u8>),
@@ -70,6 +70,8 @@ pub struct Request {
     /// as sent, still percent-encoded
     pub path: String,
     pub query: HashMap<String, String>,
+    /// what was posted, if it was JSON, else an empty object
+    pub body: Value,
     headers: HashMap<String, String>,
 }
 
@@ -229,16 +231,27 @@ fn answer(root: &Path, request: &Request) -> Reply {
     if !reading && !same_origin(request) {
         return error(403, "cross-origin request refused");
     }
-    if reading {
-        if let Some(reply) = web_api::get(root, request) {
-            return reply;
-        }
+    let known = match reading {
+        true => web_api::get(root, request),
+        false => web_api::change(root, request),
+    };
+    if let Some(reply) = known {
+        return reply;
     }
-    let admin = request.path.starts_with("/api/admin/") || request.path == "/api/doctor";
-    if !reading || admin {
-        return error(501, "kb web in the Rust kb can only read so far");
+    // the Manage panel's routes
+    let path = request.path.as_str();
+    if path.starts_with("/api/admin/")
+        || matches!(
+            path,
+            "/api/doctor" | "/api/index" | "/api/validate" | "/api/sync"
+        )
+    {
+        return error(501, "the Manage panel isn't ported to the Rust kb web yet");
     }
-    static_file(root, &request.path)
+    match reading {
+        true => static_file(root, path),
+        false => error(404, format!("no route for {} {path}", request.method)),
+    }
 }
 
 /// None if what arrived is not a request.
@@ -271,15 +284,18 @@ fn receive(stream: &TcpStream) -> Option<Request> {
         .get("content-length")
         .and_then(|n| n.parse().ok())
         .unwrap_or(0);
-    std::io::copy(
-        &mut reader.into_inner().take(length.min(MAX_BODY)),
-        &mut std::io::sink(),
-    )
-    .ok()?;
+    let mut sent = Vec::new();
+    reader
+        .into_inner()
+        .take(length.min(MAX_BODY))
+        .read_to_end(&mut sent)
+        .ok()?;
+    let body = serde_json::from_slice(&sent).unwrap_or_else(|_| json!({}));
     Some(Request {
         method,
         path,
         query,
+        body,
         headers,
     })
 }
@@ -288,7 +304,9 @@ fn head(stream: &mut impl Write, status: u16, headers: &[(&str, String)]) -> std
     let reason = match status {
         200 => "OK",
         206 => "Partial Content",
+        201 => "Created",
         400 => "Bad Request",
+        409 => "Conflict",
         403 => "Forbidden",
         404 => "Not Found",
         501 => "Not Implemented",
@@ -448,7 +466,7 @@ pub fn serve(root: &Path, port: u16, open_browser: bool) -> ExitCode {
         }
     };
     println!("kb web running at {url} (Ctrl-C to stop)");
-    println!("note: this Rust kb web can only read so far");
+    println!("note: the Manage panel isn't ported to this Rust kb web yet");
     if open_browser {
         browse(&url);
     }
