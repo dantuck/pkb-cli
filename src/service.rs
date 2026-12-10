@@ -25,7 +25,8 @@ pub fn kind() -> Option<Kind> {
 pub struct Job {
     label: &'static str,
     unit: &'static str,
-    timer: &'static str,
+    /// None for a job that stays running
+    timer: Option<&'static str>,
     log: &'static str,
     description: &'static str,
 }
@@ -33,9 +34,26 @@ pub struct Job {
 pub const REMIND: Job = Job {
     label: "dev.pkb-cli.remind",
     unit: "kb-remind.service",
-    timer: "kb-remind.timer",
+    timer: Some("kb-remind.timer"),
     log: "kb-remind",
     description: "kb remind -- notify about due TODOs",
+};
+
+pub const SYNC: Job = Job {
+    label: "dev.pkb-cli.sync",
+    unit: "kb-sync.service",
+    timer: Some("kb-sync.timer"),
+    log: "kb-sync",
+    description: "kb sync -- pull in pkb-cli sync sources",
+};
+
+/// Installing and refreshing it wait for the web server to be ported.
+pub const WEB: Job = Job {
+    label: "dev.pkb-cli.web",
+    unit: "kb-web.service",
+    timer: None,
+    log: "kb-web",
+    description: "kb web -- pkb-cli local web UI",
 };
 
 /// PATH for a job: launchd and systemd give little, so add where Homebrew and local tools live.
@@ -165,7 +183,8 @@ pub fn install(
             );
         }
         Kind::Systemd => {
-            let (service, timer) = (units().join(job.unit), units().join(job.timer));
+            let timer_unit = job.timer.ok_or("not a timed job")?;
+            let (service, timer) = (units().join(job.unit), units().join(timer_unit));
             std::fs::create_dir_all(units()).map_err(io)?;
             let exec =
                 shlex::try_join(command.iter().copied()).map_err(|error| error.to_string())?;
@@ -182,17 +201,14 @@ pub fn install(
             );
             std::fs::write(&timer, text).map_err(io)?;
             call("systemctl", &["--user", "daemon-reload"]);
-            let enabled = call("systemctl", &["--user", "enable", "--now", job.timer]);
+            let enabled = call("systemctl", &["--user", "enable", "--now", timer_unit]);
             if !enabled.as_ref().is_some_and(|o| o.status.success()) {
                 let why = enabled
                     .as_ref()
                     .map_or_else(|| "systemctl not found".into(), stderr);
                 return Err(format!("systemctl enable --now failed: {why}"));
             }
-            println!(
-                "installed and started {} -> `kb {shown}` every {minutes}m",
-                job.timer
-            );
+            println!("installed and started {timer_unit} -> `kb {shown}` every {minutes}m",);
             println!(
                 "  repo:    {repo}\n  service: {}\n  timer:   {}",
                 service.display(),
@@ -215,14 +231,15 @@ pub fn uninstall(kind: Kind, job: &Job) -> Result<(), String> {
             (job.label, path.clone(), std::fs::remove_file(path).is_ok())
         }
         Kind::Systemd => {
-            call("systemctl", &["--user", "disable", "--now", job.timer]);
-            let timer = units().join(job.timer);
-            let mut removed = std::fs::remove_file(&timer).is_ok();
+            let name = job.timer.unwrap_or(job.unit);
+            call("systemctl", &["--user", "disable", "--now", name]);
+            let path = units().join(name);
+            let mut removed = std::fs::remove_file(&path).is_ok();
             removed |= std::fs::remove_file(units().join(job.unit)).is_ok();
             if removed {
                 call("systemctl", &["--user", "daemon-reload"]);
             }
-            (job.timer, timer, removed)
+            (name, path, removed)
         }
     };
     match removed {
@@ -232,8 +249,9 @@ pub fn uninstall(kind: Kind, job: &Job) -> Result<(), String> {
     Ok(())
 }
 
-/// Print how the job is. False if it is not scheduled.
+/// Print how the job is. False if it is not installed or not running.
 pub fn status(kind: Kind, job: &Job, install_command: &str) -> bool {
+    let timed = job.timer.is_some();
     match kind {
         Kind::Launchd => {
             let path = agent(job);
@@ -245,30 +263,60 @@ pub fn status(kind: Kind, job: &Job, install_command: &str) -> bool {
                 "launchctl",
                 &["print", &format!("{}/{}", domain(), job.label)],
             );
-            if !loaded.is_some_and(|o| o.status.success()) {
+            let Some(loaded) = loaded.filter(|o| o.status.success()) else {
                 println!(
                     "installed ({}) but not loaded -- run `{install_command}` again",
                     path.display()
                 );
                 return false;
-            }
+            };
             // a timed job only runs while it is firing, so scheduled is healthy
-            println!("installed and scheduled ({})", path.display());
-            true
+            if timed {
+                println!("installed and scheduled ({})", path.display());
+                return true;
+            }
+            let running = String::from_utf8_lossy(&loaded.stdout).contains("state = running");
+            let state = if running {
+                "running"
+            } else {
+                "loaded but not running"
+            };
+            println!("installed and {state} ({})", path.display());
+            running
         }
         Kind::Systemd => {
-            let path = units().join(job.timer);
+            let name = job.timer.unwrap_or(job.unit);
+            let path = units().join(name);
             if !path.exists() {
                 println!("not installed");
                 return false;
             }
-            let state = call("systemctl", &["--user", "is-active", job.timer]);
+            let state = call("systemctl", &["--user", "is-active", name]);
             let state = state
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
                 .unwrap_or_default();
             let shown = if state.is_empty() { "active" } else { &state };
-            println!("installed ({}), timer {shown}", path.display());
+            let what = if timed { "timer " } else { "" };
+            println!("installed ({}), {what}{shown}", path.display());
             state == "active"
         }
+    }
+}
+
+/// The data repo a job should work on: `--repo`, else the one kb would use here.
+pub fn repo(flag: Option<&str>) -> Result<PathBuf, String> {
+    let Some(repo) = flag.filter(|repo| !repo.is_empty()) else {
+        return crate::root().map_err(|_| {
+            "error: no pkb data repo found -- pass --repo DIR, or cd into one first (see `kb setup`)".into()
+        });
+    };
+    let expanded = match repo.strip_prefix("~/") {
+        Some(rest) => config::home().join(rest),
+        None => PathBuf::from(repo),
+    };
+    let root = std::path::absolute(expanded).map_err(|error| error.to_string())?;
+    match root.is_dir() {
+        true => Ok(root),
+        false => Err(format!("error: --repo {} does not exist", root.display())),
     }
 }

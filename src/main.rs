@@ -20,6 +20,8 @@ mod report;
 mod runlog;
 mod search;
 mod service;
+mod service_cmd;
+mod servicelog;
 mod settings;
 mod spec_cmd;
 mod specs;
@@ -127,6 +129,8 @@ impl<'a> Args<'a> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    // held to the end, so that everything printed reaches a job's log
+    let _logs = servicelog::attach();
     let Some((command, rest)) = args.split_first() else {
         return not_ported(&args);
     };
@@ -176,6 +180,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ],
         "folders" => &["--name", "--depth", "--add"],
         "remind" => remind_cmd::FLAGS,
+        "service" | "sync-service" => service_cmd::flags(command),
         "spec" | "adr" => spec_cmd::FLAGS,
         "project" | "docs" | "agents" => project_cmd::FLAGS,
         _ => &[],
@@ -192,6 +197,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
     match (command, args.words.as_slice()) {
         ("todo", _) => return Some(todo_command(&args)),
         ("remind", _) if !args.json => return remind_cmd::run(&args),
+        ("service" | "sync-service", _) if !args.json => return service_cmd::run(command, &args),
         ("project" | "docs" | "agents", _) => {
             return project_cmd::run(command, &args).map(|done| report(args.json, done))
         }

@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use serde_json::Value;
 
-use crate::{config, editor, notifier, remind_push, runlog, service, todos, worker_deploy, Args};
+use crate::{editor, notifier, remind_push, runlog, service, todos, worker_deploy, Args};
 
 pub const FLAGS: &[&str] = &["--interval-minutes", "--repeat-hours", "--repo", "--ask"];
 
@@ -399,7 +399,7 @@ fn timer(action: &str, repo: Option<&str>, minutes: u32) -> ExitCode {
                 println!("removed {}", app.display());
             }
         }),
-        _ => match watched(repo) {
+        _ => match service::repo(repo) {
             Ok(root) => {
                 service::install(kind, &service::REMIND, &root, &["remind", "check"], minutes).map(
                     |()| {
@@ -418,22 +418,4 @@ fn timer(action: &str, repo: Option<&str>, minutes: u32) -> ExitCode {
         |error| crate::failure(false, &error),
         |()| ExitCode::SUCCESS,
     )
-}
-
-/// The data repo a job should watch: `--repo`, else the one kb would use here.
-fn watched(repo: Option<&str>) -> Result<PathBuf, String> {
-    let Some(repo) = repo.filter(|repo| !repo.is_empty()) else {
-        return crate::root().map_err(|_| {
-            "error: no pkb data repo found -- pass --repo DIR, or cd into one first (see `kb setup`)".into()
-        });
-    };
-    let expanded = match repo.strip_prefix("~/") {
-        Some(rest) => config::home().join(rest),
-        None => PathBuf::from(repo),
-    };
-    let root = std::path::absolute(expanded).map_err(|error| error.to_string())?;
-    match root.is_dir() {
-        true => Ok(root),
-        false => Err(format!("error: --repo {} does not exist", root.display())),
-    }
 }

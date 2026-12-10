@@ -14,6 +14,8 @@ tests.blackbox.test_sync_push
 tests.blackbox.test_sync_full
 tests.blackbox.test_remind
 tests.blackbox.test_remind_push
+tests.blackbox.test_service
+tests.blackbox.test_admin.AdminTest.test_sync_service_install_and_uninstall
 tests.blackbox.test_todos
 tests.blackbox.test_journal_inbox.JournalTest
 tests.blackbox.test_journal_inbox.InboxTest.test_promote_moves_it_into_core_content
