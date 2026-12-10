@@ -16,6 +16,8 @@
 # Installs the latest tagged release (falling back to $PKB_CLI_REF, default
 # main, if there is none). Set PKB_CLI_SEMANTIC=1 to also install the optional
 # `semantic` extra (meaning-based search; fetches a ~30 MB model once).
+# Set PKB_CLI_SYSTEM_CERTS=1 behind a TLS-inspecting proxy (Zscaler) to have
+# the operating system verify certificates.
 # Override the source with $PKB_CLI_REPO (an
 # "owner/repo" GitHub slug) and the version with $PKB_CLI_REF (a tag or
 # branch). Safe to re-run: reinstalls in place, and `kb setup --yes` is
@@ -32,8 +34,16 @@ if [ -z "$REF" ]; then
 fi
 # keep in step with pkb_cli/updater.py _install_command(), which `kb update` uses (this runs before kb exists)
 SPEC="git+https://github.com/$REPO_SLUG@$REF"
+EXTRAS=""
 if [ -n "${PKB_CLI_SEMANTIC:-}" ]; then
-  SPEC="pkb-cli[semantic] @ $SPEC"
+  EXTRAS="semantic"
+fi
+if [ -n "${PKB_CLI_SYSTEM_CERTS:-}" ]; then
+  EXTRAS="${EXTRAS:+$EXTRAS,}system-certs"
+  export UV_NATIVE_TLS=1  # so uv can download truststore through the proxy
+fi
+if [ -n "$EXTRAS" ]; then
+  SPEC="pkb-cli[$EXTRAS] @ $SPEC"
 fi
 
 if command -v uv >/dev/null 2>&1; then

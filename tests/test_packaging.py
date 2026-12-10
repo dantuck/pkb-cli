@@ -62,7 +62,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(updater._install_command("uv", "v1.2.3")[:3], ["uv", "tool", "install"])
         self.assertEqual(updater._install_command("pipx", "v1.2.3")[:2], ["pipx", "install"])
         self.assertTrue(updater._install_command("uv", "v1.2.3")[-1].endswith("@v1.2.3"))
-        self.assertEqual(updater._install_command("pipx", "v1.2.3", "semantic")[-1],
+        self.assertEqual(updater._install_command("pipx", "v1.2.3", ["semantic"])[-1],
                          f"pkb-cli[semantic] @ git+https://github.com/{updater.TOOL_REPO_SLUG}@v1.2.3")
 
     def test_install_hint_uses_the_installer_that_owns_the_venv_and_the_running_version(self):
@@ -120,7 +120,7 @@ class PackagingTest(unittest.TestCase):
     def test_update_info_release_install(self):
         with mock.patch.object(updater, "_checkout_root", return_value=None), \
                 mock.patch.object(updater, "_installer", return_value="pipx"), \
-                mock.patch.object(updater.semantic, "missing_dependency", return_value="not installed"), \
+                mock.patch.object(updater.semantic, "absent_dependency", return_value="numpy"), \
                 mock.patch.object(updater, "_latest_release_version", return_value="999.0.0"):
             info = updater.update_info()
             self.assertEqual((info["mode"], info["update_available"], info["can_update"]), ("release", True, True))
@@ -131,14 +131,42 @@ class PackagingTest(unittest.TestCase):
                 mock.patch.object(updater, "_latest_release_version", return_value="1.0.0"):
             self.assertFalse(updater.update_info()["update_available"])
 
-    def test_update_keeps_the_semantic_extra_when_it_is_installed(self):
-        for missing, name in ((None, "pkb-cli[semantic] @ "), ("not installed", "git+")):
+    def test_update_keeps_the_installed_extras(self):
+        cases = [(False, False, "git+"), (True, False, "pkb-cli[semantic] @ "),
+                 (False, True, "pkb-cli[system-certs] @ "), (True, True, "pkb-cli[semantic,system-certs] @ ")]
+        for has_semantic, has_truststore, start in cases:
             with mock.patch.object(updater, "_checkout_root", return_value=None), \
                     mock.patch.object(updater, "_installer", return_value="uv"), \
-                    mock.patch.object(updater.semantic, "missing_dependency", return_value=missing), \
+                    mock.patch.object(updater.semantic, "absent_dependency",
+                                      return_value=None if has_semantic else "numpy"), \
+                    mock.patch.object(updater.importlib.util, "find_spec",
+                                      return_value=object() if has_truststore else None), \
                     mock.patch.object(updater, "_latest_release_version", return_value="999.0.0"):
                 command = updater.plan_update()["command"]
-            self.assertTrue(command[-1].startswith(name), command)
+            self.assertTrue(command[-1].startswith(start), command)
+
+    def test_certificate_failure_says_how_to_fix_it(self):
+        def error(exc, has_truststore=False, version=(3, 13)):
+            with mock.patch.object(updater, "_checkout_root", return_value=None), \
+                    mock.patch.object(updater.semantic, "absent_dependency", return_value="numpy"), \
+                    mock.patch.object(updater.importlib.util, "find_spec",
+                                      return_value=object() if has_truststore else None), \
+                    mock.patch.object(updater.sys, "version_info", version), \
+                    mock.patch.object(updater, "_latest_release_version", side_effect=exc):
+                return updater.plan_update()["error"]
+
+        failed = OSError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+        self.assertIn("pkb-cli[system-certs] @ ", error(failed))
+        self.assertIn("3.10 or later", error(failed, version=(3, 9)))
+        self.assertNotIn("system-certs", error(failed, has_truststore=True))
+        self.assertNotIn("system-certs", error(OSError("offline")))
+
+    def test_ssl_context_uses_truststore_when_installed(self):
+        fake = mock.Mock()
+        with mock.patch.dict(sys.modules, {"truststore": fake}):
+            self.assertIs(pc.ssl_context(), fake.SSLContext.return_value)
+        with mock.patch.dict(sys.modules, {"truststore": None}), mock.patch.object(sys, "platform", "linux"):
+            self.assertEqual(type(pc.ssl_context()).__name__, "SSLContext")
 
     def test_update_info_reports_offline_as_error_not_exception(self):
         with mock.patch.object(updater, "_checkout_root", return_value=None), \
