@@ -22,7 +22,7 @@ code { background: var(--field); border: 1px solid var(--border); border-radius:
 button.icon { position: relative; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.35rem; color: var(--fg);
               background: transparent; border: 0; border-radius: 50%; }
 button.icon:active { background: var(--field); }
-.spin { display: inline-block; }
+.spin { display: block; margin: auto; }
 button.icon.busy { opacity: 1; }
 .busy .spin { animation: spin .6s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
