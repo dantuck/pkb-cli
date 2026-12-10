@@ -248,7 +248,7 @@ fn beads(root: &Path, assume_yes: bool, ok: &mut Vec<String>, todo: &mut Vec<Tod
         "Check for due TODOs every 5 minutes and send desktop notifications (kb remind install)?";
     match off {
         Some(kind) if confirm(prompt, false, assume_yes) => {
-            match service::install(kind, &service::REMIND, root, &["remind", "check"], 5) {
+            match service::install(kind, &service::REMIND, root, &["remind", "check"], Some(5)) {
                 Err(error) => todo.push(Todo::new(
                     format!("kb remind install failed: {error}"),
                     None,

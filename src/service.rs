@@ -56,7 +56,6 @@ pub const SYNC: Job = Job {
     description: "kb sync -- pull in pkb-cli sync sources",
 };
 
-/// Installing and refreshing it wait for the web server to be ported.
 pub const WEB: Job = Job {
     label: "dev.pkb-cli.web",
     unit: "kb-web.service",
@@ -135,19 +134,17 @@ fn linger_note() -> Option<String> {
     })
 }
 
-/// Run `kb <args>` every `minutes`, from the data repo at `root`.
+/// Run `kb <args>` from the data repo at `root`: every so many minutes, or with no `every`,
+/// from login and for as long as it will stay up.
 pub fn install(
     kind: Kind,
     job: &Job,
     root: &Path,
     args: &[&str],
-    minutes: u32,
+    every: Option<u32>,
 ) -> Result<String, String> {
     let io = |error: std::io::Error| error.to_string();
-    let kb = std::env::current_exe()
-        .map_err(io)?
-        .to_string_lossy()
-        .into_owned();
+    let kb = this_kb()?;
     let command: Vec<&str> = std::iter::once(kb.as_str())
         .chain(args.iter().copied())
         .collect();
@@ -172,7 +169,15 @@ pub fn install(
                 "WorkingDirectory".into(),
                 root.to_string_lossy().into_owned().into(),
             );
-            plist.insert("StartInterval".into(), (u64::from(minutes) * 60).into());
+            match every {
+                Some(minutes) => {
+                    plist.insert("StartInterval".into(), (u64::from(minutes) * 60).into());
+                }
+                None => {
+                    plist.insert("RunAtLoad".into(), true.into());
+                    plist.insert("KeepAlive".into(), true.into());
+                }
+            }
             plist.insert("StandardOutPath".into(), log(".log").into());
             plist.insert("StandardErrorPath".into(), log(".err.log").into());
             let environment = plist::Dictionary::from_iter([("PATH", PATH)]);
@@ -182,18 +187,41 @@ pub fn install(
                 .to_file_xml(&path)
                 .map_err(|error| error.to_string())?;
             load(job, &path)?;
-            done.push(format!(
-                "installed and started {} -> `kb {shown}` every {minutes}m",
-                job.label
-            ));
+            let what = match every {
+                Some(minutes) => format!("`kb {shown}` every {minutes}m"),
+                None => url(args),
+            };
+            done.push(format!("installed and started {} -> {what}", job.label));
             done.push(format!(
                 "  repo:  {repo}\n  plist: {}\n  logs:  {}",
                 path.display(),
                 log(".log")
             ));
         }
+        Kind::Systemd if every.is_none() => {
+            let unit = units().join(job.unit);
+            std::fs::create_dir_all(units()).map_err(io)?;
+            let exec =
+                shlex::try_join(command.iter().copied()).map_err(|error| error.to_string())?;
+            let text = format!(
+                "[Unit]\nDescription={}\n\n[Service]\nExecStart={exec}\nWorkingDirectory={repo}\n\
+                 Environment=\"PATH={PATH}\"\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\n",
+                job.description
+            );
+            std::fs::write(&unit, text).map_err(io)?;
+            enable(job.unit)?;
+            done.push(format!(
+                "installed and started {} -> {}",
+                job.unit,
+                url(args)
+            ));
+            done.push(format!("  repo: {repo}\n  unit: {}", unit.display()));
+            done.push(format!("  logs: journalctl --user -u {} -f", job.unit));
+            done.extend(linger_note());
+        }
         Kind::Systemd => {
             let timer_unit = job.timer.ok_or("not a timed job")?;
+            let minutes = every.unwrap_or_default();
             let (service, timer) = (units().join(job.unit), units().join(timer_unit));
             std::fs::create_dir_all(units()).map_err(io)?;
             let exec =
@@ -210,14 +238,7 @@ pub fn install(
                 job.unit
             );
             std::fs::write(&timer, text).map_err(io)?;
-            call("systemctl", &["--user", "daemon-reload"]);
-            let enabled = call("systemctl", &["--user", "enable", "--now", timer_unit]);
-            if !enabled.as_ref().is_some_and(|o| o.status.success()) {
-                let why = enabled
-                    .as_ref()
-                    .map_or_else(|| "systemctl not found".into(), stderr);
-                return Err(format!("systemctl enable --now failed: {why}"));
-            }
+            enable(timer_unit)?;
             done.push(format!(
                 "installed and started {timer_unit} -> `kb {shown}` every {minutes}m",
             ));
@@ -227,12 +248,101 @@ pub fn install(
                 timer.display()
             ));
             done.push(format!("  logs:    journalctl --user -u {} -f", job.unit));
-            if let Some(note) = linger_note() {
-                done.push(note);
-            }
+            done.extend(linger_note());
         }
     }
     Ok(done.join("\n"))
+}
+
+/// Where `kb web <args>` can be reached.
+fn url(args: &[&str]) -> String {
+    let port = args.iter().skip_while(|arg| **arg != "--port").nth(1);
+    format!("http://127.0.0.1:{}/", port.unwrap_or(&"4173"))
+}
+
+fn enable(unit: &str) -> Result<(), String> {
+    call("systemctl", &["--user", "daemon-reload"]);
+    let enabled = call("systemctl", &["--user", "enable", "--now", unit]);
+    if enabled.as_ref().is_some_and(|o| o.status.success()) {
+        return Ok(());
+    }
+    let why = enabled
+        .as_ref()
+        .map_or_else(|| "systemctl not found".into(), stderr);
+    Err(format!("systemctl enable --now failed: {why}"))
+}
+
+/// Point each installed job at this kb and restart it, keeping what it was told to do. Run after
+/// an update, so that jobs written by another install work and `kb web` picks up the new code.
+pub fn refresh(kind: Kind) -> Result<(), String> {
+    let io = |error: std::io::Error| error.to_string();
+    let kb = this_kb()?;
+    for job in [&WEB, &SYNC, &REMIND] {
+        let pointed = |argv: &[String]| -> Vec<String> {
+            std::iter::once(kb.clone())
+                .chain(kb_args(argv).iter().cloned())
+                .collect()
+        };
+        let (label, restarted) = match kind {
+            Kind::Launchd => {
+                let path = agent(job);
+                if !path.exists() {
+                    continue;
+                }
+                let mut plist =
+                    plist::Value::from_file(&path).map_err(|error| error.to_string())?;
+                let settings = plist.as_dictionary_mut().ok_or("not a launchd job")?;
+                let argv: Vec<String> = settings
+                    .get("ProgramArguments")
+                    .and_then(plist::Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|arg| arg.as_string().map(String::from))
+                    .collect();
+                let arguments = pointed(&argv).into_iter().map(plist::Value::from).collect();
+                settings.insert("ProgramArguments".into(), plist::Value::Array(arguments));
+                plist
+                    .to_file_xml(&path)
+                    .map_err(|error| error.to_string())?;
+                (job.label, load(job, &path))
+            }
+            Kind::Systemd => {
+                let path = units().join(job.unit);
+                if !path.exists() {
+                    continue;
+                }
+                let mut lines: Vec<String> = std::fs::read_to_string(&path)
+                    .map_err(io)?
+                    .split('\n')
+                    .map(String::from)
+                    .collect();
+                if let Some(line) = lines.iter_mut().find(|line| line.starts_with("ExecStart=")) {
+                    let argv = shlex::split(&line["ExecStart=".len()..]).unwrap_or_default();
+                    let command = pointed(&argv);
+                    let exec = shlex::try_join(command.iter().map(String::as_str))
+                        .map_err(|error| error.to_string())?;
+                    *line = format!("ExecStart={exec}");
+                }
+                std::fs::write(&path, lines.join("\n")).map_err(io)?;
+                call("systemctl", &["--user", "daemon-reload"]);
+                // timed jobs pick the new command up at their next run
+                let restarted = match job.timer {
+                    Some(_) => Ok(()),
+                    None => match call("systemctl", &["--user", "restart", job.unit]) {
+                        Some(output) if output.status.success() => Ok(()),
+                        Some(output) => Err(stderr(&output)),
+                        None => Err("systemctl not found".into()),
+                    },
+                };
+                (job.unit, restarted)
+            }
+        };
+        match restarted {
+            Ok(()) => println!("refreshed {label}"),
+            Err(why) => println!("error: couldn't restart {label}: {why}"),
+        }
+    }
+    Ok(())
 }
 
 pub fn uninstall(kind: Kind, job: &Job) -> Result<(), String> {
@@ -386,6 +496,27 @@ pub fn interval(kind: Kind, job: &Job) -> Option<u64> {
     }
 }
 
+/// What an installed job asks kb to do, whichever kb wrote it.
+fn kb_args(argv: &[String]) -> &[String] {
+    let python = argv.first().is_some_and(|first| {
+        let name = Path::new(first).file_name().unwrap_or_default();
+        name.to_string_lossy().starts_with("python")
+    });
+    let launcher = match argv.get(1..3) {
+        Some([flag, module]) if flag == "-m" && module == "pkb_cli" => 3,
+        // a script run by Python, as before kb was a package
+        _ if python => 2,
+        _ => 1,
+    };
+    argv.get(launcher..).unwrap_or_default()
+}
+
+/// The path of this kb, for a job to run.
+fn this_kb() -> Result<String, String> {
+    let kb = std::env::current_exe().map_err(|error| error.to_string())?;
+    Ok(kb.to_string_lossy().into_owned())
+}
+
 /// The data repo a job should work on: `--repo`, else the one kb would use here.
 pub fn repo(flag: Option<&str>) -> Result<PathBuf, String> {
     let Some(repo) = flag.filter(|repo| !repo.is_empty()) else {
@@ -407,6 +538,28 @@ pub fn repo(flag: Option<&str>) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_what_a_job_runs_however_it_was_written() {
+        let args = |argv: &[&str]| {
+            let argv: Vec<String> = argv.iter().map(|arg| arg.to_string()).collect();
+            kb_args(&argv).join(" ")
+        };
+        assert_eq!(
+            args(&["/usr/bin/python3", "-m", "pkb_cli", "web", "--no-open"]),
+            "web --no-open"
+        );
+        assert_eq!(
+            args(&["/v/bin/python3.12", "/checkout/scripts/kb", "sync"]),
+            "sync"
+        );
+        assert_eq!(
+            args(&["/home/a/.local/bin/kb", "remind", "check"]),
+            "remind check"
+        );
+        assert_eq!(args(&["/home/python/kb", "sync"]), "sync");
+        assert_eq!(args(&[]), "");
+    }
 
     #[test]
     fn reads_a_timers_interval() {

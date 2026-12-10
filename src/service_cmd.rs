@@ -17,14 +17,19 @@ pub fn run(command: &str, args: &Args) -> Option<ExitCode> {
     };
     let timed = command == "sync-service";
     let job = if timed { &service::SYNC } else { &service::WEB };
-    // `service install` and `refresh` start `kb web`, which is not ported yet
-    let installs = timed && *action == "install";
-    if !installs && !matches!(*action, "status" | "uninstall") {
+    // refreshing covers every job, so only `service` has it
+    let known =
+        matches!(*action, "install" | "status" | "uninstall") || (!timed && *action == "refresh");
+    if !known {
         return None;
     }
     let minutes: u32 = match args.flag("--interval-minutes") {
         Some(text) => text.parse().ok()?,
         None => 60,
+    };
+    let port: u16 = match args.flag("--port") {
+        Some(text) => text.parse().ok()?,
+        None => 4173,
     };
     let Some(kind) = service::kind() else {
         let by_hand = if timed { "kb sync" } else { "kb web" };
@@ -45,9 +50,17 @@ pub fn run(command: &str, args: &Args) -> Option<ExitCode> {
             )
         }
         "uninstall" => service::uninstall(kind, job),
+        "refresh" => service::refresh(kind),
         _ => match service::repo(args.flag("--repo")) {
-            Ok(root) => service::install(kind, job, &root, &["sync"], minutes)
-                .map(|done| println!("{done}")),
+            Ok(root) => {
+                let port = port.to_string();
+                let web = ["web", "--port", &port, "--no-open"];
+                let (run, every): (&[&str], _) = match timed {
+                    true => (&["sync"], Some(minutes)),
+                    false => (&web, None),
+                };
+                service::install(kind, job, &root, run, every).map(|done| println!("{done}"))
+            }
             Err(error) => {
                 eprintln!("{error}");
                 return Some(ExitCode::FAILURE);
