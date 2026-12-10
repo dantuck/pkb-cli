@@ -136,6 +136,13 @@ class DocsTest(ProjectCase):
             ("docs/specs/notes.md", "no NNNN- prefix, so kb spec/adr cannot see it")])
         self.assertTrue(self.run_kb("docs", "check").endswith("6 items need attention.\n"))
 
+    def test_equal_matches_keep_the_order_the_folders_are_walked_in(self):
+        for folder in ("tutorials", "how-to", "reference", "explanation", "specs", "decisions", "zz", "aa"):
+            self.put(f"docs/{folder}/page.md", "# Same\n")
+        walked = [os.path.relpath(os.path.join(directory, "page.md"), self.project)
+                  for directory, _, names in os.walk(os.path.join(self.project, "docs")) if names]
+        self.assertEqual([h["path"] for h in self.get("docs", "search", "same")], walked)
+
     def test_search(self):
         self.put("docs/how-to/rate.md", "# Rate limit\n\nthe limit is 5\n")
         self.put("docs/reference/other.md", "intro\nrate and limit\n")
