@@ -1,0 +1,33 @@
+name: rust-trial
+
+# Spec 0004, T1: a trial binary per platform, to try on every machine before porting anything.
+on:
+  push:
+    branches: [rust-port]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15, target: x86_64-apple-darwin }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.target }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kb-trial-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/kb
+            target/${{ matrix.target }}/release/kb.exe
