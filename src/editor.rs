@@ -9,8 +9,12 @@ pub fn which(name: &str) -> bool {
     if name.contains(std::path::MAIN_SEPARATOR) {
         return Path::new(name).is_file();
     }
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(name).is_file()))
+    // Windows programs are found by name without their ".exe"
+    let program = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path)
+            .any(|dir| dir.join(name).is_file() || dir.join(&program).is_file())
+    })
 }
 
 fn setting() -> Option<String> {
