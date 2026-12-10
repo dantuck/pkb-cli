@@ -683,6 +683,19 @@ def fail(msg):
     sys.exit(1)
 
 
+# set by `kb sync all` on each source it runs
+SYNC_ALL_ENV = "PKB_SYNC_ALL"
+
+
+def not_configured(msg):
+    """For a sync source with none of its settings: a note under `kb sync all`, an error when
+    the source was asked for by name."""
+    if os.environ.get(SYNC_ALL_ENV):
+        print(f"skipped, not configured: {msg}")
+        return
+    fail(msg)
+
+
 # ---------------------------------------------------------------------------
 # kb's own machine-local preferences (currently just: editor). Deliberately
 # separate from a data repo's .pkb/config.yml -- that file is committed and

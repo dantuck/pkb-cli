@@ -276,7 +276,9 @@ def main():
     base_url = os.environ.get(config["base_url_env"])
     token = os.environ.get(config["token_env"])
     if not base_url or not token:
-        pc.fail(
+        # only one of the two is a broken setup, not an unused source
+        report = pc.fail if base_url or token else pc.not_configured
+        return report(
             f"missing memos credentials: set ${config['base_url_env']} and "
             f"${config['token_env']} in the environment"
         )

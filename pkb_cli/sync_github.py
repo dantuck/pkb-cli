@@ -74,7 +74,7 @@ def main():
     config = pc.load_config(root)["sync"]["github"]
     repo = os.environ.get(config["repo_env"])
     if not repo:
-        pc.fail(f"missing GitHub repo: set ${config['repo_env']} in the environment (owner/repo)")
+        return pc.not_configured(f"missing GitHub repo: set ${config['repo_env']} in the environment (owner/repo)")
 
     updated_after = pc.load_cursors(root).get("github", {}).get("last_updated_after")
     try:

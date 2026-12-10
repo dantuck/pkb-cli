@@ -76,7 +76,7 @@ def main():
     config = pc.load_config(root)["sync"]["gitlab"]
     project = os.environ.get(config["project_env"])
     if not project:
-        pc.fail(f"missing GitLab project: set ${config['project_env']} in the environment")
+        return pc.not_configured(f"missing GitLab project: set ${config['project_env']} in the environment")
 
     updated_after = pc.load_cursors(root).get("gitlab", {}).get("last_updated_after")
     try:
