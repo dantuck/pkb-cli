@@ -15,6 +15,17 @@ pub struct NewEntry<'a> {
     pub body: Option<&'a str>,
 }
 
+pub const CORE_TYPES: [&str; 4] = ["tutorial", "how-to", "reference", "explanation"];
+
+/// The folder a core type's entries live in.
+pub fn folder(kind: &str) -> &str {
+    if kind == "tutorial" {
+        "tutorials"
+    } else {
+        kind
+    }
+}
+
 /// A comma-separated list without blanks or repeats.
 fn clean_list(items: Option<&str>) -> Vec<String> {
     let mut seen = HashSet::new();
@@ -27,7 +38,7 @@ fn clean_list(items: Option<&str>) -> Vec<String> {
         .collect()
 }
 
-fn slugify(title: &str) -> String {
+pub fn slugify(title: &str) -> String {
     let words: Vec<String> = title
         .to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
@@ -80,11 +91,7 @@ pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String>
     let fields = json!({"id": id, "created": now, "updated": now, "type": entry.kind, "extension": null,
                         "source": "manual", "source_id": null, "tags": tags, "links": links,
                         "title": entry.title});
-    let folder = if entry.kind == "tutorial" {
-        "tutorials"
-    } else {
-        entry.kind
-    };
+    let folder = folder(entry.kind);
     let path = format!("{folder}/{id}-{}.md", slugify(entry.title));
     let mut text = frontmatter::dump(fields.as_object().expect("an object"));
     text.push_str(&format!("\n# {}\n\n", entry.title));

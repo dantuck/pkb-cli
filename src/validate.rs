@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
+use crate::new::CORE_TYPES;
 use crate::{frontmatter, repo};
 
 const REQUIRED: [&str; 9] = [
@@ -17,7 +18,6 @@ const REQUIRED: [&str; 9] = [
     "links",
     "title",
 ];
-const CORE_TYPES: [&str; 4] = ["tutorial", "how-to", "reference", "explanation"];
 const EXTENSION_TYPES: [&str; 3] = ["journal", "inbox", "source"];
 const SOURCES: [&str; 5] = ["manual", "beads", "github", "gitlab", "memos"];
 
