@@ -98,7 +98,7 @@ These point at the Python install and would break when it is removed:
 
 ## Open questions
 
-- Which platforms? What is the work computer, and is Windows needed?
+- Which platforms? Intel Macs are not needed. What is the work computer, and is Windows needed?
 - Will the work computer run an unsigned binary? On a Mac, is an Apple developer signature needed?
 - Can hooks in data repos that `kb` does not know about be found? If not, how long should the Python
   environment be kept for them?
