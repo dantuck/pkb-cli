@@ -1,6 +1,9 @@
 //! `kb`, the Rust port (spec 0004). Commands move over from `pkb_cli/` one at a time.
+mod editor;
 mod frontmatter;
 mod git;
+mod inbox;
+mod journal;
 mod modify;
 mod new;
 mod repo;
@@ -15,12 +18,13 @@ use serde_json::{json, Value};
 
 use crate::new::{NewEntry, CORE_TYPES};
 
-/// A command's arguments: positionals, `--flag value` pairs, `--force` and `--json`.
+/// A command's arguments: positionals, `--flag value` pairs, switches, `-m [text]` and `--json`.
 struct Args<'a> {
     words: Vec<&'a str>,
     flags: Vec<(&'a str, &'a str)>,
     json: bool,
-    force: bool,
+    switches: Vec<&'a str>,
+    add: Option<&'a str>,
 }
 
 impl<'a> Args<'a> {
@@ -30,14 +34,24 @@ impl<'a> Args<'a> {
             words: Vec::new(),
             flags: Vec::new(),
             json: false,
-            force: false,
+            switches: Vec::new(),
+            add: None,
         };
-        let mut args = args.iter().copied();
+        let mut args = args.iter().copied().peekable();
         while let Some(arg) = args.next() {
             if arg == "--json" {
                 out.json = true;
-            } else if arg == "--force" && known.contains(&arg) {
-                out.force = true;
+            } else if matches!(arg, "--force" | "--plain") && known.contains(&arg) {
+                out.switches.push(arg);
+            } else if matches!(arg, "-m" | "--add") && known.contains(&"-m") {
+                // the text is optional: without it, an editor opens
+                out.add = Some(
+                    args.next_if(|next| !next.starts_with('-'))
+                        .unwrap_or_default(),
+                );
+            } else if let Some(text) = arg.strip_prefix("--add=").filter(|_| known.contains(&"-m"))
+            {
+                out.add = Some(text);
             } else if !arg.starts_with("--") {
                 out.words.push(arg);
             } else {
@@ -87,6 +101,8 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         "edit" => &["--body", "--expect-sha256"],
         "mv" => &["--type", "--title"],
         "rm" => &["--force"],
+        "journal" => &["-m", "--tag", "--before", "--limit", "--plain"],
+        "inbox" => &["--plain"],
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
@@ -107,6 +123,15 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ("tag", [] | [_] | [_, "add" | "rm", ..]) => cmd_tag,
         ("link", [] | [_] | [_, "add" | "rm", ..]) => cmd_link,
         ("links", [_]) => cmd_links,
+        ("journal", [] | [_] | [_, _])
+            if args
+                .flag("--limit")
+                .is_none_or(|n| n.parse::<i64>().is_ok()) =>
+        {
+            cmd_journal
+        }
+        ("inbox", [] | [_] | [_, "redirect" | "discard"] | [_, "promote"]) => cmd_inbox,
+        ("inbox", [_, "promote", kind]) if CORE_TYPES.contains(kind) => cmd_inbox,
         ("edit", [_]) if args.flag("--body").is_some() => cmd_edit,
         _ => return None,
     };
@@ -328,7 +353,7 @@ fn cmd_mv(root: &Path, args: &Args) -> Result<(), String> {
 
 fn cmd_rm(root: &Path, args: &Args) -> Result<(), String> {
     let id = args.words[0];
-    let (path, cleared) = modify::delete(root, id, args.force)?;
+    let (path, cleared) = modify::delete(root, id, args.switches.contains(&"--force"))?;
     emit(
         args,
         json!({"id": id, "path": path, "backlinks_cleared": cleared}),
@@ -342,4 +367,217 @@ fn cmd_rm(root: &Path, args: &Args) -> Result<(), String> {
         },
     );
     Ok(())
+}
+
+fn cmd_journal(root: &Path, args: &Args) -> Result<(), String> {
+    let (date, month) = (args.words.first().copied(), args.words.get(1).copied());
+    match date {
+        Some("rollup") => return journal_rollup(root, args, month),
+        Some("list") => return journal_list(root, args),
+        _ => {}
+    }
+    if let Some(tag) = args.flag("--tag").filter(|tag| !tag.is_empty()) {
+        return journal_by_tag(root, tag);
+    }
+
+    let today = chrono::Local::now().date_naive();
+    let explicit = date.filter(|date| *date != "today");
+    let day = match explicit {
+        Some(text) => journal::parse_date(text)
+            .ok_or_else(|| format!("invalid date '{text}' -- expected YYYY-MM-DD"))?,
+        None => today,
+    };
+
+    match args.add {
+        None if args.json => journal_show(root, day),
+        None => journal_open(root, day, explicit.is_none()),
+        Some("") => journal_scratch(root, args, day),
+        Some(text) if date.is_none() && journal::parse_date(text).is_some() => Err(format!(
+            "`-m {text}` was parsed as the note text, not a date -- put the date first: `kb journal {text} -m ...`"
+        )),
+        Some(text) => journal_add(root, args, day, text),
+    }
+}
+
+fn journal_add(root: &Path, args: &Args, day: chrono::NaiveDate, text: &str) -> Result<(), String> {
+    match journal::append(root, day, text)? {
+        None => emit(args, json!({"added": false}), || {
+            "empty -- nothing added".into()
+        }),
+        Some((path, time)) => {
+            let value = json!({"added": true, "date": day.to_string(), "path": path, "time": time});
+            emit(args, value, || format!("added -> {path}"));
+        }
+    }
+    Ok(())
+}
+
+/// `-m` with no text: write it in the editor, on a scratch file.
+fn journal_scratch(root: &Path, args: &Args, day: chrono::NaiveDate) -> Result<(), String> {
+    let command = editor::command()
+        .ok_or("no editor available -- set $EDITOR or run `kb config editor <cmd>`")?;
+    let scratch = std::env::temp_dir().join(format!("kb-journal-{}.md", std::process::id()));
+    let io = |error: std::io::Error| error.to_string();
+    std::fs::File::create_new(&scratch).map_err(io)?;
+    let text = editor::open(&command, &scratch).and_then(|code| match code {
+        0 => repo::read_text(&scratch).map_err(io),
+        _ => Err("editor exited with an error -- nothing added".into()),
+    });
+    let _ = std::fs::remove_file(&scratch);
+    journal_add(root, args, day, &text?)
+}
+
+fn journal_show(root: &Path, day: chrono::NaiveDate) -> Result<(), String> {
+    let path = journal::path(day);
+    if !root.join(&path).exists() {
+        println!("null");
+        return Ok(());
+    }
+    let (fields, body) = modify::read(&root.join(&path))?;
+    println!(
+        "{}",
+        json!({"id": fields.get("id"), "path": path, "frontmatter": fields, "body": body})
+    );
+    Ok(())
+}
+
+fn journal_open(root: &Path, day: chrono::NaiveDate, is_today: bool) -> Result<(), String> {
+    let file = journal::ensure(root, day)?;
+    if is_today {
+        let earlier = journal::on_this_day(root, day);
+        if !earlier.is_empty() {
+            println!("on this day:");
+            for (label, date) in earlier {
+                println!("  {label:12} {date}  {}", journal::path(date));
+            }
+            println!();
+        }
+        let recent: Vec<_> = journal::entries(root)
+            .into_iter()
+            .take(6)
+            .filter(|(date, _)| *date != day.to_string())
+            .take(5)
+            .collect();
+        if !recent.is_empty() {
+            println!("recent entries:");
+            for (date, path) in recent {
+                println!("  {date}  {path}");
+            }
+            println!();
+        }
+    }
+    let Some(command) = editor::command() else {
+        eprintln!(
+            "no editor available -- set $EDITOR or run `kb config editor <cmd>` -- {}",
+            file.display()
+        );
+        return Ok(());
+    };
+    match editor::open(&command, &file)? {
+        0 => Ok(()),
+        code => std::process::exit(code),
+    }
+}
+
+fn journal_list(root: &Path, args: &Args) -> Result<(), String> {
+    let limit: i64 = args
+        .flag("--limit")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(20);
+    if limit < 1 {
+        return Err("--limit must be at least 1".into());
+    }
+    let before = args.flag("--before");
+    let found = journal::entries(root)
+        .into_iter()
+        .filter(|(date, _)| {
+            journal::parse_date(date).is_some() && before.is_none_or(|b| date.as_str() < b)
+        })
+        .take(limit as usize);
+    if !args.json {
+        found.for_each(|(date, _)| println!("{date}"));
+        return Ok(());
+    }
+    let mut out = Vec::new();
+    for (date, path) in found {
+        let (fields, body) = modify::read(&root.join(&path))?;
+        out.push(json!({"date": date, "id": fields.get("id"), "path": path, "frontmatter": fields, "body": body}));
+    }
+    println!("{}", Value::Array(out));
+    Ok(())
+}
+
+fn journal_by_tag(root: &Path, tag: &str) -> Result<(), String> {
+    let mut found = false;
+    for (date, path) in journal::entries(root) {
+        let (fields, _) = modify::read(&root.join(&path))?;
+        if modify::list(&fields, "tags").iter().any(|has| has == tag) {
+            println!("{date}  {path}");
+            found = true;
+        }
+    }
+    if !found {
+        println!("no journal entries tagged '{tag}'");
+    }
+    Ok(())
+}
+
+fn journal_rollup(root: &Path, args: &Args, month: Option<&str>) -> Result<(), String> {
+    let done = journal::rollup(root, month)?;
+    let path = done.path.display().to_string();
+    let value = json!({"id": done.id, "path": path, "month": done.month, "entries": done.entries});
+    emit(args, value, || path.clone());
+    Ok(())
+}
+
+fn cmd_inbox(root: &Path, args: &Args) -> Result<(), String> {
+    let Some((id, rest)) = args.words.split_first() else {
+        inbox_listing(root, args);
+        return Ok(());
+    };
+    let Some((action, kind)) = rest.split_first() else {
+        return Err(format!(
+            "`kb inbox {id}` needs an action: promote <type> | redirect | discard"
+        ));
+    };
+    let item = inbox::find(root, id).ok_or_else(|| format!("no inbox item with id '{id}'"))?;
+    let (value, text) = match (*action, kind.first()) {
+        ("promote", Some(kind)) => inbox::promote(root, item, kind)?,
+        ("promote", None) => {
+            return Err(format!(
+                "`kb inbox {id} promote` needs a Diataxis type: {}",
+                CORE_TYPES.join(", ")
+            ));
+        }
+        ("redirect", _) => inbox::redirect(root, item)?,
+        _ => inbox::discard(root, item)?,
+    };
+    emit(args, value, || text);
+    Ok(())
+}
+
+/// The fzf picker is not ported yet.
+fn inbox_listing(root: &Path, args: &Args) {
+    let items = inbox::items(root);
+    if args.json {
+        let items: Vec<Value> = items
+            .iter()
+            .map(|i| json!({"id": i.id, "name": i.name, "title": i.title, "age_days": i.age_days, "created": i.created}))
+            .collect();
+        println!("{}", Value::Array(items));
+        return;
+    }
+    if items.is_empty() {
+        println!("inbox is empty");
+        return;
+    }
+    for item in items {
+        let age = item
+            .age_days
+            .map_or("?".to_string(), |days| days.to_string());
+        println!("{age:>4}d  {:<30} {}", item.name, item.title);
+    }
+    if !editor::which("fzf") {
+        println!("\n(install fzf for an interactive picker: promote/redirect/discard)");
+    }
 }

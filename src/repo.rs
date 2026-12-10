@@ -13,6 +13,13 @@ pub struct Entry {
     pub body: String,
 }
 
+/// The current local time, as entries store it.
+pub fn now_iso() -> String {
+    chrono::Local::now()
+        .format("%Y-%m-%dT%H:%M:%S%.6f%:z")
+        .to_string()
+}
+
 /// Every entry with readable frontmatter.
 pub fn entries(root: &Path) -> impl Iterator<Item = Entry> + '_ {
     markdown_files(root).into_iter().filter_map(|path| {
