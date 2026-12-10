@@ -11,6 +11,8 @@ const PUSH_TTL_SECONDS = 4 * 3600;
 const MAX_TITLES_IN_BODY = 3;
 const MAX_TITLE_CHARS = 200;
 const MAX_LABEL_CHARS = 80;
+const MAX_TAGS = 10;
+const MAX_TAG_CHARS = 50;
 const MAX_PENDING_ACTIONS = 200;
 // What the phone may ask for a snooze: a fixed length in seconds, or its own "until" time
 // ("tomorrow 9am" is worked out there, so the Worker needs no idea of the user's time zone).
@@ -30,6 +32,7 @@ interface Reminder {
   due_at: number | null; // null: no date, listed on the phone but never pushed
   priority: number;
   title: string | null;
+  labels: string[];
 }
 
 class HttpError extends Error {
@@ -89,8 +92,14 @@ function parseReminders(body: unknown): Reminder[] {
     ) {
       throw new HttpError(400, "each reminder needs id, due_at (unix seconds or null), priority 0-4 and an optional title");
     }
-    return { id: r.id, due_at: r.due_at as number | null, priority: r.priority, title: r.title ? r.title.slice(0, MAX_TITLE_CHARS) : null };
+    return { id: r.id, due_at: r.due_at as number | null, priority: r.priority, title: r.title ? r.title.slice(0, MAX_TITLE_CHARS) : null, labels: parseTags(r.labels) };
   });
+}
+
+// A kb from before tags sends none; anything that isn't a short string is dropped.
+function parseTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((t): t is string => typeof t === "string" && t !== "").slice(0, MAX_TAGS).map((t) => t.slice(0, MAX_TAG_CHARS));
 }
 
 function parseSubscription(body: unknown): PushSubscription {
@@ -126,14 +135,15 @@ async function syncReminders(env: Env, reminders: Reminder[]): Promise<void> {
   const gen = Date.now();
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO reminders (id, due_at, priority, title, gen)
+      `INSERT INTO reminders (id, due_at, priority, title, labels, gen)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.due_at'), json_extract(value, '$.priority'),
-              json_extract(value, '$.title'), ?1
+              json_extract(value, '$.title'), json_extract(value, '$.labels'), ?1
        FROM json_each(?2) WHERE true
        ON CONFLICT (id) DO UPDATE SET
          due_at = excluded.due_at,
          priority = excluded.priority,
          title = excluded.title,
+         labels = excluded.labels,
          gen = excluded.gen,
          last_sent = CASE WHEN reminders.due_at = excluded.due_at THEN reminders.last_sent ELSE NULL END`,
     ).bind(gen, JSON.stringify(reminders)),
@@ -332,10 +342,11 @@ const routes: Record<string, Handler> = {
   "GET /api/todos": async (request, env) => {
     await requireBearer(request, env.SUBSCRIBE_TOKEN);
     const { results } = await env.DB
-      .prepare("SELECT id, title, due_at, priority FROM reminders ORDER BY due_at IS NULL, priority, due_at, id LIMIT ?1")
+      .prepare("SELECT id, title, due_at, priority, labels FROM reminders ORDER BY due_at IS NULL, priority, due_at, id LIMIT ?1")
         .bind(MAX_REMINDERS)
-      .all();
-    return json({ todos: results, now: Math.floor(Date.now() / 1000) });
+      .all<{ labels: string | null }>();
+    const todos = results.map((r) => ({ ...r, labels: JSON.parse(r.labels ?? "[]") as string[] }));
+    return json({ todos, now: Math.floor(Date.now() / 1000) });
   },
 
   "POST /api/action": async (request, env) => {

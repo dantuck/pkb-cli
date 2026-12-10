@@ -31,8 +31,12 @@ class SnapshotTest(unittest.TestCase):
     def test_only_id_title_due_time_and_priority_leave_the_machine(self):
         out = remind_push.snapshot([issue("kb-a", priority=1)])
         self.assertEqual(out, [{"id": "kb-a", "title": "secret title",
-                                "due_at": epoch("2026-10-28T12:00:00Z"), "priority": 1}])
+                                "due_at": epoch("2026-10-28T12:00:00Z"), "priority": 1, "labels": []}])
         self.assertNotIn("secret details", json.dumps(out), "descriptions never leave the machine")
+
+    def test_tags_are_uploaded(self):
+        tagged = {**issue("kb-a"), "labels": ["lantern", "errors"]}
+        self.assertEqual(remind_push.snapshot([tagged])[0]["labels"], ["lantern", "errors"])
 
     def test_a_long_title_is_cut_to_what_the_worker_keeps(self):
         out = remind_push.snapshot([issue("kb-a", title="x" * 500)])

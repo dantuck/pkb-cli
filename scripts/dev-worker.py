@@ -27,7 +27,7 @@ def todos():
         {"id": "kb-c33", "title": "Buy oat milk", "priority": 3, "due_at": n + 5 * HOUR},
         {"id": "kb-d44", "title": "Dentist appointment", "priority": 1, "due_at": n + 30 * HOUR},
         {"id": "kb-e55", "title": "Write quarterly notes", "priority": 2, "due_at": n + 4 * 86400},
-        {"id": "kb-g77", "title": "Sort the photo library", "priority": 2, "due_at": None},
+        {"id": "kb-g77", "title": "Sort the photo library", "priority": 2, "due_at": None, "labels": ["home", "optional"]},
         {"id": "kb-f66", "title": "Plan the autumn trip", "priority": 3, "due_at": n + 20 * 86400},
     ]
 

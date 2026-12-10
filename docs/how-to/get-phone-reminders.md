@@ -7,7 +7,7 @@ either way, using a small Cloudflare Worker you deploy to your own account
 
 ## How it works
 
-- Every `kb remind check` run (every 5 minutes) uploads each unclosed TODO: its **id, title, due time and priority**. Descriptions and comments never
+- Every `kb remind check` run (every 5 minutes) uploads each unclosed TODO: its **id, title, due time, priority and tags**. Descriptions and comments never
   leave your machine.
 - A cron trigger on the Worker runs every minute and sends a
   [Web Push](https://developer.mozilla.org/docs/Web/API/Push_API) to your phone
@@ -99,7 +99,8 @@ as above.
 ## Close and snooze from your phone
 
 Open the Worker's page: every open TODO is listed with its title, priority
-and when it's due; undated ones are grouped under **No date** and never send a push. Tap one: **Done** closes it; **Snooze** (**1h**, **3h**, **Tomorrow** at 9
+and when it's due; undated ones are grouped under **No date** and never send a push. Tap a tag at the top to
+show only its TODOs; tap it again to clear. Tap one: **Done** closes it; **Snooze** (**1h**, **3h**, **Tomorrow** at 9
 in the phone's time zone, or **1w**) hides it until then and reminds you again. Nothing is instant: the request waits on the Worker until
 `kb remind check` next runs on your computer (every five minutes, and only while it's on
 and awake), applies it with `bd`, and uploads the new state. To do it right away, run

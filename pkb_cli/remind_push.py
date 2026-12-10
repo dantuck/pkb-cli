@@ -1,7 +1,7 @@
 """Phone reminders: upload each open TODO to the kb-push Cloudflare Worker
 (templates/worker), which sends the Web Push when it comes due -- so a reminder still
 arrives while this machine is asleep. Undated TODOs are listed on the phone but never
-pushed. Only each TODO's id, title, due time and priority
+pushed. Only each TODO's id, title, due time, priority and tags
 leave the machine (never descriptions or comments), and the push lists the first few
 due titles.
 The phone page can close or snooze a TODO: those requests wait on the Worker until a
@@ -192,7 +192,7 @@ def disable():
 
 def snapshot(issues):
     """What the Worker should know: every unclosed TODO, as
-    {id, title, due_at (unix seconds, or None), priority}. A snoozed TODO reports when its
+    {id, title, due_at (unix seconds, or None), priority, labels}. A snoozed TODO reports when its
     snooze ends -- the moment it should come due again, however its due date reads. One
     snoozed with no end is left out. Dated ones come first, so the cap never drops a
     reminder in favour of an undated TODO."""
@@ -206,7 +206,8 @@ def snapshot(issues):
         except (TypeError, ValueError):
             priority = 2
         out.append({"id": i["id"], "title": str(i.get("title") or "")[:TITLE_MAX_CHARS],
-                    "due_at": None if when is None else int(when.timestamp()), "priority": priority})
+                    "due_at": None if when is None else int(when.timestamp()), "priority": priority,
+                    "labels": [str(x) for x in i.get("labels") or []]})
     out.sort(key=lambda r: (r["due_at"] is None, r["priority"]))
     return out[:MAX_REMINDERS]
 
