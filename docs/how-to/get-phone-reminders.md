@@ -11,7 +11,7 @@ either way, using a small Cloudflare Worker you deploy to your own account
   leave your machine.
 - A cron trigger on the Worker runs every minute and sends a
   [Web Push](https://developer.mozilla.org/docs/Web/API/Push_API) to your phone
-  when something is due: `kb: 2 TODOs due`, with the first few titles in the body. An overdue TODO is sent again every 4 hours until you
+  when something is due: `kb: 2 TODOs due`, counting everything overdue, with the first few titles in the body. An overdue TODO is sent again every 4 hours until you
   close or snooze it.
 - Web Push is end-to-end encrypted to your phone, so Google's push service relays
   it without being able to read it. Titles do show on your lock screen, though.
@@ -100,7 +100,7 @@ as above.
 
 Open the Worker's page: every open TODO is listed with its title, priority
 and when it's due; undated ones are grouped under **No date** and never send a push. Tap **# Tags** and
-pick one to show only its TODOs; tap the tag's **✕** to clear. The choice is remembered. Tap one: **Done** closes it; **Snooze** (**1h**, **3h**, **Tomorrow** at 9
+pick one to show only its TODOs; tap the tag's **✕** to clear. The choice is remembered. Tap one: **Done** closes it (**Undo** is offered for five seconds); **Snooze** (**1h**, **3h**, **Tomorrow** at 9
 in the phone's time zone, or **1w**) hides it until then and reminds you again. Nothing is instant: the request waits on the Worker until
 `kb remind check` next runs on your computer (every five minutes, and only while it's on
 and awake), applies it with `bd`, and uploads the new state. To do it right away, run

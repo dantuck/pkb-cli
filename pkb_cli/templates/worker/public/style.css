@@ -52,22 +52,27 @@ button.secondary { color: var(--fg); background: transparent; border: 1px solid 
 button.small { padding: .4rem .8rem; font-size: .9rem; }
 button.wide { width: 100%; margin-top: 1rem; }
 button:disabled { opacity: .5; }
-#msg { min-height: 1.5rem; font-size: .9rem; }
-#msg.error { color: var(--danger); }
 .small { font-size: .85rem; }
 
 .banner { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .8rem; margin-bottom: .75rem;
           background: var(--field); border: 1px solid var(--warn); border-radius: 10px; font-size: .9rem; }
 
-/* the new-version notice stays on screen wherever the list is scrolled to */
-#update { position: fixed; z-index: 6; left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom));
-          max-width: 30rem; margin: 0 auto; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
-#update span { flex: 1; }
-main:has(#update:not([hidden])) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); } /* the last card can scroll clear of it */
+/* messages stay on screen wherever the list is scrolled to */
+#toasts { position: fixed; z-index: 6; left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom));
+          max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; gap: .5rem; }
+#toasts > * { margin: 0; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
+#toasts .banner span { flex: 1; }
+#msg { padding: .6rem .8rem; font-size: .9rem; color: var(--fg); background: var(--field); border: 1px solid var(--border); border-radius: 10px; }
+#msg:empty { display: none; }
+#msg.error { color: var(--danger); }
+#msg.offline { color: var(--warn); }
+/* the last card can scroll clear of them */
+body:has(#toasts > [hidden] ~ #msg:not(:empty), #toasts > .banner:not([hidden])) main { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
 
 .chips { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -1rem .5rem; padding: .25rem 1rem; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 /* the filters stay put under the header; 3.75rem + 1px is the header's own height */
+#chips:empty { display: none; }
 #chips { position: sticky; top: calc(3.75rem + 1px + env(safe-area-inset-top)); z-index: 4; padding-block: .5rem; background: var(--bg); }
 .chip { flex: none; padding: .35rem .8rem; font-size: .9rem; color: var(--fg); background: transparent;
         border: 1px solid var(--border); border-radius: 999px; }
@@ -89,7 +94,8 @@ main:has(#update:not([hidden])) { padding-bottom: calc(6rem + env(safe-area-inse
 .card.p3, .card.p4 { border-left-color: var(--border); }
 .card.pending { opacity: .55; }
 .card-head { display: block; width: 100%; padding: .7rem .8rem; text-align: left; color: inherit; background: none; border: 0; font-weight: normal; }
-.card .title { display: block; font-weight: 600; word-break: break-word; }
+.card .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; word-break: break-word; }
+.card.open .title { display: block; }
 .card .meta { display: block; margin-top: .1rem; font-size: .85rem; color: var(--muted); }
 .card .meta .overdue { color: var(--danger); }
 .card .actions { display: none; flex-direction: column; gap: .6rem; padding: 0 .8rem .8rem; }
@@ -121,4 +127,3 @@ main:has(#update:not([hidden])) { padding-bottom: calc(6rem + env(safe-area-inse
   .busy .spin, .busy .ring, .done .tick { animation: none; }
   .busy .ring { stroke-dasharray: 70 100; }
 }
-.offline { color: var(--warn); }

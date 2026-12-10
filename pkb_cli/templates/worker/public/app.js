@@ -39,10 +39,14 @@ function deviceLabel() {
   return model ? `${browser} on ${model.trim()}` : browser;
 }
 
+let sayTimer;
 function say(text, kind = "") { // kind: "error" | "offline" | "" (a class on #msg)
+  clearTimeout(sayTimer);
   msg.textContent = text;
   msg.className = kind;
+  if (text && !kind) sayTimer = setTimeout(() => say(""), 5000); // errors and "offline" stay
 }
+msg.addEventListener("click", () => say(""));
 
 function urlBase64ToUint8Array(b64) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -50,25 +54,30 @@ function urlBase64ToUint8Array(b64) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+const noConnection = () => Object.assign(new Error("No connection."), { offline: true });
+
 async function api(method, path, body, withToken = saved) {
   if (!withToken) throw new Error("Enter the phone token first.");
   const res = await fetch(path, {
     method,
     headers: { "content-type": "application/json", authorization: `Bearer ${withToken}` },
     body: body ? JSON.stringify(body) : undefined,
-  }).catch(() => { throw Object.assign(new Error("No connection."), { offline: true }); }); // fetch only rejects when there's no network
+    keepalive: method === "POST", // a Done sent as the app is closed still arrives
+  }).catch(() => { throw noConnection(); }); // fetch only rejects when there's no network
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw Object.assign(new Error(res.status === 401 ? "That token isn't right." : err.error || `request failed (${res.status})`), { status: res.status });
   }
-  return res.json().catch(() => ({}));
+  return res.json().catch(() => { throw noConnection(); }); // not our JSON: a Wi-Fi sign-in page, say
 }
 
-// ---- shelf (bottom sheet): a native <dialog>, so focus trapping and Escape come free ----
-const shelf = $("shelf");
+// ---- bottom sheets: native <dialog>, so focus trapping and Escape come free ----
+const shelf = $("shelf"), tagShelf = $("tag-shelf");
+for (const [sheet, close] of [[shelf, "close-shelf"], [tagShelf, "close-tags"]]) {
+  $(close).addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // a tap on the backdrop
+}
 $("open-shelf").addEventListener("click", () => shelf.showModal());
-$("close-shelf").addEventListener("click", () => shelf.close());
-shelf.addEventListener("click", (e) => { if (e.target === shelf) shelf.close(); }); // a tap on the backdrop
 
 // ---- notifications ----
 async function refreshPush() {
@@ -108,6 +117,7 @@ async function turnOn() {
   } catch (e) {
     say(e.message, "error");
   }
+  shelf.close(); // or the message is hidden behind it
   switchEl.disabled = !pushOk;
   await refreshPush();
 }
@@ -124,6 +134,7 @@ async function turnOff() {
   } catch (e) {
     say(e.message, "error");
   }
+  shelf.close();
   await refreshPush();
 }
 
@@ -168,17 +179,50 @@ function el(tag, className, text) {
   return e;
 }
 
-async function runAction(t, body, done, actions) {
-  actions.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+async function send(t, body, done) {
   try {
     await api("POST", "/api/action", { id: t.id, ...body });
-    pending.set(t.id, done);
-    opened = null;
-    say(`${done} ${t.id} — your computer applies it shortly.`);
+    say(`${done} ${t.id}. Your computer applies it shortly.`);
   } catch (e) {
+    pending.delete(t.id);
     say(e.message, "error");
   }
   render();
+}
+
+// Done waits a few seconds before it is sent, so a mistaken tap can be taken back. Another
+// Done, or leaving the app, sends it at once.
+let held = null; // {id, timer, send}
+function release() { // hide the Undo bar and hand back what was waiting
+  const waiting = held;
+  held = null;
+  clearTimeout(waiting?.timer);
+  $("undo").hidden = true;
+  return waiting;
+}
+const flush = () => release()?.send();
+$("undo-now").addEventListener("click", () => {
+  const waiting = release();
+  if (waiting) pending.delete(waiting.id);
+  render();
+});
+
+function markDone(t) {
+  flush();
+  say("");
+  pending.set(t.id, "Closing");
+  held = { id: t.id, timer: setTimeout(flush, 5000), send: () => send(t, { action: "close" }, "Closing") };
+  $("undo-text").textContent = `Done: ${t.title || t.id}`;
+  $("undo").hidden = false;
+  opened = null;
+  render();
+}
+
+async function snoozeTodo(t, body, done, actions) {
+  actions.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+  pending.set(t.id, done);
+  opened = null;
+  await send(t, body, done);
 }
 
 function card(t) {
@@ -188,7 +232,10 @@ function card(t) {
   head.type = "button";
   const due = dueText(t);
   const meta = el("span", "meta");
-  meta.append(el("span", due.overdue ? "overdue" : "", note || due.text), [`P${t.priority}`, t.id, ...tagsOf(t).map((n) => `#${n}`)].map((x) => ` · ${x}`).join(""));
+  const status = note || (t.due_at === null ? "" : due.text); // the "No date" heading says the rest
+  const details = [`P${t.priority}`, ...(opened === t.id ? [t.id] : []), ...tagsOf(t).map((n) => `#${n}`)].join(" · ");
+  if (status) meta.append(el("span", due.overdue ? "overdue" : "", status), " · ");
+  meta.append(details);
   head.append(el("span", "title", t.title || t.id), meta);
   head.addEventListener("click", () => {
     opened = opened === t.id ? null : t.id;
@@ -198,20 +245,21 @@ function card(t) {
 
   if (!note) {
     const actions = el("div", "actions");
-    const act = (parent, label, className, body, done) => {
+    const act = (parent, label, className, run) => {
       const b = el("button", className, label);
       b.type = "button";
-      b.addEventListener("click", () => runAction(t, body(), done, actions));
+      b.addEventListener("click", run);
       parent.append(b);
       return b;
     };
-    act(actions, "Done", "primary", () => ({ action: "close" }), "Closing");
+    act(actions, "Done", "primary", () => markDone(t));
     const snooze = el("div", "snooze");
     snooze.setAttribute("role", "group");
     snooze.setAttribute("aria-label", "Snooze");
     snooze.append(el("span", "snooze-label", "Snooze"));
     for (const [label, name, ask] of SNOOZES) {
-      act(snooze, label, "secondary", () => ({ action: "snooze", ...ask() }), label === "Tomorrow" ? "Snoozed until tomorrow" : `Snoozed ${label}`)
+      const done = label === "Tomorrow" ? "Snoozed until tomorrow" : `Snoozed ${label}`;
+      act(snooze, label, "secondary", () => snoozeTodo(t, { action: "snooze", ...ask() }, done, actions))
         .setAttribute("aria-label", `Snooze ${name}`);
     }
     actions.append(snooze);
@@ -225,10 +273,6 @@ const tagsOf = (t) => t.labels || [];
 const tagged = (t) => tag === null || tagsOf(t).includes(tag);
 
 // one tag at a time; the choice is kept for the next visit
-const tagShelf = $("tag-shelf");
-$("close-tags").addEventListener("click", () => tagShelf.close());
-tagShelf.addEventListener("click", (e) => { if (e.target === tagShelf) tagShelf.close(); });
-
 function chooseTag(name) {
   tag = name;
   if (name === null) chosenTag.clear(); else chosenTag.set(name);
@@ -242,8 +286,9 @@ function tagCounts() {
   return counts;
 }
 
-// the sheet's rows, most used first
-function renderTags(counts) {
+// the sheet's rows, most used first, built as it opens
+function openTags() {
+  const counts = tagCounts();
   const row = (name, label, n) => {
     const b = el("button", "tag-row");
     b.type = "button";
@@ -254,6 +299,7 @@ function renderTags(counts) {
   };
   const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   tagsEl.replaceChildren(row(null, "All tags", todos.length), ...sorted.map(([name, n]) => row(name, name, n)));
+  tagShelf.showModal();
 }
 
 // leads the chip row: opens the sheet, or with a tag chosen, clears it
@@ -265,7 +311,7 @@ function tagChip() {
     b.setAttribute("aria-pressed", "true");
     b.setAttribute("aria-label", `Stop filtering by ${tag}`);
   }
-  b.addEventListener("click", () => (tag === null ? tagShelf.showModal() : chooseTag(null)));
+  b.addEventListener("click", () => (tag === null ? openTags() : chooseTag(null)));
   return b;
 }
 
@@ -277,9 +323,10 @@ function renderChips() {
     const g = groupOf(t);
     counts[g] = (counts[g] || 0) + 1;
   }
-  const tags = tagCounts();
-  renderTags(tags);
-  chipsEl.replaceChildren(...(tags.size ? [tagChip()] : []));
+  const scrolled = chipsEl.scrollLeft; // rebuilding must not jump the row back
+  chipsEl.replaceChildren(...(todos.some((t) => tagsOf(t).length) ? [tagChip()] : []));
+  // with everything in one group, the date chips would only repeat each other
+  if (filter === "all" && Object.keys(counts).length <= 2) return;
   for (const [key, label] of [["all", "All"], ...GROUPS]) {
     if (key !== "all" && key !== filter && !counts[key]) continue;
     const b = el("button", "chip", `${label} ${counts[key] || 0}`);
@@ -288,6 +335,7 @@ function renderChips() {
     b.addEventListener("click", () => { filter = key; render(); });
     chipsEl.append(b);
   }
+  chipsEl.scrollLeft = scrolled;
 }
 
 function render() {
@@ -333,7 +381,9 @@ function loadTodos() { // visibilitychange and online can fire together: share o
 async function fetchTodos() {
   if (!saved) return;
   try {
-    ({ todos, now } = await api("GET", "/api/todos"));
+    const data = await api("GET", "/api/todos");
+    if (!Array.isArray(data.todos)) throw noConnection();
+    ({ todos, now } = data);
     if (offline) say(""); // back online: drop the offline notice
     offline = false;
     cache.set({ todos, now });
@@ -361,7 +411,8 @@ async function fetchTodos() {
 async function appVersion() {
   try {
     const found = await Promise.all(["/", "/app.js", "/style.css"].map((path) => fetch(path, { method: "HEAD", cache: "no-store" })));
-    return found.every((r) => r.ok) ? found.map((r) => r.headers.get("etag")).join() : null;
+    const tags = found.map((r) => r.ok && r.headers.get("etag"));
+    return tags.every(Boolean) ? tags.join() : null; // untagged isn't ours: not a new version
   } catch {
     return null; // offline
   }
@@ -378,7 +429,6 @@ async function newVersion() {
 $("update-now").addEventListener("click", () => location.reload());
 $("update-later").addEventListener("click", () => { $("update").hidden = true; }); // the next check shows it again
 setInterval(() => { if (!document.hidden) newVersion(); }, 3600 * 1000); // for a page left open
-document.addEventListener("visibilitychange", () => { if (!document.hidden) newVersion(); });
 
 const reloadEl = $("reload");
 let tickTimer;
@@ -397,7 +447,11 @@ reloadEl.addEventListener("click", async () => {
   reloadEl.classList.add("done");
   tickTimer = setTimeout(() => reloadEl.classList.remove("done"), 1000);
 });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTodos(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return flush();
+  loadTodos();
+  newVersion();
+});
 
 $("connect").addEventListener("click", async () => {
   const value = token.value.trim();
@@ -420,6 +474,7 @@ $("forget").addEventListener("click", () => {
   remember.clear();
   cache.clear();
   chosenTag.clear();
+  release(); // a Done still waiting is dropped with the token
   tag = null;
   saved = "";
   todos = [];
