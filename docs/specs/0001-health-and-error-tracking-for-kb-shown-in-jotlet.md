@@ -54,6 +54,10 @@ tags: [pkb-cli, jotlet]
     offline for one run does not trigger it. It is distinct from the update dot.
 - R7: The Health screen can sync now, restart services and update `kb`.
   - Accept: each shows its result, and a failure shows `kb`'s own message.
+- R8: The warning explains itself.
+  - Accept: while the icon is marked, the panel says which job keeps failing in plain words and
+    opens the Health screen from there; the icon's tooltip says the same; the Health screen names
+    each failing job's likely cause and what to try.
 
 ## Design
 
