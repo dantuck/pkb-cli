@@ -3,10 +3,12 @@ mod editor;
 mod frontmatter;
 mod git;
 mod inbox;
+mod index;
 mod journal;
 mod modify;
 mod new;
 mod repo;
+mod search;
 #[cfg(test)]
 mod testdir;
 mod validate;
@@ -41,7 +43,11 @@ impl<'a> Args<'a> {
         while let Some(arg) = args.next() {
             if arg == "--json" {
                 out.json = true;
-            } else if matches!(arg, "--force" | "--plain") && known.contains(&arg) {
+            } else if matches!(
+                arg,
+                "--force" | "--plain" | "--full" | "--all" | "--keyword"
+            ) && known.contains(&arg)
+            {
                 out.switches.push(arg);
             } else if matches!(arg, "-m" | "--add") && known.contains(&"-m") {
                 // the text is optional: without it, an editor opens
@@ -103,6 +109,9 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         "rm" => &["--force"],
         "journal" => &["-m", "--tag", "--before", "--limit", "--plain"],
         "inbox" => &["--plain"],
+        "index" => &["--full"],
+        "search" => &["--type", "--tag", "--all", "--plain", "--keyword"],
+        "recent" => &["--limit"],
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
@@ -123,6 +132,22 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ("tag", [] | [_] | [_, "add" | "rm", ..]) => cmd_tag,
         ("link", [] | [_] | [_, "add" | "rm", ..]) => cmd_link,
         ("links", [_]) => cmd_links,
+        ("index", []) if !args.json => cmd_index,
+        ("search", [_])
+            if args
+                .flag("--type")
+                .is_none_or(|kind| CORE_TYPES.contains(&kind)) =>
+        {
+            return Some(with_root(args.json, |root| cmd_search(root, &args)))
+        }
+        ("recent", [])
+            if args
+                .flag("--limit")
+                .is_none_or(|n| n.parse::<i64>().is_ok()) =>
+        {
+            cmd_recent
+        }
+        ("tags", []) => cmd_tags,
         ("journal", [] | [_] | [_, _])
             if args
                 .flag("--limit")
@@ -580,4 +605,93 @@ fn inbox_listing(root: &Path, args: &Args) {
     if !editor::which("fzf") {
         println!("\n(install fzf for an interactive picker: promote/redirect/discard)");
     }
+}
+
+fn cmd_index(root: &Path, args: &Args) -> Result<(), String> {
+    let done = index::update(root, args.switches.contains(&"--full"))
+        .map_err(|e| format!("index failed: {e}"))?;
+    println!(
+        "index: {} added, {} updated, {} pruned, {} unchanged",
+        done.added, done.updated, done.pruned, done.unchanged
+    );
+    Ok(())
+}
+
+fn note_line(row: &search::Row) {
+    let title = row.title.as_deref().unwrap_or("None");
+    println!("[{:11}] {}  {title}\n    {}", row.kind, row.id, row.path);
+}
+
+/// Folders' pages (`--project`), semantic ranking and the fzf picker are not ported yet.
+fn cmd_search(root: &Path, args: &Args) -> Result<ExitCode, String> {
+    let query = search::Query {
+        text: args.words[0],
+        kind: args.flag("--type"),
+        tag: args.flag("--tag"),
+        all: args.switches.contains(&"--all"),
+    };
+    let Some(found) = search::search(root, &query)? else {
+        println!("no FTS index found. Run `kb index` first, or use ripgrep directly:");
+        println!(
+            "  rg --heading -n '{}' tutorials how-to reference explanation",
+            query.text
+        );
+        return Ok(ExitCode::FAILURE);
+    };
+    if args.json {
+        let bodies = search::bodies(root, &found)?;
+        let rows: Vec<Value> = found
+            .iter()
+            .map(|row| {
+                let excerpt = search::excerpt(bodies.get(&row.id).map_or("", String::as_str), query.text);
+                json!({"id": row.id, "title": row.title, "type": row.kind, "path": row.path, "excerpt": excerpt})
+            })
+            .collect();
+        println!("{}", Value::Array(rows));
+    } else if found.is_empty() {
+        println!("no results");
+    } else {
+        found.iter().for_each(note_line);
+        if !editor::which("fzf") {
+            println!("\n(install fzf for an interactive picker)");
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_recent(root: &Path, args: &Args) -> Result<(), String> {
+    let limit = args
+        .flag("--limit")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(20);
+    let found = search::recent(root, limit)?.ok_or("no index found -- run `kb index` first")?;
+    if args.json {
+        let bodies = search::bodies(root, &found)?;
+        let rows: Vec<Value> = found
+            .iter()
+            .map(|row| {
+                let excerpt = search::excerpt(bodies.get(&row.id).map_or("", String::as_str), "");
+                json!({"id": row.id, "title": row.title, "type": row.kind, "path": row.path,
+                       "updated": row.updated, "excerpt": excerpt})
+            })
+            .collect();
+        println!("{}", Value::Array(rows));
+    } else if found.is_empty() {
+        println!("no notes yet");
+    } else {
+        found.iter().for_each(note_line);
+    }
+    Ok(())
+}
+
+fn cmd_tags(root: &Path, args: &Args) -> Result<(), String> {
+    let tags: std::collections::BTreeSet<String> = repo::entries(root)
+        .flat_map(|entry| modify::list(&entry.fields, "tags"))
+        .collect();
+    if args.json {
+        println!("{}", json!(tags));
+    } else {
+        tags.iter().for_each(|tag| println!("{tag}"));
+    }
+    Ok(())
 }
