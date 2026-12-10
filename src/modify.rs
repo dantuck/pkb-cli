@@ -4,6 +4,7 @@ use std::path::Path;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
+use crate::new::{folder, slugify, CORE_TYPES};
 use crate::{frontmatter, git, repo};
 
 /// An entry's list field; like Python, a bare string reads one character at a time.
@@ -83,20 +84,12 @@ fn rewrite<T>(
     let found = repo::find(root, id).ok_or_else(|| missing(id))?;
     let path = root.join(&found.path);
     refuse_mirror(&path, &found.body)?;
-    let io = |error: std::io::Error| error.to_string();
-    let mut lock_path = path.clone().into_os_string();
-    lock_path.push(".lock");
-    let _lock = repo::lock(Path::new(&lock_path)).map_err(io)?;
-    let text = repo::read_text(&path).map_err(io)?;
-    let (mut fields, mut body) = frontmatter::parse(&text)?;
+    let _lock = lock(&path)?;
+    let (mut fields, mut body) = read(&path)?;
     let (changed, result) = change(&mut fields, &mut body)?;
     if changed {
-        let now = chrono::Local::now()
-            .format("%Y-%m-%dT%H:%M:%S%.6f%:z")
-            .to_string();
-        fields.insert("updated".into(), now.into());
-        let text = frontmatter::dump(&fields) + "\n" + body.trim_start_matches('\n');
-        std::fs::write(&path, text).map_err(io)?;
+        touch(&mut fields);
+        write(&path, &fields, &body)?;
         git::autocommit(root, message);
     }
     Ok(result)
@@ -155,9 +148,174 @@ pub fn edit(
     })
 }
 
+/// Delete an entry. Returns its path and how many entries had their link to it removed.
+pub fn delete(root: &Path, id: &str, force: bool) -> Result<(String, usize), String> {
+    let (mut target, mut linking) = (None, Vec::new());
+    for entry in repo::entries(root) {
+        if entry.fields.get("id").and_then(Value::as_str) == Some(id) {
+            target = Some(entry.path);
+        } else if list(&entry.fields, "links").iter().any(|link| link == id) {
+            linking.push(entry);
+        }
+    }
+    let target = target.ok_or_else(|| missing(id))?;
+    if !linking.is_empty() && !force {
+        let ids: Vec<&str> = linking
+            .iter()
+            .map(|entry| {
+                entry
+                    .fields
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("None")
+            })
+            .collect();
+        return Err(format!(
+            "'{id}' is linked from {} entry(ies) ({}) -- pass --force to delete anyway (their links will be cleaned up)",
+            linking.len(),
+            ids.join(", ")
+        ));
+    }
+    for entry in &linking {
+        let path = root.join(&entry.path);
+        let _lock = lock(&path)?;
+        let (mut fields, body) = read(&path)?;
+        let mut links = list(&fields, "links");
+        links.retain(|link| link != id);
+        fields.insert("links".into(), links.into());
+        touch(&mut fields);
+        write(&path, &fields, &body)?;
+    }
+    let path = root.join(&target);
+    let _lock = lock(&path)?;
+    std::fs::remove_file(&path).map_err(|error| error.to_string())?;
+    git::autocommit(root, &format!("rm: {id}"));
+    Ok((target, linking.len()))
+}
+
+/// Change a core entry's type and/or title, moving the file to match. Returns its new path.
+pub fn move_entry(
+    root: &Path,
+    id: &str,
+    kind: Option<&str>,
+    title: Option<&str>,
+) -> Result<String, String> {
+    if kind.is_none() && title.is_none() {
+        return Err("need --type and/or --title".into());
+    }
+    let found = repo::find(root, id).ok_or_else(|| missing(id))?;
+    let current = found
+        .fields
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("None");
+    if !CORE_TYPES.contains(&current) {
+        return Err(format!(
+            "'{id}' is type '{current}' -- kb mv only handles core content ({}); \
+             inbox items use `kb inbox <id> promote`",
+            CORE_TYPES.join(", ")
+        ));
+    }
+    let path = root.join(&found.path);
+    let _lock = lock(&path)?;
+    let (mut fields, body) = read(&path)?;
+    let old_title = fields
+        .get("title")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let kind = kind.unwrap_or(current).to_string();
+    let title = title
+        .filter(|title| !title.is_empty())
+        .unwrap_or(&old_title)
+        .to_string();
+    if kind == current && title == old_title {
+        return Ok(found.path);
+    }
+    fields.insert("type".into(), kind.clone().into());
+    fields.insert("title".into(), title.clone().into());
+    touch(&mut fields);
+    let new_path = format!("{}/{id}-{}.md", folder(&kind), slugify(&title));
+    let target = root.join(&new_path);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    write(&target, &fields, &body)?;
+    if new_path != found.path {
+        std::fs::remove_file(&path).map_err(|error| error.to_string())?;
+    }
+    git::autocommit(root, &format!("mv: {id} -> {kind}"));
+    Ok(new_path)
+}
+
+fn lock(path: &Path) -> Result<std::fs::File, String> {
+    let mut lock_path = path.as_os_str().to_owned();
+    lock_path.push(".lock");
+    repo::lock(Path::new(&lock_path)).map_err(|error| error.to_string())
+}
+
+fn read(path: &Path) -> Result<(Map<String, Value>, String), String> {
+    let text = repo::read_text(path).map_err(|error| error.to_string())?;
+    Ok(frontmatter::parse(&text)?)
+}
+
+fn write(path: &Path, fields: &Map<String, Value>, body: &str) -> Result<(), String> {
+    let text = frontmatter::dump(fields) + "\n" + body.trim_start_matches('\n');
+    std::fs::write(path, text)
+        .map_err(|error| format!("couldn't write {}: {error}", path.display()))
+}
+
+fn touch(fields: &mut Map<String, Value>) {
+    let now = chrono::Local::now()
+        .format("%Y-%m-%dT%H:%M:%S%.6f%:z")
+        .to_string();
+    fields.insert("updated".into(), now.into());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testdir::TestDir;
+
+    fn entry(dir: &TestDir, path: &str, id: &str, links: &str) {
+        let text =
+            format!("---\nid: {id}\ntype: how-to\nlinks: {links}\ntitle: \"Old\"\n---\n\nbody\n");
+        dir.file(path, &text);
+    }
+
+    #[test]
+    fn delete_refuses_while_linked_unless_forced() {
+        let dir = TestDir::new();
+        entry(&dir, "how-to/a.md", "a", "[b, c]");
+        entry(&dir, "how-to/b.md", "b", "[]");
+        let root = dir.path("");
+        assert!(delete(&root, "b", false)
+            .unwrap_err()
+            .starts_with("'b' is linked from 1 entry(ies) (a)"));
+        assert!(root.join("how-to/b.md").exists());
+        assert_eq!(delete(&root, "b", true), Ok(("how-to/b.md".to_string(), 1)));
+        assert!(!root.join("how-to/b.md").exists());
+        assert_eq!(
+            list(&repo::find(&root, "a").unwrap().fields, "links"),
+            ["c"]
+        );
+    }
+
+    #[test]
+    fn move_renames_the_file_after_the_new_title() {
+        let dir = TestDir::new();
+        entry(&dir, "how-to/a.md", "a", "[]");
+        let root = dir.path("");
+        let path = move_entry(&root, "a", Some("tutorial"), Some("New name")).unwrap();
+        assert_eq!(path, "tutorials/a-new-name.md");
+        assert!(!root.join("how-to/a.md").exists());
+        let moved = repo::find(&root, "a").unwrap();
+        assert_eq!((moved.path, moved.body.as_str()), (path, "\nbody\n"));
+        assert_eq!(
+            move_entry(&root, "a", None, None).unwrap_err(),
+            "need --type and/or --title"
+        );
+    }
 
     #[test]
     fn adds_what_is_new_and_removes_every_match() {

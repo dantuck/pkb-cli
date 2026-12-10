@@ -13,15 +13,14 @@ use std::process::ExitCode;
 
 use serde_json::{json, Value};
 
-use crate::new::NewEntry;
+use crate::new::{NewEntry, CORE_TYPES};
 
-const TYPES: [&str; 4] = ["tutorial", "how-to", "reference", "explanation"];
-
-/// A command's arguments: positionals, `--flag value` pairs and `--json`.
+/// A command's arguments: positionals, `--flag value` pairs, `--force` and `--json`.
 struct Args<'a> {
     words: Vec<&'a str>,
     flags: Vec<(&'a str, &'a str)>,
     json: bool,
+    force: bool,
 }
 
 impl<'a> Args<'a> {
@@ -31,11 +30,14 @@ impl<'a> Args<'a> {
             words: Vec::new(),
             flags: Vec::new(),
             json: false,
+            force: false,
         };
         let mut args = args.iter().copied();
         while let Some(arg) = args.next() {
             if arg == "--json" {
                 out.json = true;
+            } else if arg == "--force" && known.contains(&arg) {
+                out.force = true;
             } else if !arg.starts_with("--") {
                 out.words.push(arg);
             } else {
@@ -83,6 +85,8 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
     let known: &[&str] = match command {
         "new" => &["--tags", "--links", "--body"],
         "edit" => &["--body", "--expect-sha256"],
+        "mv" => &["--type", "--title"],
+        "rm" => &["--force"],
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
@@ -91,7 +95,15 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             return Some(with_root(false, |root| Ok(cmd_validate(root))))
         }
         ("show", [id]) if !id.contains(':') => cmd_show,
-        ("new", [kind, _]) if TYPES.contains(kind) => cmd_new,
+        ("new", [kind, _]) if CORE_TYPES.contains(kind) => cmd_new,
+        ("mv", [_])
+            if args
+                .flag("--type")
+                .is_none_or(|kind| CORE_TYPES.contains(&kind)) =>
+        {
+            cmd_mv
+        }
+        ("rm", [_]) => cmd_rm,
         ("tag", [] | [_] | [_, "add" | "rm", ..]) => cmd_tag,
         ("link", [] | [_] | [_, "add" | "rm", ..]) => cmd_link,
         ("links", [_]) => cmd_links,
@@ -301,6 +313,33 @@ fn cmd_edit(root: &Path, args: &Args) -> Result<(), String> {
         args,
         json!({"id": id, "title": title, "body": body}),
         || format!("saved {id}"),
+    );
+    Ok(())
+}
+
+fn cmd_mv(root: &Path, args: &Args) -> Result<(), String> {
+    let id = args.words[0];
+    let path = modify::move_entry(root, id, args.flag("--type"), args.flag("--title"))?;
+    emit(args, json!({"id": id, "path": path}), || {
+        format!("-> {path}")
+    });
+    Ok(())
+}
+
+fn cmd_rm(root: &Path, args: &Args) -> Result<(), String> {
+    let id = args.words[0];
+    let (path, cleared) = modify::delete(root, id, args.force)?;
+    emit(
+        args,
+        json!({"id": id, "path": path, "backlinks_cleared": cleared}),
+        || {
+            let note = if cleared > 0 {
+                format!(" ({cleared} backlink(s) cleaned up)")
+            } else {
+                String::new()
+            };
+            format!("deleted {path}{note}")
+        },
     );
     Ok(())
 }

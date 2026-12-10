@@ -2,3 +2,4 @@
 tests.blackbox.test_validate_show
 tests.blackbox.test_new
 tests.blackbox.test_modify
+tests.blackbox.test_move_delete
