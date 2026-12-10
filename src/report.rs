@@ -1,13 +1,32 @@
-//! How the project `check` commands print their findings.
+//! How `doctor`, `setup` and the project `check` commands print their findings.
 use std::io::IsTerminal;
 
 pub struct Todo {
     pub summary: String,
     pub fix: Option<String>,
+    /// an extra nobody has to act on
+    pub optional: bool,
+}
+
+impl Todo {
+    pub fn new(summary: impl Into<String>, fix: Option<&str>) -> Self {
+        Todo {
+            summary: summary.into(),
+            fix: fix.map(str::to_string),
+            optional: false,
+        }
+    }
+
+    pub fn optional(summary: impl Into<String>, fix: Option<&str>) -> Self {
+        Todo {
+            optional: true,
+            ..Self::new(summary, fix)
+        }
+    }
 }
 
 /// Symbols and colour on a terminal, plain markers anywhere else.
-pub fn print(title: &str, todo: &[Todo]) {
+pub fn print(title: &str, ok: &[String], todo: &[Todo]) {
     let styled = std::io::stdout().is_terminal() && std::env::var("TERM").as_deref() != Ok("dumb");
     // https://no-color.org
     let color = styled && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
@@ -15,20 +34,33 @@ pub fn print(title: &str, todo: &[Todo]) {
         true => format!("\x1b[{code}m{text}\x1b[0m"),
         false => text.to_string(),
     };
-    let (mark, width) = if styled { ("!", 1) } else { ("[todo]", 6) };
-    let indent = " ".repeat(width + 3);
-    println!("{}\n", paint("1", title));
-    for item in todo {
-        let summary = item.summary.replace('\n', &format!("\n{indent}"));
-        println!("  {} {summary}", paint("33", mark));
-        if let Some(fix) = &item.fix {
+    let show = |symbol: &str, plain: &str, code: &str, summary: &str, fix: Option<&str>| {
+        let mark = if styled { symbol } else { plain };
+        let indent = " ".repeat(mark.chars().count() + 3);
+        let summary = summary.replace('\n', &format!("\n{indent}"));
+        println!("  {} {summary}", paint(code, mark));
+        if let Some(fix) = fix {
             println!("{indent}  {}", paint("36", fix));
         }
+    };
+    println!("{}\n", paint("1", title));
+    for item in ok {
+        show("\u{2713}", "[ok]  ", "32", item, None);
     }
-    if !todo.is_empty() {
+    let problems: Vec<&Todo> = todo.iter().filter(|t| !t.optional).collect();
+    for item in &problems {
+        show("!", "[todo]", "33", &item.summary, item.fix.as_deref());
+    }
+    if problems.len() < todo.len() {
+        println!("\n{}", paint("1", "Optional"));
+        for item in todo.iter().filter(|t| t.optional) {
+            show("-", "[opt] ", "2", &item.summary, item.fix.as_deref());
+        }
+    }
+    if !ok.is_empty() || !todo.is_empty() {
         println!();
     }
-    match todo.len() {
+    match problems.len() {
         0 => println!("{}", paint("32", "All clear.")),
         n => {
             let needs = if n == 1 { " needs" } else { "s need" };

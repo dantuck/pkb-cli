@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 
 use crate::repo;
 
-const BEGIN: &str = "<!-- kb:begin (managed by `kb agents init`; edit outside this block) -->";
+pub const BEGIN: &str = "<!-- kb:begin (managed by `kb agents init`; edit outside this block) -->";
 const END: &str = "<!-- kb:end -->";
 const AGENTS_BLOCK: &str = r##"{begin}
 ## Docs and specs (Diataxis + spec-driven)

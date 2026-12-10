@@ -5,7 +5,8 @@
 //! osascript and notify-send post them.
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use sha2::{Digest, Sha256};
 
@@ -310,4 +311,54 @@ pub fn finish_install() -> (bool, String) {
     };
     lines.push(message);
     (ok, lines.join("\n"))
+}
+
+/// The notification permission in `terminal-notifier -diagnose`'s report.
+fn permission(report: &str) -> Option<String> {
+    report.lines().find_map(|line| {
+        let rest = line.trim_start().strip_prefix("authorization")?;
+        let value = rest.trim();
+        (rest.starts_with(char::is_whitespace) && !value.is_empty()).then(|| value.to_lowercase())
+    })
+}
+
+/// What macOS says about the kb reminders app. Asking does not prompt anyone.
+pub fn authorization() -> Option<String> {
+    let mut child = Command::new(binary()?)
+        .arg("-diagnose")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let started = Instant::now();
+    while child.try_wait().ok()?.is_none() {
+        if started.elapsed() > Duration::from_secs(15) {
+            let _ = child.kill();
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let output = child.wait_with_output().ok()?;
+    permission(&String::from_utf8_lossy(&output.stdout))
+}
+
+pub fn built() -> bool {
+    binary().is_some()
+}
+
+/// Whether the stock terminal-notifier.app is there to copy.
+pub fn installable() -> bool {
+    source_app().is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_permission() {
+        let report = "x\n  authorization   Not Requested Yet  \n";
+        assert_eq!(permission(report).as_deref(), Some("not requested yet"));
+        assert_eq!(permission("nothing"), None);
+    }
 }

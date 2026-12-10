@@ -187,14 +187,10 @@ impl Problem {
 
     pub fn todo(&self) -> report::Todo {
         match &self.summary {
-            Some((summary, fix)) => report::Todo {
-                summary: format!("{}: {summary}", self.path),
-                fix: Some(fix.clone()),
-            },
-            None => report::Todo {
-                summary: format!("{}: {}", self.path, self.issue),
-                fix: None,
-            },
+            Some((summary, fix)) => {
+                report::Todo::new(format!("{}: {summary}", self.path), Some(fix))
+            }
+            None => report::Todo::new(format!("{}: {}", self.path, self.issue), None),
         }
     }
 }

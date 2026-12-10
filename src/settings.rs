@@ -70,13 +70,96 @@ fn merge(base: &mut Value, over: Value) {
     }
 }
 
+fn defaults() -> Value {
+    json!({"inbox_triage_days": 14, "fts_default_scope": "core", "auto_push": false,
+        // semantic search is not ported yet, but its settings are not mistakes
+        "semantic": {"enabled": true, "model": "minishlab/potion-base-8M"},
+        "sync": {
+            "memos": {"base_url_env": "PKB_MEMOS_URL", "token_env": "PKB_MEMOS_TOKEN", "inbox_min_length": 280},
+            "gitlab": {"project_env": "PKB_GITLAB_PROJECT", "inbox_all_issues": true},
+            "github": {"repo_env": "PKB_GITHUB_REPO", "inbox_all_issues": true},
+            "beads": {"cli": "bd", "inbox_all": false}}})
+}
+
+/// A value as Python writes it, for messages that match Python kb's.
+pub fn shown(value: &Value) -> String {
+    match value {
+        Value::Null => "None".into(),
+        Value::Bool(true) => "True".into(),
+        Value::Bool(false) => "False".into(),
+        Value::String(text) => format!("'{text}'"),
+        Value::Array(items) => format!(
+            "[{}]",
+            items.iter().map(shown).collect::<Vec<_>>().join(", ")
+        ),
+        other => other.to_string(),
+    }
+}
+
+fn kind(value: &Value) -> &'static str {
+    match value {
+        Value::Bool(_) => "bool",
+        Value::Number(n) if n.is_i64() || n.is_u64() => "int",
+        Value::String(_) => "str",
+        Value::Array(_) => "list",
+        _ => "float",
+    }
+}
+
+fn compare(
+    found: &Map<String, Value>,
+    default: &Map<String, Value>,
+    path: &str,
+    out: &mut Vec<String>,
+) {
+    for (key, value) in found {
+        let at = format!("{path}{key}");
+        let Some(want) = default.get(key) else {
+            out.push(format!("unknown key `{at}` (ignored)"));
+            continue;
+        };
+        match (want, value) {
+            (Value::Object(want), Value::Object(value)) => {
+                compare(value, want, &format!("{at}."), out)
+            }
+            (Value::Object(_), value) => out.push(format!(
+                "`{at}` should be a section, got {} (ignored)",
+                shown(value)
+            )),
+            // null means "never make an inbox stub" here
+            (_, Value::Null) if at == "sync.memos.inbox_min_length" => {}
+            (want, value) => {
+                let wrong = |name| (kind(want) == name) != (kind(value) == name);
+                if wrong("bool") || wrong("int") {
+                    out.push(format!(
+                        "`{at}` should be {}, got {}",
+                        kind(want),
+                        shown(value)
+                    ));
+                }
+            }
+        }
+    }
+}
+
+/// What a config.yml says that kb would silently ignore or misread.
+pub fn problems(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = text
+        .split('\n')
+        .zip(1..)
+        .map(|(line, n)| (line.trim(), n))
+        .filter(|(line, _)| !line.is_empty() && !line.starts_with('#') && !line.contains(':'))
+        .map(|(line, n)| format!("line {n}: '{line}' is not a `key: value` line"))
+        .collect();
+    if let Value::Object(default) = defaults() {
+        compare(&parse(text), &default, "", &mut out);
+    }
+    out
+}
+
 /// The settings of the data repo at `root`.
 pub fn load(root: &Path) -> Value {
-    let mut settings = json!({"sync": {
-        "memos": {"base_url_env": "PKB_MEMOS_URL", "token_env": "PKB_MEMOS_TOKEN", "inbox_min_length": 280},
-        "gitlab": {"project_env": "PKB_GITLAB_PROJECT", "inbox_all_issues": true},
-        "github": {"repo_env": "PKB_GITHUB_REPO", "inbox_all_issues": true},
-        "beads": {"cli": "bd", "inbox_all": false}}});
+    let mut settings = defaults();
     if let Ok(text) = repo::read_text(&root.join(".pkb/config.yml")) {
         merge(&mut settings, Value::Object(parse(&text)));
     }
@@ -94,5 +177,19 @@ mod tests {
         let expected = json!({"auto_push": true, "n": null,
                               "sync": {"memos": {"inbox_min_length": 5}, "gitlab": {"project_env": "X"}}});
         assert_eq!(Value::Object(parse(text)), expected);
+    }
+
+    #[test]
+    fn points_out_what_would_be_ignored() {
+        let text = "auto_push: 1\nsync:\n  memos:\n    inbox_min_length: null\n  gitlab: yes\n  jira:\n    a: b\n";
+        assert_eq!(
+            problems(text),
+            [
+                "`auto_push` should be bool, got 1",
+                "`sync.gitlab` should be a section, got 'yes' (ignored)",
+                "unknown key `sync.jira` (ignored)",
+            ]
+        );
+        assert!(problems("# c\nauto_push: false\nsemantic:\n  model: m\n").is_empty());
     }
 }

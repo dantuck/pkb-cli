@@ -58,7 +58,7 @@ fn text<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 /// A number or string from an API, as text.
-fn plain(value: &Value) -> String {
+pub fn plain(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         Value::Null => "None".into(),
@@ -107,7 +107,7 @@ fn read(path: &Path) -> Result<(Map<String, Value>, String), String> {
 }
 
 /// source_id -> file, for everything already synced from `source`.
-fn mirrors(root: &Path, source: &str) -> HashMap<String, PathBuf> {
+pub fn mirrors(root: &Path, source: &str) -> HashMap<String, PathBuf> {
     let mut found = HashMap::new();
     let mut pending = vec![root.join("sources").join(source)];
     while let Some(dir) = pending.pop() {
@@ -251,7 +251,7 @@ fn mirror_issues(root: &Path, batch: Batch) -> Result<(), String> {
 
 // --------------------------------------------------------------------------- cursors
 
-fn cursors(root: &Path) -> Result<Map<String, Value>, String> {
+pub fn cursors(root: &Path) -> Result<Map<String, Value>, String> {
     let path = root.join(".pkb/cursors.json");
     if !path.exists() {
         return Ok(Map::new());

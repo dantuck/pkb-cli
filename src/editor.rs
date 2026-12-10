@@ -4,17 +4,22 @@ use std::process::Command;
 
 use crate::config;
 
-/// Whether `name` is a program on PATH, or a path to one.
-pub fn which(name: &str) -> bool {
+/// Where a program is, by path or on PATH.
+pub fn find(name: &str) -> Option<std::path::PathBuf> {
     if name.contains(std::path::MAIN_SEPARATOR) {
-        return Path::new(name).is_file();
+        return Path::new(name).is_file().then(|| name.into());
     }
     // Windows programs are found by name without their ".exe"
     let program = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::var_os("PATH").is_some_and(|path| {
-        std::env::split_paths(&path)
-            .any(|dir| dir.join(name).is_file() || dir.join(&program).is_file())
-    })
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .flat_map(|dir| [dir.join(name), dir.join(&program)])
+        .find(|file| file.is_file())
+}
+
+/// Whether `name` is a program on PATH, or a path to one.
+pub fn which(name: &str) -> bool {
+    find(name).is_some()
 }
 
 fn setting() -> Option<String> {

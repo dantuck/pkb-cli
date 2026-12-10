@@ -6,7 +6,7 @@ use std::process::{Command, Output};
 use crate::repo;
 
 /// Derived files the auto-commit must never pick up.
-const EXCLUDES: [&str; 4] = [
+pub const EXCLUDES: [&str; 4] = [
     ".pkb/fts.db",
     "*.md.lock",
     ".pkb/entry-new.lock",
@@ -97,7 +97,7 @@ fn run(root: &Path, args: &[&str]) -> Option<Output> {
         .ok()
 }
 
-fn exclude(root: &Path) {
+pub fn exclude(root: &Path) {
     let path = root.join(".git/info/exclude");
     if !root.join(".git/info").is_dir() {
         return;
