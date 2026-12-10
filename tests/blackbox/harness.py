@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -40,7 +41,7 @@ class KbTestCase(unittest.TestCase):
                 [os.path.join(self.root, d) for d in CONTENT_DIRS]:
             os.makedirs(d, exist_ok=True)
         # only git and the system tools: whatever bd, gh or fzf this machine has must not take part
-        bin_dir = os.path.join(self.tmp, "bin")
+        self.bin = bin_dir = os.path.join(self.tmp, "bin")
         os.makedirs(bin_dir)
         os.symlink(shutil.which("git"), os.path.join(bin_dir, "git"))
         self.env = {
@@ -53,6 +54,39 @@ class KbTestCase(unittest.TestCase):
         }
         for repo in (self.root, self.project):
             self.git("init", "--quiet", cwd=repo)
+        # These would act on the real login session if kb reached them, so every test gets stand-ins.
+        # kb must find them on PATH: an absolute path would get past this.
+        for name in ("launchctl", "systemctl", "loginctl", "osascript", "notify-send", "terminal-notifier",
+                     "open", "xdg-open"):
+            self.fake(name)
+
+    def fake(self, name, code=""):
+        """Put a program called `name` on kb's PATH. It logs its arguments, then runs the Python `code`
+        (with `args`, `state`, a dict kept between calls, and `json` in scope)."""
+        path = os.path.join(self.bin, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f"""#!{sys.executable}
+import json, os, sys
+name, args, base = {name!r}, sys.argv[1:], {self.tmp!r}
+with open(os.path.join(base, name + ".calls"), "a") as log:
+    log.write(json.dumps(args) + "\\n")
+state_path = os.path.join(base, name + ".state")
+state = json.load(open(state_path)) if os.path.exists(state_path) else {{}}
+try:
+{textwrap.indent(code or "pass", "    ")}
+finally:
+    with open(state_path, "w") as f:
+        json.dump(state, f)
+""")
+        os.chmod(path, 0o755)
+
+    def calls(self, name):
+        """The argument list of every run of the fake `name`."""
+        path = os.path.join(self.tmp, name + ".calls")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [json.loads(line) for line in f]
 
     def git(self, *args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd or self.root, env=self.env, check=True,
