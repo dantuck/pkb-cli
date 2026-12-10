@@ -1,0 +1,103 @@
+---
+id: 0004
+title: "Port kb to Rust and migrate existing installs"
+status: approved
+created: "2026-12-10T09:59:00.706117-07:00"
+updated: "2026-12-10T09:59:46.967217-07:00"
+tags: [pkb-cli]
+---
+
+# Port kb to Rust and migrate existing installs
+
+## Problem
+
+`kb` needs Python and `uv` or `pipx` on every machine, and its behaviour changes with the Python
+version underneath it (see spec 0003). A single native binary removes both. Existing installs must
+get there through the `kb update` they already have.
+
+## Goals
+
+- `kb` is a native Rust binary with the same commands, output and data.
+- An existing install moves to it with `kb update`, with nothing to repair by hand.
+- A failed move leaves a working `kb`.
+
+## Non-goals
+
+- New features, or changes to commands, `--json` output or the data repo format.
+- Rewriting the Cloudflare Worker or the web pages. They are embedded in the binary as they are.
+
+## What an existing install does today
+
+`kb update` reads the latest release tag, runs `uv tool install --force git+...@vX.Y.Z` (or `pipx`),
+then runs `kb service refresh` and `kb remind push deploy --ask` from what it just installed. A
+source checkout runs `git pull` instead. So a release that cannot be installed by `uv` breaks every
+install that has not moved yet.
+
+These point at the Python install and would break when it is removed:
+
+- launchd and systemd units (`python -m pkb_cli ...`).
+- The pre-commit hook in each data repo (`python -m pkb_cli.validate_frontmatter`).
+- The Claude Code skill, a symlink into the installed package.
+
+## Requirements
+
+- R1: A trial binary runs on every machine that uses `kb`, including the work computer.
+  - Accept: it downloads, runs and reaches `api.github.com` through Zscaler. Nothing else starts
+    until this passes.
+- R2: The binary matches the Python `kb`.
+  - Accept: one black-box test suite passes against both, covering every command, `--json` output
+    and files written. The web UI, sync, reminders and semantic search are included.
+- R3: HTTPS is verified by the operating system.
+  - Accept: update, sync and reminders work on the Zscaler network with no extra to install.
+- R4: Releases carry a binary and checksum for each supported platform, tagged `vX.Y.Z` as now.
+- R5: `kb update` from any released Python version ends on the binary.
+  - Accept: tested from the current release and from the oldest one still in use, with `uv` and
+    with `pipx`.
+- R6: The move repoints services, known pre-commit hooks and the skill before removing Python.
+  - Accept: after it, `kb doctor` is clean, and committing in a data repo runs validation.
+- R7: A failed move changes nothing that matters.
+  - Accept: with the download blocked, a bad checksum, or a binary that will not start, the Python
+    `kb` still works, says why, and tries again on the next update.
+- R8: The binary updates itself.
+  - Accept: `kb update` verifies the checksum and replaces itself, keeping the old binary if the
+    new one fails to start.
+
+## Design
+
+- **Port, then cut over once.** Rust is built beside `pkb_cli/` on the `rust-port` branch. Nothing
+  ships to users until R2 passes.
+- **Bridge release.** The cutover release is still a Python package that `uv` can install, holding
+  the whole Python `kb` plus a `migrate` step. `kb service refresh`, which old updates already run,
+  starts it. It downloads the binary, checks it, repoints everything, then uninstalls the Python
+  tool. If any step fails, the Python `kb` stays.
+- **After the bridge**, the root `pyproject.toml` stays installable as a small downloader, for
+  installs that skipped the bridge. It cannot be removed while old installs may exist.
+- **Downloads in the bridge** must work behind Zscaler without `system-certs`, so they use the
+  operating system's tools (`curl`) rather than Python's TLS.
+- **Source checkouts** are told to build with `cargo` and run `kb migrate` themselves.
+- Decision record: [0002](../decisions/0002-rewrite-kb-in-rust-and-move-installs-through-a-python-bridge.md).
+
+## Tasks
+
+- [ ] T1: Trial binary built by CI, and run on every machine (R1) [bd:kb-b7x]
+- [ ] T2: Black-box test suite that passes against the Python `kb` (R2) [bd:kb-vz3]
+- [ ] T3: Port the data repo core: entries, frontmatter, ids, links, validation, index, search (R2) [bd:kb-l53]
+- [ ] T4: Port todos, specs, decision records, project docs and agent files (R2) [bd:kb-e7x]
+- [ ] T5: Port sync, reminders, notifications and the Worker deploy (R2, R3) [bd:kb-wm5]
+- [ ] T6: Port the web UI server, services, setup and doctor (R2) [bd:kb-vyy]
+- [ ] T7: Port semantic search (R2) [bd:kb-au6]
+- [ ] T8: Publish binaries and checksums on release (R4) [bd:kb-kdw]
+- [ ] T9: Self-update (R8) [bd:kb-4do]
+- [ ] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
+- [ ] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
+- [ ] T12: Update the install script and docs [bd:kb-ili]
+
+## Open questions
+
+- Which platforms? What is the work computer, and is Windows needed?
+- Will the work computer run an unsigned binary? On a Mac, is an Apple developer signature needed?
+- Can hooks in data repos that `kb` does not know about be found? If not, how long should the Python
+  environment be kept for them?
+- What is the oldest version still installed anywhere?
+- Spec 0003 (`system-certs`) is not yet confirmed at work. Ship it first, so the work computer can
+  update at all?

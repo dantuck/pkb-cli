@@ -10,3 +10,4 @@ build/
 node_modules/
 pnpm-lock.yaml
 uv.lock
+target/

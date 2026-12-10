@@ -1,0 +1,13 @@
+[package]
+name = "kb"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+ureq = { version = "3", features = ["platform-verifier"] }
+
+[profile.release]
+lto = true
+strip = true
