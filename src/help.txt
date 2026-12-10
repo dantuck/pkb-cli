@@ -1,0 +1,962 @@
+=== kb
+usage: kb [-h] [--version] <command> ...
+
+A CLI for a Diataxis-based personal knowledge base: search, create, triage, and sync your notes.
+
+options:
+  -h, --help    show this help message and exit
+  --version     show program's version number and exit
+
+commands:
+  <command>
+    search      search indexed content
+    new         scaffold a new core entry
+    journal     open or create a journal entry
+    inbox       list inbox contents with age
+    triage      flag inbox items overdue for triage
+    sync        pull in beads / github / gitlab / memos
+    push        push the data repo's commits to its upstream
+    index       rebuild or refresh the FTS5 search index
+    validate    check frontmatter, id, and link integrity
+    links       show forward links and backlinks for an entry
+    show        print an entry's full content by id
+    tags        list every tag in use
+    tag         view, add, or remove tags on an entry
+    link        view, add, or remove links (forward references) on an entry
+    rm          delete an entry
+    recent      list the notes changed most recently
+    edit        replace an entry's body
+    mv          move an entry to a different Diataxis type and/or rename it
+    todo        list open bd (beads) TODOs, sorted by priority
+    remind      list or announce TODOs that are due; schedule the check
+                (launchd/systemd)
+    bd          run any bd command against the resolved data repo (e.g. kb bd
+                show kb-nux, kb bd close kb-nux)
+    secrets     edit encrypted memos/gitlab/github credentials via sops
+    config      view or set kb's own machine-local preferences (currently:
+                editor)
+    setup       guided onboarding: PATH install, optional deps, pre-commit
+                hook, index, bd store
+    web (open)  run the local web UI, or open it if already running
+    service     install/uninstall a login service for `kb web`
+                (launchd/systemd)
+    sync-service
+                install/uninstall a recurring `kb sync` timer
+                (launchd/systemd)
+    doctor      diagnose issues (read-only, never writes anything)
+    health      whether sync, reminders and the web UI have been working
+                (read-only)
+    update      check for and pull kb tool updates
+    help        show this help message
+    project     scaffold and inspect a project's Diataxis docs
+    spec        manage specs in docs/specs/
+    adr         manage decision records in docs/decisions/
+    agents      create and check AGENTS.md / CLAUDE.md for a project
+    docs        create, check and search a project's docs/ pages
+    folders     browse and search documentation in other folders
+
+examples:
+  kb new how-to "Tailscale sidecar config for Synology"
+  kb search tailscale --type how-to
+  kb sync all && kb triage
+  kb setup --yes
+  kb update
+
+kb operates on a data repo found by walking up from the current directory to a
+.pkb/ directory. Run 'kb <command> -h' for details on a specific command.
+=== search
+usage: kb search [-h] [--type {tutorial,how-to,reference,explanation}]
+                 [--tag TAG] [--all] [--project NAME] [--plain] [--json]
+                 [--keyword | --semantic]
+                 query
+
+Search indexed content. By default keyword (FTS5) and semantic matches are combined when the optional `semantic` extra is installed; otherwise keyword only.
+
+positional arguments:
+  query                 search terms (bare words match as prefixes; FTS5 match
+                        syntax also works)
+
+options:
+  -h, --help            show this help message and exit
+  --type {tutorial,how-to,reference,explanation}
+                        restrict to one Diataxis type
+  --tag TAG             restrict to entries with this tag
+  --all                 include journal/inbox/sources (default: core content
+                        only)
+  --project NAME        search only this added folder's pages (see `kb folders
+                        list`)
+  --plain               force the plain list even if fzf + a terminal make
+                        interactive mode available
+  --json                machine-readable output; implies --plain
+  --keyword             FTS5 keyword match only (exact words/prefixes, FTS5
+                        syntax)
+  --semantic            rank by meaning only (needs the `semantic` extra);
+                        errors if unavailable
+
+if fzf is installed and you're in a real terminal, this opens an interactive picker by default: select a result (with a live file preview), then an action (view/edit/links). --plain always skips it.
+=== new
+usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
+              {tutorial,how-to,reference,explanation} title
+
+Scaffold a new core entry with valid frontmatter.
+
+positional arguments:
+  {tutorial,how-to,reference,explanation}
+                        Diataxis type
+  title                 entry title
+
+options:
+  -h, --help            show this help message and exit
+  --tags TAG,TAG        comma-separated initial tags
+  --links ID,ID         comma-separated ids of related entries (must already
+                        exist)
+  --body TEXT           initial body text, after the title heading
+  --json                machine-readable output: {id, path, type, title}
+
+  kb new how-to "Tailscale sidecar config" --tags networking,tailscale --links 2026-08-20-0900 --body "first draft notes..."
+=== journal
+usage: kb journal [-h] [-m [TEXT]] [--tag TAG] [--plain] [--json]
+                  [--before DATE] [--limit LIMIT]
+                  [DATE] [MONTH]
+
+Open or create a journal entry.
+
+positional arguments:
+  DATE                  YYYY-MM-DD, 'today' (default), 'list' to list past
+                        entries, or 'rollup' to generate a monthly summary
+  MONTH                 YYYY-MM, only used with `rollup` (default: last month)
+
+options:
+  -h, --help            show this help message and exit
+  -m [TEXT], --add [TEXT]
+                        append TEXT as a timestamped line; with no TEXT, open
+                        a scratch buffer in $EDITOR for multiline input
+                        instead
+  --tag TAG             list past entries tagged TAG instead of opening one
+  --plain               force opening/creating today's entry directly,
+                        skipping the interactive picker
+  --json                machine-readable result for -m/--add and `rollup`
+  --before DATE         with `list`: only entries older than this YYYY-MM-DD
+  --limit LIMIT         with `list`: how many entries (default 20)
+
+with no DATE (the default), and if fzf is installed and you're in a real terminal, this opens an interactive picker over past entries (today included, created on selection if it doesn't exist yet), with on-this-day entries (1 week/month/year+ ago) pinned to the top. --plain always skips it and opens/creates today's entry directly, printing on-this-day and nearby entries for context.
+
+-m/--add TEXT appends a timestamped line instead of opening the entry -- no frontmatter to deal with, works whether it exists yet or not:
+  kb journal -m "fixed the flaky test"
+  kb journal 2026-08-30 -m "forgot to log this"
+
+-m/--add with no TEXT opens a blank scratch buffer in $EDITOR instead -- for multiline input -- and appends whatever you save as one timestamped block, again without touching the entry's frontmatter:
+  kb journal -m
+
+--tag TAG lists past entries carrying TAG, newest first, for browsing one theme across time:
+  kb journal --tag homelab
+
+`rollup` generates/refreshes a browsable month-at-a-glance page at journal/summaries/YYYY-MM.md (every day's entry concatenated, plus a tag-frequency line) -- defaults to last month if MONTH is omitted:
+  kb journal rollup
+  kb journal rollup 2026-07
+
+`list` prints the dates that have entries, newest first, without creating anything (--json includes each body; --before pages back):
+  kb journal list --limit 20 --before 2026-07-01
+=== inbox
+usage: kb inbox [-h] [--plain] [--json]
+                [id] [{promote,redirect,discard}]
+                [{tutorial,how-to,reference,explanation}]
+
+List inbox contents with age.
+
+positional arguments:
+  id                    inbox item id -- with an action, resolve it non-
+                        interactively
+  {promote,redirect,discard}
+  {tutorial,how-to,reference,explanation}
+                        Diataxis type, required for `promote`
+
+options:
+  -h, --help            show this help message and exit
+  --plain               force the plain list even if fzf + a terminal make
+                        interactive mode available
+  --json                machine-readable output: the item list, or the result
+                        of promote/redirect/discard
+
+with no arguments, and if fzf is installed and you're in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then promote (to a Diataxis type), redirect (into that day's journal entry), or discard -- resolving it, not just reporting on it. --plain always skips it, falling back to a plain list.
+
+for scripted/non-interactive use (no picker available), resolve one item directly by id instead:
+  kb inbox <id> promote how-to     move into core content as that type
+  kb inbox <id> redirect           append into that day's journal entry
+  kb inbox <id> discard            delete it outright
+=== triage
+usage: kb triage [-h] [--json]
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== sync
+usage: kb sync [-h] [{beads,github,gitlab,memos,all}]
+
+positional arguments:
+  {beads,github,gitlab,memos,all}
+                        which source to sync (default: all)
+
+options:
+  -h, --help            show this help message and exit
+=== push
+usage: kb push [-h]
+
+Push whatever `kb`'s auto-commit has accumulated to the data repo's configured
+upstream. Never guesses a remote -- if none is configured, set one once with
+`git push -u <remote> <branch>`. To push automatically after every auto-commit
+instead, set `auto_push: true` in .pkb/config.yml.
+
+options:
+  -h, --help  show this help message and exit
+=== index
+usage: kb index [-h] [--full]
+
+options:
+  -h, --help  show this help message and exit
+  --full      rebuild from scratch instead of incrementally
+=== validate
+usage: kb validate [-h]
+
+options:
+  -h, --help  show this help message and exit
+=== links
+usage: kb links [-h] [--json] id
+
+positional arguments:
+  id          entry id, e.g. 2026-08-31-1423
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== show
+usage: kb show [-h] [--json] id
+
+positional arguments:
+  id          entry id, e.g. 2026-08-31-1423, or a page in an added folder:
+              my-app:how-to/deploy
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output ({id, path, frontmatter, body}; pages
+              have no frontmatter)
+=== tags
+usage: kb tags [-h] [--json]
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== tag
+usage: kb tag [-h] [--json] [id] [{add,rm}] [TAG ...]
+
+View, add, or remove tags on an entry -- the sanctioned way to change `tags` (never hand-edit frontmatter). Anything left out (the id, or which tags to add/remove) opens an fzf picker instead, when fzf is installed and you're in a real terminal.
+
+positional arguments:
+  id          entry id, e.g. 2026-08-31-1423 (omit for an fzf picker)
+  {add,rm}
+  TAG         tag(s) to add/remove (omit for an fzf picker)
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+
+  kb tag 2026-08-31-1423                  list current tags
+  kb tag 2026-08-31-1423 add networking homelab
+  kb tag 2026-08-31-1423 rm homelab
+  kb tag                                  pick an entry, then list its tags
+  kb tag 2026-08-31-1423 add              pick tags: multi-select existing ones,
+                                           or type new ones (comma-separated)
+  kb tag 2026-08-31-1423 rm                pick which current tags to remove
+=== link
+usage: kb link [-h] [--json] [id] [{add,rm}] [TARGET_ID ...]
+
+View, add, or remove links on an entry -- the sanctioned way to change `links` (never hand-edit frontmatter). With no action, same as `kb links` (forward links + backlinks). Anything left out (the id, or which entries to link/unlink) opens an fzf picker instead, when fzf is installed and you're in a real terminal.
+
+positional arguments:
+  id          entry id, e.g. 2026-08-31-1423 (omit for an fzf picker)
+  {add,rm}
+  TARGET_ID   id(s) to link/unlink (omit for an fzf picker)
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+
+  kb link 2026-08-31-1423                        forward links + backlinks
+  kb link 2026-08-31-1423 add 2026-08-20-0900
+  kb link 2026-08-31-1423 rm 2026-08-20-0900
+  kb link                                        pick an entry, show its links
+  kb link 2026-08-31-1423 add                    multi-select entries to link to
+  kb link 2026-08-31-1423 rm                     multi-select links to remove
+=== rm
+usage: kb rm [-h] [--force] [--json] id
+
+Delete an entry by id -- the sanctioned way to remove a file created under the Diataxis structure (deleting it directly would leave the search index and any backlinks stale).
+
+positional arguments:
+  id          entry id, e.g. 2026-08-31-1423
+
+options:
+  -h, --help  show this help message and exit
+  --force     delete even if other entries still link to it, cleaning up those
+              links
+  --json      machine-readable output
+
+  kb rm 2026-08-31-1423             delete it (refuses if other entries link to it)
+  kb rm 2026-08-31-1423 --force     delete it, also removing it from any
+                                     other entry's `links`
+=== recent
+usage: kb recent [-h] [--limit N] [--json]
+
+options:
+  -h, --help  show this help message and exit
+  --limit N   how many (default: 20)
+  --json      machine-readable output: [{id, title, type, path, updated,
+              excerpt}]
+=== edit
+usage: kb edit [-h] --body TEXT [--expect-sha256 HEX] [--json] id
+
+Replace an entry's body (everything after the frontmatter) without an editor,
+for scripts and other front ends.
+
+positional arguments:
+  id                   entry id, e.g. 2026-08-31-1423
+
+options:
+  -h, --help           show this help message and exit
+  --body TEXT          the whole new body
+  --expect-sha256 HEX  only save if the current body has this SHA-256 (it
+                       hasn't changed meanwhile)
+  --json               machine-readable output: {id, title, body}
+=== mv
+usage: kb mv [-h] [--type {tutorial,how-to,reference,explanation}]
+             [--title TITLE] [--json]
+             id
+
+Move a core entry (tutorial/how-to/reference/explanation) to a different Diataxis type and/or rename its title -- the sanctioned way to fix a miscategorized or mistitled file, since moving it yourself would desync `type` from the directory it lives in. Inbox items use `kb inbox <id> promote` instead.
+
+positional arguments:
+  id                    entry id, e.g. 2026-08-31-1423
+
+options:
+  -h, --help            show this help message and exit
+  --type {tutorial,how-to,reference,explanation}
+                        new Diataxis type
+  --title TITLE         new title
+  --json                machine-readable output
+
+  kb mv 2026-08-31-1423 --type how-to             recategorize
+  kb mv 2026-08-31-1423 --title "New title"        rename
+  kb mv 2026-08-31-1423 --type how-to --title "New title"
+=== todo
+usage: kb todo [-h] [--all] [--plain] [--json] [-a [TITLE]] [-d TEXT] [-p 0-4]
+               [-t TYPE] [-l LABELS] [--due WHEN]
+               [snooze|unsnooze|due ...]
+
+List open bd (beads) TODOs, sorted by priority.
+
+positional arguments:
+  snooze|unsnooze|due   `snooze ID WHEN`, `unsnooze ID`, or `due ID WHEN|none`
+
+options:
+  -h, --help            show this help message and exit
+  --all                 include closed issues
+  --plain               force the plain list even if fzf + a terminal make
+                        interactive mode available
+  --json                machine-readable output (bd's own issue JSON); implies
+                        --plain; also the result of -a/--add and
+                        snooze/unsnooze/due
+  -a [TITLE], --add [TITLE]
+                        create a new TODO with TITLE; with no TITLE, open bd's
+                        interactive form
+  -d TEXT, --description TEXT
+                        description for -a/--add
+  -p 0-4, --priority 0-4
+                        priority for -a/--add (default: 2)
+  -t TYPE, --type TYPE  issue type for -a/--add
+                        (bug|feature|task|epic|chore|decision; default: task)
+  -l LABELS, --labels LABELS
+                        comma-separated labels for -a/--add
+  --due WHEN            due date to be reminded at, for -a/--add (30m, 2h, 3d,
+                        tomorrow, friday, 5pm, 2026-11-02)
+
+if fzf is installed and you're in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then an action (show/close/comment). --plain always skips it; --json prints bd's own issue JSON instead (implies --plain).
+
+otherwise (or with --plain/--json), act on one with `kb bd`, which points any bd command at the resolved data repo the same way this command does:
+  kb bd show <id>              full details
+  kb bd comment <id> "..."      log progress
+  kb bd close <id>              mark done
+  kb bd update <id> --priority <0-4>
+see `bd --help` (or `kb bd <command> --help`) for the full bd surface.
+
+-a/--add TITLE creates a new one -- fast, but still ticket-shaped:
+  kb todo -a "fix the flaky test" -p 1 -t bug -d "fails ~1/10 runs in CI"
+-a/--add with no TITLE opens bd's interactive form instead, for filling in every field (title, description, type, priority, labels, ...) by hand:
+  kb todo -a
+=== remind
+usage: kb remind [-h] [--interval-minutes MIN] [--repeat-hours H] [--repo DIR]
+                 [{list,check,test,install,uninstall,status,push}] [ARG ...]
+
+Remind you of TODOs that have come due. With no action, lists them. `check` posts a desktop notification for each one not yet announced (overdue ones repeat every --repeat-hours until closed or snoozed) -- `install` schedules it on a timer.
+
+positional arguments:
+  {list,check,test,install,uninstall,status,push}
+  ARG                   for `push`: init [dir] | deploy | setup <worker-url> |
+                        sync | status | off
+
+options:
+  -h, --help            show this help message and exit
+  --interval-minutes MIN
+                        how often to run `kb remind check` (default: 5;
+                        install only)
+  --repeat-hours H      re-announce a still-overdue TODO after this long
+                        (default: 4; check only)
+  --repo DIR            data repo to watch (default: cwd's repo, falling back
+                        to the central ~/.pkb; install only)
+
+  kb todo -a "review the vendor email" --due 'tomorrow 9am'
+  kb remind                           what's due right now
+  kb remind install                   check every 5 minutes, notify on due
+  kb remind test                      send a test notification (and say how to fix it if not)
+  kb todo snooze <id> 1h              hide it, remind me again in an hour
+  kb remind push deploy               set up (or update) the Cloudflare Worker that pushes to your phone
+  kb remind push init                 just copy its source out, to deploy by hand
+  kb remind push setup <url>          point kb at a Worker you deployed yourself
+  kb remind push devices [rm <id>]    list the phones that get alerts, or remove one
+  kb remind status | uninstall
+=== bd
+usage: kb bd [-h] ...
+
+positional arguments:
+  bd_args     arguments passed straight to bd
+
+options:
+  -h, --help  show this help message and exit
+=== secrets
+usage: kb secrets [-h]
+
+options:
+  -h, --help  show this help message and exit
+=== config
+usage: kb config [-h] {editor} [VALUE]
+
+View or set kb's own machine-local preferences (currently just: editor).
+Separate from a data repo's .pkb/config.yml, which is committed and shared.
+
+positional arguments:
+  {editor}    which preference
+  VALUE       new value to save (omit to show the current one and its source)
+
+options:
+  -h, --help  show this help message and exit
+=== setup
+usage: kb setup [-h] [-y] [--no-install]
+
+Guided onboarding. Bootstraps a central kb at ~/.pkb if no data repo is found,
+then walks through installing kb onto PATH, the Claude Code skill, and any
+missing optional CLI deps (bd/beads, glab, gh, rg, fzf, sops) via brew --
+asking before each -- before wiring up the pre-commit hook, search index, and
+local bd store. Safe to re-run any time; every step is idempotent.
+
+options:
+  -h, --help    show this help message and exit
+  -y, --yes     skip prompts and accept defaults (for scripted installs)
+  --no-install  never install tools with brew, even with --yes or no terminal;
+                just list what's missing
+=== web
+usage: kb web [-h] [--port PORT] [--no-open]
+
+Run the local web UI: a browser-based feed + quick-capture view over the same
+data repo the CLI operates on. Binds 127.0.0.1 only. Runs in the foreground
+until Ctrl-C.
+
+options:
+  -h, --help   show this help message and exit
+  --port PORT  port to bind (default: 4173)
+  --no-open    don't open a browser tab (used by `kb service`, so a login-
+               scoped background instance doesn't pop a tab on every boot)
+=== open
+usage: kb web [-h] [--port PORT] [--no-open]
+
+Run the local web UI: a browser-based feed + quick-capture view over the same
+data repo the CLI operates on. Binds 127.0.0.1 only. Runs in the foreground
+until Ctrl-C.
+
+options:
+  -h, --help   show this help message and exit
+  --port PORT  port to bind (default: 4173)
+  --no-open    don't open a browser tab (used by `kb service`, so a login-
+               scoped background instance doesn't pop a tab on every boot)
+=== service
+usage: kb service [-h] [--port PORT] [--repo DIR]
+                  {install,uninstall,status,refresh}
+
+Run `kb web` as a login-scoped background service, so it's always reachable at http://127.0.0.1:PORT without running `kb web` by hand. Generates and loads a launchd LaunchAgent (macOS) or a systemd --user unit (Linux) -- both still bind 127.0.0.1 only, same as `kb web` itself.
+
+positional arguments:
+  {install,uninstall,status,refresh}
+
+options:
+  -h, --help            show this help message and exit
+  --port PORT           port to bind (default: 4173; install only)
+  --repo DIR            data repo to serve (default: resolved the same way
+                        `kb` normally does -- cwd's repo, falling back to the
+                        central ~/.pkb; install only)
+
+  kb service install                  install + start, serving the current repo
+  kb service install --port 8080
+  kb service install --repo ~/notes   point the service at a specific data repo
+  kb service status
+  kb service refresh                  repoint installed web/sync services at this install and restart them
+  kb service uninstall
+=== sync-service
+usage: kb sync-service [-h] [--interval-minutes MIN] [--repo DIR]
+                       {install,uninstall,status}
+
+Run `kb sync` on a recurring interval instead of by hand or via a Claude Code slash command. Generates and loads a launchd LaunchAgent with StartInterval (macOS) or a systemd --user timer (Linux).
+
+positional arguments:
+  {install,uninstall,status}
+
+options:
+  -h, --help            show this help message and exit
+  --interval-minutes MIN
+                        how often to run `kb sync` (default: 60; install only)
+  --repo DIR            data repo to sync (default: resolved the same way `kb`
+                        normally does -- cwd's repo, falling back to the
+                        central ~/.pkb; install only)
+
+  kb sync-service install                       every 60 minutes, current repo
+  kb sync-service install --interval-minutes 15
+  kb sync-service install --repo ~/notes         point at a specific data repo
+  kb sync-service status
+  kb sync-service uninstall
+=== doctor
+usage: kb doctor [-h]
+
+options:
+  -h, --help  show this help message and exit
+=== health
+usage: kb health [-h] [--json]
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== update
+usage: kb update [-h] [--check]
+
+options:
+  -h, --help  show this help message and exit
+  --check     only check, don't pull even if behind
+=== help
+usage: kb help [-h]
+
+options:
+  -h, --help  show this help message and exit
+=== project
+usage: kb project [-h] [--dir DIR] [--json] {init,status}
+
+Set up docs/{tutorials,how-to,reference,explanation,specs,decisions} in a code
+project, or report on them.
+
+positional arguments:
+  {init,status}
+
+options:
+  -h, --help     show this help message and exit
+  --dir DIR      project directory (default: cwd's project root)
+  --json         machine-readable output
+=== spec
+usage: kb spec [-h] <action> ...
+
+Create and track specs. They are plain markdown committed with the project, so
+they survive sessions.
+
+positional arguments:
+  <action>
+    new       create a spec
+    list      list specs
+    show      print a spec
+    status    show or change a spec's status
+    renumber  give a spec the next free id (after a merge duplicated one)
+    task      tick (or untick) a task
+    resume    active specs and their next open task
+    todos     create a bd issue for every open task
+
+options:
+  -h, --help  show this help message and exit
+
+statuses: draft, approved, implementing, done, superseded, abandoned
+=== spec-new
+usage: kb spec new [-h] [--dir DIR] [--json] [--tags TAG,TAG] [--problem TEXT]
+                   title
+
+create a spec
+
+positional arguments:
+  title           title
+
+options:
+  -h, --help      show this help message and exit
+  --dir DIR       project directory (default: cwd's project root)
+  --json          machine-readable output
+  --tags TAG,TAG  comma-separated tags
+  --problem TEXT  fill in the Problem section
+=== spec-list
+usage: kb spec list [-h] [--dir DIR] [--json] [--status STATUS] [--all]
+
+list specs
+
+options:
+  -h, --help       show this help message and exit
+  --dir DIR        project directory (default: cwd's project root)
+  --json           machine-readable output
+  --status STATUS  only this status
+  --all            every folder added with `kb folders`
+=== spec-show
+usage: kb spec show [-h] [--dir DIR] [--json] ref
+
+print a spec
+
+positional arguments:
+  ref         id (3 or 0003) or a unique slug fragment
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== spec-status
+usage: kb spec status [-h] [--dir DIR] [--json] [--by ID] [--force]
+                      [--expect-sha256 HASH]
+                      ref [status]
+
+show or change a spec's status
+
+positional arguments:
+  ref                   id (3 or 0003) or a unique slug fragment
+  status                the new status (omit to just show it)
+
+options:
+  -h, --help            show this help message and exit
+  --dir DIR             project directory (default: cwd's project root)
+  --json                machine-readable output
+  --by ID               with superseded: the replacing doc
+  --force               skip the lifecycle gates
+  --expect-sha256 HASH  change nothing unless the file still has the hash
+                        `show --json` gave
+=== spec-renumber
+usage: kb spec renumber [-h] [--dir DIR] [--json] ref
+
+give a spec the next free id (after a merge duplicated one)
+
+positional arguments:
+  ref         id (3 or 0003) or a unique slug fragment
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== spec-task
+usage: kb spec task [-h] [--dir DIR] [--json] [--undo] ref task
+
+tick (or untick) a task
+
+positional arguments:
+  ref         id (3 or 0003) or a unique slug fragment
+  task        task id (T3 or 3)
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+  --undo      untick instead of tick
+=== spec-resume
+usage: kb spec resume [-h] [--dir DIR] [--json] [--quiet]
+
+active specs and their next open task
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+  --quiet     print nothing when no spec is active
+=== spec-todos
+usage: kb spec todos [-h] [--dir DIR] [--json] ref
+
+create a bd issue for every open task
+
+positional arguments:
+  ref         id (3 or 0003) or a unique slug fragment
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== adr
+usage: kb adr [-h] <action> ...
+
+Create and track decision records. They are plain markdown committed with the
+project, so they survive sessions.
+
+positional arguments:
+  <action>
+    new       create a decision record
+    list      list decision records
+    show      print a decision record
+    status    show or change a decision record's status
+    renumber  give a decision record the next free id (after a merge
+              duplicated one)
+
+options:
+  -h, --help  show this help message and exit
+
+statuses: proposed, accepted, deprecated, superseded
+=== adr-new
+usage: kb adr new [-h] [--dir DIR] [--json] [--tags TAG,TAG] title
+
+create a decision record
+
+positional arguments:
+  title           title
+
+options:
+  -h, --help      show this help message and exit
+  --dir DIR       project directory (default: cwd's project root)
+  --json          machine-readable output
+  --tags TAG,TAG  comma-separated tags
+=== adr-list
+usage: kb adr list [-h] [--dir DIR] [--json] [--status STATUS]
+
+list decision records
+
+options:
+  -h, --help       show this help message and exit
+  --dir DIR        project directory (default: cwd's project root)
+  --json           machine-readable output
+  --status STATUS  only this status
+=== adr-show
+usage: kb adr show [-h] [--dir DIR] [--json] ref
+
+print a decision record
+
+positional arguments:
+  ref         id (3 or 0003) or a unique slug fragment
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== adr-status
+usage: kb adr status [-h] [--dir DIR] [--json] [--by ID] [--force]
+                     [--expect-sha256 HASH]
+                     ref [status]
+
+show or change a decision record's status
+
+positional arguments:
+  ref                   id (3 or 0003) or a unique slug fragment
+  status                the new status (omit to just show it)
+
+options:
+  -h, --help            show this help message and exit
+  --dir DIR             project directory (default: cwd's project root)
+  --json                machine-readable output
+  --by ID               with superseded: the replacing doc
+  --force               skip the lifecycle gates
+  --expect-sha256 HASH  change nothing unless the file still has the hash
+                        `show --json` gave
+=== adr-renumber
+usage: kb adr renumber [-h] [--dir DIR] [--json] ref
+
+give a decision record the next free id (after a merge duplicated one)
+
+positional arguments:
+  ref         id (3 or 0003) or a unique slug fragment
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== agents
+usage: kb agents [-h] <action> ...
+
+AGENTS.md holds shared agent instructions plus a managed kb workflow block;
+CLAUDE.md imports it with @AGENTS.md.
+
+positional arguments:
+  <action>
+    init      create or refresh AGENTS.md and CLAUDE.md
+    check     report AGENTS.md / CLAUDE.md problems (read-only)
+
+options:
+  -h, --help  show this help message and exit
+=== agents-init
+usage: kb agents init [-h] [--dir DIR] [--json] [--link] [--hook] [--guard]
+
+create or refresh AGENTS.md and CLAUDE.md
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+  --link      prepend @AGENTS.md to an existing CLAUDE.md that lacks it
+  --hook      add a Claude Code SessionStart hook running `kb spec resume` to
+              .claude/settings.json
+  --guard     add permissions.ask rules so Claude Code asks you before an
+              agent approves a spec or uses --force
+=== agents-check
+usage: kb agents check [-h] [--dir DIR] [--json]
+
+report AGENTS.md / CLAUDE.md problems (read-only)
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== docs
+usage: kb docs [-h] <action> ...
+
+Work with a code project's Diataxis pages (plain markdown under docs/).
+
+positional arguments:
+  <action>
+    new       add a page from a skeleton
+    check     misfiled, unlinked or step-heavy pages, broken links, duplicate
+              ids
+    search    AND-search docs/ pages, best match first
+
+options:
+  -h, --help  show this help message and exit
+
+  kb docs new how-to "Deploy to staging"
+  kb docs check
+  kb docs search "rate limit"
+=== docs-new
+usage: kb docs new [-h] [--dir DIR] [--json]
+                   {tutorial,how-to,reference,explanation} title
+
+Add a page in the right quadrant.
+
+positional arguments:
+  {tutorial,how-to,reference,explanation}
+                        Diataxis type
+  title                 page title
+
+options:
+  -h, --help            show this help message and exit
+  --dir DIR             project directory (default: cwd's project root)
+  --json                machine-readable output
+=== docs-check
+usage: kb docs check [-h] [--dir DIR] [--json]
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR   project directory (default: cwd's project root)
+  --json      machine-readable output
+=== docs-search
+usage: kb docs search [-h] [--limit LIMIT] [--dir DIR] [--json]
+                      query [query ...]
+
+positional arguments:
+  query          search terms
+
+options:
+  -h, --help     show this help message and exit
+  --limit LIMIT  max results (default 10)
+  --dir DIR      project directory (default: cwd's project root)
+  --json         machine-readable output
+=== folders
+usage: kb folders [-h] <action> ...
+
+Add folders elsewhere on this machine so `kb search`, `kb show` and `kb web` can read their markdown in place. A folder's docs/ is used when it has one.
+
+positional arguments:
+  <action>
+    add       add a folder
+    rm        stop showing a folder (deletes nothing)
+    list      added folders and their page counts
+    pages     list one folder's pages
+    scan      find projects with a docs/ folder
+    ignore    leave a folder out of scans, or list those left out
+    unignore  let scans find an ignored folder again
+
+options:
+  -h, --help  show this help message and exit
+
+  kb folders scan ~/Code
+  kb folders add ~/Code/my-app
+  kb folders ignore ~/Code/archive
+  kb search "deploy" --project my-app
+  kb show my-app:how-to/deploy
+=== folders-add
+usage: kb folders add [-h] [--name NAME] [--json] path
+
+Add a folder. Nothing in it is changed.
+
+positional arguments:
+  path         project or notes directory
+
+options:
+  -h, --help   show this help message and exit
+  --name NAME  short name (default: from the directory name)
+  --json       machine-readable output
+=== folders-rm
+usage: kb folders rm [-h] [--json] name
+
+positional arguments:
+  name        folder name, as in `kb folders list`
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== folders-list
+usage: kb folders list [-h] [--json]
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== folders-pages
+usage: kb folders pages [-h] [--json] name
+
+List a folder's pages. Read one with `kb show <id>`.
+
+positional arguments:
+  name        folder name, as in `kb folders list`
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== folders-scan
+usage: kb folders scan [-h] [--depth DEPTH] [--add] [--json] directory
+
+Find directories with markdown under docs/. Lists only, unless --add.
+
+positional arguments:
+  directory      where to look, e.g. ~/Code
+
+options:
+  -h, --help     show this help message and exit
+  --depth DEPTH  how many levels down (default 4)
+  --add          add every project found that isn't added yet
+  --json         machine-readable output
+=== folders-ignore
+usage: kb folders ignore [-h] [--json] [target]
+
+Keep a folder, and everything under it, out of `kb folders scan`. An added
+folder is also taken off the list (nothing is deleted). With no argument,
+lists what is ignored.
+
+positional arguments:
+  target      an added folder's name, or a directory
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output
+=== folders-unignore
+usage: kb folders unignore [-h] [--json] path
+
+positional arguments:
+  path        directory, as listed by `kb folders ignore`
+
+options:
+  -h, --help  show this help message and exit
+  --json      machine-readable output

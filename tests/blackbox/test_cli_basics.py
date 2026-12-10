@@ -1,0 +1,120 @@
+"""Help, version, a mistyped command, and `kb config`, `secrets` and `health`."""
+import json
+import os
+import unittest
+from datetime import datetime, timedelta
+
+from .harness import KbTestCase
+
+
+class HelpTest(KbTestCase):
+    def test_the_command_list(self):
+        top = self.ok("help")
+        for args in ((), ("-h",), ("--help",)):
+            self.assertEqual(self.ok(*args), top)
+        for text in ("usage: kb [-h] [--version] <command> ...\n", "commands:\n", "  search ", "  web (open) ",
+                     "  kb sync all && kb triage\n"):
+            self.assertIn(text, top)
+
+    def test_help_for_one_command(self):
+        self.assertIn("usage: kb new ", self.ok("new", "-h"))
+        self.assertIn("--tags TAG,TAG", self.ok("new", "--help"))
+        self.assertIn("usage: kb spec new ", self.ok("spec", "new", "-h"))
+        self.assertEqual(self.ok("open", "-h"), self.ok("web", "-h"))
+        self.assertIn("usage: kb web ", self.ok("web", "-h"))
+        # anywhere on the line, and without doing anything
+        self.assertIn("usage: kb new ", self.ok("new", "how-to", "A title", "-h"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "how-to", "a-title.md")) or any("a-title" in name for name in os.listdir(os.path.join(self.root, "how-to"))))
+
+    def test_version(self):
+        self.assertRegex(self.ok("--version"), r"\Akb \d+\.\d+\.\d+\n\Z")
+
+    def test_a_mistyped_command(self):
+        for word, hint in (("serch", " -- did you mean 'search'?"), ("zzzzzz", "")):
+            result = self.kb(word)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (2, "", "usage: kb [-h] [--version] <command> ...\n"
+                                     f"kb: unknown command '{word}'{hint}\nrun `kb help` to see all commands\n"))
+
+
+class ConfigTest(KbTestCase):
+    def test_editor(self):
+        del self.env["EDITOR"]
+        path = os.path.join(self.home, ".config", "kb", "config.json")
+        self.assertEqual(self.ok("config", "editor"), "editor: not set\n")
+        self.assertEqual(self.ok("config", "editor", "true -w"),
+                         "saved -- kb will use 'true -w' whenever $EDITOR isn't set\n")
+        self.assertEqual(self.ok("config", "editor"), f"editor: true -w  (saved in {path})\n")
+        self.assertIn("note: 'no-such-editor' isn't on PATH right now",
+                      self.ok("config", "editor", "no-such-editor"))
+        for bad in (" ", "a 'b"):
+            result = self.kb("config", "editor", bad)
+            self.assertEqual((result.returncode, result.stderr),
+                             (1, f"error: '{bad}' doesn't look like a usable editor command "
+                                 "(empty, or can't be parsed -- check quoting)\n"))
+        self.env["EDITOR"] = "vim"
+        self.assertEqual(self.ok("config", "editor"), "editor: vim  (from $EDITOR)\n")
+
+
+class SecretsTest(KbTestCase):
+    def test_hands_the_file_to_sops(self):
+        result = self.kb("secrets")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("sops CLI not found -- install it", result.stderr)
+        self.fake("sops", "open(os.path.join(base, 'editor'), 'w').write(os.environ.get('EDITOR', '')); sys.exit(3)")
+        result = self.kb("secrets")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("error: no .sops.yaml in ", result.stderr)
+        config = os.path.join(self.root, ".sops.yaml")
+        with open(config, "w", encoding="utf-8") as f:
+            f.write("creation_rules: []\n")
+        del self.env["EDITOR"]
+        self.ok("config", "editor", "true")
+        # sops's own exit code comes through
+        self.assertEqual(self.kb("secrets").returncode, 3)
+        self.assertEqual(self.calls("sops")[-1],
+                         ["--config", config, os.path.join(self.root, ".pkb", "secrets.enc.env")])
+        with open(os.path.join(self.tmp, "editor"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "true")
+
+
+class HealthTest(KbTestCase):
+    def record(self, job, *runs, last_success=None):
+        now = datetime.now().astimezone()
+        folder = os.path.join(self.root, ".pkb", "health")
+        os.makedirs(folder, exist_ok=True)
+        data = [{"time": (now - timedelta(hours=hours)).isoformat(timespec="seconds"), "ok": ok, "errors": errors}
+                for hours, ok, errors in runs]
+        with open(os.path.join(folder, job + ".json"), "w", encoding="utf-8") as f:
+            json.dump({"runs": data, "last_success": last_success}, f)
+        return [run["time"] for run in data]
+
+    def test_nothing_has_run(self):
+        out = self.ok("health")
+        self.assertTrue(out.startswith("no background runs recorded in the last 7 days\n"), out)
+        self.assertIn("\n[todo] ", out)
+        report = self.json("health")
+        self.assertEqual((report["jobs"], report["errors"]), ([], []))
+        self.assertEqual(sorted(report["services"]), ["kind", "remind", "supported", "sync", "web"])
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".pkb", "health")))
+
+    def test_groups_errors_and_counts_failures_in_a_row(self):
+        times = self.record("sync-github", (400, False, ["old"]), (3, True, []), (2, False, ["token=abc down"]),
+                            (1, False, ["token=abc down"]), last_success="2026-01-01T00:00:00+00:00")
+        web = self.record("web", (5, False, ["boom"]))
+        report = self.json("health")
+        self.assertEqual(report["jobs"], [
+            {"job": "sync-github", "last_run": times[-1], "ok": False,
+             "last_success": "2026-01-01T00:00:00+00:00", "failures_in_a_row": 2},
+            {"job": "web", "last_run": web[0], "ok": False, "last_success": None, "failures_in_a_row": None}])
+        self.assertEqual([(e["job"], e["count"], e["first"], e["last"]) for e in report["errors"]],
+                         [("sync-github", 2, times[2], times[3]), ("web", 1, web[0], web[0])])
+        out = self.ok("health")
+        self.assertIn(f"sync-github    failing  last run {times[-1]}, last success 2026-01-01T00:00:00+00:00\n", out)
+        self.assertIn(f"web            errors   last error {web[0]}\n", out)
+        self.assertIn(f"\nsync-github: token=abc down\n  2x, {times[2]} to {times[3]}\n", out)
+        self.assertNotIn("old", [e["message"] for e in report["errors"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

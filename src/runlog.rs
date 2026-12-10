@@ -1,7 +1,7 @@
 //! What the background jobs did lately: .pkb/health/<job>.json, with secrets taken out.
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Local, TimeDelta};
+use chrono::{DateTime, FixedOffset, Local, TimeDelta};
 use regex::Regex;
 use serde_json::{json, Value};
 
@@ -9,7 +9,7 @@ const MAX_ERRORS: usize = 5;
 const MAX_LENGTH: usize = 300;
 
 /// `text` without passwords, tokens or query strings.
-fn redact(text: &str) -> String {
+pub fn redact(text: &str) -> String {
     let rules = [
         (r#"(?i)(\b[a-z][a-z0-9+.-]*://)[^/\s'"]*@"#, "$1"),
         (
@@ -66,6 +66,49 @@ fn path(root: &Path, job: &str) -> PathBuf {
     root.join(".pkb/health").join(format!("{job}.json"))
 }
 
+/// The runs of a job's record still inside the week that is kept.
+pub fn recent(record: &Value, now: DateTime<FixedOffset>) -> Vec<Value> {
+    let kept = |run: &&Value| {
+        let time = run["time"]
+            .as_str()
+            .and_then(|time| DateTime::parse_from_rfc3339(time).ok());
+        time.is_some_and(|time| time >= now - TimeDelta::days(7))
+    };
+    record["runs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(kept)
+        .cloned()
+        .collect()
+}
+
+/// A job's record; null if there is none that can be read.
+pub fn load(root: &Path, job: &str) -> Value {
+    let text = std::fs::read_to_string(path(root, job)).ok();
+    text.and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+/// Names of the jobs that have a record.
+pub fn jobs(root: &Path) -> Vec<String> {
+    let entries = std::fs::read_dir(root.join(".pkb/health"))
+        .into_iter()
+        .flatten()
+        .flatten();
+    let mut jobs: Vec<String> = entries
+        .filter_map(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .strip_suffix(".json")
+                .map(String::from)
+        })
+        .collect();
+    jobs.sort();
+    jobs
+}
+
 /// Drop a job that is no longer in use, so its old failures do not linger.
 pub fn forget(root: &Path, job: &str) {
     let _ = std::fs::remove_file(path(root, job));
@@ -76,23 +119,8 @@ pub fn record(root: &Path, job: &str, ok: bool, errors: &[String]) {
     let now = Local::now().fixed_offset();
     let stamp = now.format("%Y-%m-%dT%H:%M:%S%:z").to_string();
     let path = path(root, job);
-    let old: Value = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
-    let recent = |run: &&Value| {
-        let time = run["time"]
-            .as_str()
-            .and_then(|time| DateTime::parse_from_rfc3339(time).ok());
-        time.is_some_and(|time| time >= now - TimeDelta::days(7))
-    };
-    let mut runs: Vec<Value> = old["runs"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(recent)
-        .cloned()
-        .collect();
+    let old = load(root, job);
+    let mut runs = recent(&old, now);
     let errors: Vec<String> = errors
         .iter()
         .take(MAX_ERRORS)

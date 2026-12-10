@@ -1,4 +1,5 @@
 //! `kb`, the Rust port (spec 0004). Commands move over from `pkb_cli/` one at a time.
+mod admin;
 mod agentfiles;
 mod config;
 mod editor;
@@ -6,6 +7,8 @@ mod folders;
 mod frontmatter;
 mod git;
 mod health;
+mod healthreport;
+mod help;
 mod inbox;
 mod index;
 mod journal;
@@ -141,9 +144,37 @@ fn main() -> ExitCode {
     // held to the end, so that everything printed reaches a job's log
     let _logs = servicelog::attach();
     let Some((command, rest)) = args.split_first() else {
-        return not_ported(&args);
+        return show(help::page("kb", &[]));
     };
+    match *command {
+        "help" | "-h" | "--help" if rest.is_empty() => return show(help::page("kb", &[])),
+        "--version" => {
+            println!("kb {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        _ => {}
+    }
+    // what follows `--` is an argument, and what follows `bd` is bd's
+    let asks_help = *command != "bd"
+        && rest
+            .iter()
+            .take_while(|word| **word != "--")
+            .any(|word| matches!(*word, "-h" | "--help"));
+    if let (true, Some(page)) = (asks_help, help::page(command, rest)) {
+        return show(Some(page));
+    }
+    if !command.starts_with('-') && !command.starts_with("__") && help::page(command, &[]).is_none()
+    {
+        eprintln!("{}", help::unknown(command));
+        return ExitCode::from(2);
+    }
+    let command = if *command == "open" { &"web" } else { command };
     run(command, rest).unwrap_or_else(|| not_ported(&args))
+}
+
+fn show(page: Option<&str>) -> ExitCode {
+    print!("{}", page.unwrap_or_default());
+    ExitCode::SUCCESS
 }
 
 fn not_ported(args: &[&str]) -> ExitCode {
@@ -222,6 +253,15 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             return Some(with_root(false, |root| Ok(web::serve(root, port, open))));
         }
         ("doctor", []) if !args.json => return Some(health::doctor()),
+        ("health", []) => {
+            return Some(with_root(args.json, |root| {
+                Ok(healthreport::run(root, args.json))
+            }))
+        }
+        ("config", ["editor", value @ ..]) if value.len() <= 1 && !args.json => {
+            return Some(admin::config(value.first().copied()))
+        }
+        ("secrets", []) if !args.json => return Some(admin::secrets()),
         ("setup", words) if !args.json && words.iter().all(|word| *word == "-y") => {
             let yes = !words.is_empty() || args.switches.contains(&"--yes");
             let done = setup::run(yes, args.switches.contains(&"--no-install"));
@@ -333,7 +373,7 @@ fn emit(args: &Args, value: Value, text: impl FnOnce() -> String) {
     }
 }
 
-fn root() -> Result<PathBuf, String> {
+pub fn root() -> Result<PathBuf, String> {
     let missing =
         "error: not inside a pkb repo (no .pkb/ directory found), and no central kb at ~/.pkb";
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
@@ -583,7 +623,7 @@ fn journal_add(root: &Path, args: &Args, day: chrono::NaiveDate, text: &str) -> 
 
 /// `-m` with no text: write it in the editor, on a scratch file.
 fn journal_scratch(root: &Path, args: &Args, day: chrono::NaiveDate) -> Result<(), String> {
-    let command = editor::command()
+    let command = editor::command_or_ask()
         .ok_or("no editor available -- set $EDITOR or run `kb config editor <cmd>`")?;
     let scratch = std::env::temp_dir().join(format!("kb-journal-{}.md", std::process::id()));
     let io = |error: std::io::Error| error.to_string();
@@ -635,7 +675,7 @@ fn journal_open(root: &Path, day: chrono::NaiveDate, is_today: bool) -> Result<(
             println!();
         }
     }
-    let Some(command) = editor::command() else {
+    let Some(command) = editor::command_or_ask() else {
         eprintln!(
             "no editor available -- set $EDITOR or run `kb config editor <cmd>` -- {}",
             file.display()

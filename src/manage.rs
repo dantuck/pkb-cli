@@ -62,7 +62,7 @@ fn task(
 }
 
 fn status(root: &Path) -> Reply {
-    let (checked, todo) = health::checks(Some(root));
+    let (checked, todo) = health::checks(Some(root), true);
     let todo: Vec<String> = todo.iter().map(|todo| todo.line()).collect();
     let upstream = git::upstream(root);
     let open = editor::which("bd")
@@ -104,22 +104,14 @@ fn editor_config() -> Reply {
 
 /// Save the editor preference, or clear it when blank.
 fn set_editor(request: &Request) -> Reply {
-    let editor = request.body["editor"].as_str().unwrap_or_default().trim();
-    if !editor.is_empty() && shlex::split(editor).is_none_or(|parts| parts.is_empty()) {
+    let value = request.body["editor"].as_str().unwrap_or_default().trim();
+    if !value.is_empty() && !editor::usable(value) {
         return error(
             400,
-            format!("'{editor}' doesn't look like a usable editor command"),
+            format!("'{value}' doesn't look like a usable editor command"),
         );
     }
-    let saved = config::lock().and_then(|_lock| {
-        let mut saved = config::load();
-        match editor {
-            "" => saved.remove("editor"),
-            editor => saved.insert("editor".into(), editor.into()),
-        };
-        config::save(saved)
-    });
-    match saved {
+    match editor::save(value) {
         Ok(()) => editor_config(),
         Err(why) => error(500, why),
     }
@@ -156,28 +148,6 @@ fn sync_now(root: &Path, request: &Request) -> Reply {
         known if sync::SOURCES.contains(&known) => task(root, &["sync", known], || None),
         other => error(400, format!("unknown source '{other}'")),
     }
-}
-
-fn job_state(kind: service::Kind, job: &service::Job) -> Value {
-    let state = service::state(kind, job);
-    json!({"installed": state.installed, "running": state.running, "detail": state.detail})
-}
-
-fn services() -> Reply {
-    let Some(kind) = service::kind() else {
-        return ok(json!({"supported": false, "kind": null}));
-    };
-    let mut sync_job = job_state(kind, &service::SYNC);
-    if sync_job["installed"] == true {
-        sync_job["interval_minutes"] = service::interval(kind, &service::SYNC).into();
-    }
-    let (web, remind) = (
-        job_state(kind, &service::WEB),
-        job_state(kind, &service::REMIND),
-    );
-    ok(
-        json!({"supported": true, "kind": kind.name(), "web": web, "sync": sync_job, "remind": remind}),
-    )
 }
 
 /// Minutes between runs, if what the page sent is a sensible number.
@@ -292,7 +262,7 @@ fn reminders() -> Value {
         Ok(message) => (true, message),
         Err(todo) => (false, todo.line()),
     };
-    let mut info = job_state(kind, &service::REMIND);
+    let mut info = service::state_json(kind, &service::REMIND);
     info["supported"] = true.into();
     info["kind"] = kind.name().into();
     info["healthy"] = healthy.into();
@@ -378,7 +348,7 @@ pub fn answer(root: &Path, request: &Request) -> Option<Reply> {
         ("GET" | "POST", ["admin", "update"]) => {
             error(501, "updating isn't ported to the Rust kb yet")
         }
-        ("GET", ["admin", "services"]) => services(),
+        ("GET", ["admin", "services"]) => ok(service::info()),
         ("POST", ["admin", "services", name, action]) => {
             service_action(root, request, name, action)
         }

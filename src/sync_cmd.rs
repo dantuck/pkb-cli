@@ -2,7 +2,7 @@
 use std::path::Path;
 use std::process::{Command, ExitCode};
 
-use crate::{config, editor, git, index, runlog, sync};
+use crate::{admin, editor, git, index, runlog, sync};
 
 /// Each source runs as `kb __sync <name>`, so that `sops exec-env` can hand it the secrets
 /// without them passing through this process.
@@ -26,11 +26,7 @@ pub fn run(root: &Path, source: &str) -> Result<ExitCode, String> {
                 .map_err(|error| error.to_string())?;
             let mut command = Command::new("sops");
             command.arg("exec-env").arg(&secrets).arg(inner);
-            // where the private key usually is; sops does not look there on a Mac
-            let key = config::home().join(".config/sops/age/keys.txt");
-            if std::env::var_os("SOPS_AGE_KEY_FILE").is_none() && key.is_file() {
-                command.env("SOPS_AGE_KEY_FILE", key);
-            }
+            admin::use_age_key(&mut command);
             command
         } else {
             let mut command = Command::new(&kb);

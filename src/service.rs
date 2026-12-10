@@ -1,4 +1,5 @@
 //! kb's per-user background jobs: launchd on macOS, systemd --user on Linux.
+use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::Duration;
@@ -515,6 +516,25 @@ fn kb_args(argv: &[String]) -> &[String] {
 fn this_kb() -> Result<String, String> {
     let kb = std::env::current_exe().map_err(|error| error.to_string())?;
     Ok(kb.to_string_lossy().into_owned())
+}
+
+/// One job's state as `--json` and the web app report it.
+pub fn state_json(kind: Kind, job: &Job) -> Value {
+    let state = state(kind, job);
+    json!({"installed": state.installed, "running": state.running, "detail": state.detail})
+}
+
+/// Every job's state.
+pub fn info() -> Value {
+    let Some(kind) = kind() else {
+        return json!({"supported": false, "kind": null});
+    };
+    let mut sync = state_json(kind, &SYNC);
+    if sync["installed"] == true {
+        sync["interval_minutes"] = interval(kind, &SYNC).into();
+    }
+    let (web, remind) = (state_json(kind, &WEB), state_json(kind, &REMIND));
+    json!({"supported": true, "kind": kind.name(), "web": web, "sync": sync, "remind": remind})
 }
 
 /// The data repo a job should work on: `--repo`, else the one kb would use here.
