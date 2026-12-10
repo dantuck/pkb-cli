@@ -10,8 +10,10 @@ class RejectedTest(KbTestCase):
     def rejects(self, args, error, command=None):
         result = self.kb(*args)
         who = "kb" if command == "" else f"kb {command or args[0]}"
-        self.assertEqual((result.returncode, result.stdout, result.stderr.splitlines()[-1]),
-                         (2, "", f"{who}: error: {error}"), result.stderr)
+        # Python releases differ on whether the choices in a message are quoted
+        said = [line.split("(choose from ")[0] + line.partition("(choose from ")[2].replace("'", "")
+                for line in (result.stderr.splitlines()[-1], f"{who}: error: {error}")]
+        self.assertEqual((result.returncode, result.stdout, said[0]), (2, "", said[1]), result.stderr)
         self.assertTrue(result.stderr.startswith(f"usage: {who} "), result.stderr)
 
     def test_something_missing(self):
