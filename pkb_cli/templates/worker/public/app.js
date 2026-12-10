@@ -132,7 +132,7 @@ $("banner-on").addEventListener("click", turnOn);
 
 // ---- TODO list ----
 const GROUPS = [
-  ["overdue", "Overdue"], ["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "This week"], ["later", "Later"],
+  ["overdue", "Overdue"], ["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "This week"], ["later", "Later"], ["none", "No date"],
 ];
 
 function dayStart(secs) {
@@ -144,12 +144,14 @@ function dayStart(secs) {
 const daysAway = (t) => Math.round((dayStart(t.due_at) - dayStart(now)) / 86400);
 
 function groupOf(t) {
+  if (t.due_at === null) return "none";
   if (t.due_at <= now) return "overdue";
   const days = daysAway(t);
   return days <= 0 ? "today" : days === 1 ? "tomorrow" : days < 7 ? "week" : "later";
 }
 
 function dueText(t) {
+  if (t.due_at === null) return { text: "no date", overdue: false };
   const secs = t.due_at - now, abs = Math.abs(secs);
   const span = abs < 3600 ? `${Math.max(1, Math.round(abs / 60))}m` : abs < 86400 ? `${Math.round(abs / 3600)}h` : `${Math.round(abs / 86400)}d`;
   if (secs <= 0) return { text: `overdue ${span}`, overdue: true };
@@ -255,7 +257,7 @@ function render() {
     todosEl.append(title, ...list.map(card));
     shown += list.length;
   }
-  if (!shown) todosEl.append(el("div", "empty", todos.length ? "Nothing in this view." : "All clear. Nothing is due or scheduled."));
+  if (!shown) todosEl.append(el("div", "empty", todos.length ? "Nothing in this view." : "All clear. No open TODOs."));
 }
 
 function showView() {
@@ -266,7 +268,7 @@ function showView() {
 
 // the number on the home-screen icon is how many TODOs are overdue (where the browser supports it)
 function setBadge() {
-  const n = todos.filter((t) => t.due_at <= now && !pending.has(t.id)).length;
+  const n = todos.filter((t) => groupOf(t) === "overdue" && !pending.has(t.id)).length;
   if (!navigator.setAppBadge) return; // no Badging API
   (n && !offline ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
