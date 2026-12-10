@@ -302,17 +302,15 @@ function openTags() {
   tagShelf.showModal();
 }
 
-// leads the chip row: opens the sheet, or with a tag chosen, clears it
-function tagChip() {
-  const b = el("button", "chip", tag === null ? "# Tags ▾" : `#${tag} ✕`);
-  b.type = "button";
-  if (tag === null) b.setAttribute("aria-haspopup", "dialog");
-  else {
-    b.setAttribute("aria-pressed", "true");
-    b.setAttribute("aria-label", `Stop filtering by ${tag}`);
-  }
-  b.addEventListener("click", () => (tag === null ? openTags() : chooseTag(null)));
-  return b;
+// in the header: opens the sheet, or with a tag chosen, clears it
+const tagButton = $("tag-button");
+tagButton.addEventListener("click", () => (tag === null ? openTags() : chooseTag(null)));
+function renderTagButton() {
+  tagButton.hidden = !todos.some((t) => tagsOf(t).length);
+  // the name is cut short before the ✕ is, however long the tag
+  tagButton.replaceChildren(...(tag === null ? [el("span", "", "# Tags")] : [el("span", "tag-name", `#${tag}`), el("span", "", "✕")]));
+  tagButton.setAttribute("aria-pressed", String(tag !== null));
+  tagButton.setAttribute("aria-label", tag === null ? "Filter by tag" : `Stop filtering by ${tag}`);
 }
 
 function renderChips() {
@@ -324,7 +322,7 @@ function renderChips() {
     counts[g] = (counts[g] || 0) + 1;
   }
   const scrolled = chipsEl.scrollLeft; // rebuilding must not jump the row back
-  chipsEl.replaceChildren(...(todos.some((t) => tagsOf(t).length) ? [tagChip()] : []));
+  chipsEl.replaceChildren();
   // with everything in one group, the date chips would only repeat each other
   if (filter === "all" && Object.keys(counts).length <= 2) return;
   for (const [key, label] of [["all", "All"], ...GROUPS]) {
@@ -342,6 +340,8 @@ function render() {
   const live = todos.filter((t) => !pending.has(t.id));
   countEl.textContent = live.length ? `${live.length} open` : "";
   renderChips();
+  renderTagButton();
+  if (tag !== null) countEl.textContent = ""; // the tag needs the room, and the headings count
   todosEl.replaceChildren();
   const buckets = new Map(GROUPS.map(([k]) => [k, []]));
   for (const t of todos.filter(tagged)) buckets.get(groupOf(t)).push(t);
@@ -364,6 +364,7 @@ function showView() {
   $("setup").hidden = !!saved;
   $("app").hidden = !saved;
   $("reload").hidden = !saved;
+  if (!saved) $("tag-button").hidden = true;
 }
 
 // the number on the home-screen icon is how many TODOs are overdue (where the browser supports it)
