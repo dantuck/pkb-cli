@@ -265,7 +265,7 @@ kb config editor [<cmd>]          view/set the editor kb spawns when $EDITOR isn
 kb setup [--yes] [--no-install]   guided onboarding, asks before each optional step
 kb update [--check]               upgrade kb (--check: only look)
 kb project init|status [--json]   scaffold/inspect a project's docs/ tree
-kb spec new "<title>" | list [--status S] | show <id> | status <id> [<status>] [--by ID] [--force]
+kb spec new "<title>" [--problem TEXT] | list [--status S] [--all] | show <id> | status <id> [<status>] [--by ID] [--force] [--expect-sha256 HASH]
         | task <id> <T-id> [--undo] | resume [--quiet] | todos <id>      (all take --json)
 kb adr new "<title>" | list | show <id> | status <id> <status> [--by ID]
 kb agents init [--link] [--hook] [--guard] | check [--json]   AGENTS.md / CLAUDE.md for a project

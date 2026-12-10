@@ -1,9 +1,9 @@
 ---
 id: 0002
 title: "Specs in Jotlet: list, approve and capture"
-status: approved
+status: implementing
 created: "2026-12-10T06:54:36.438581-07:00"
-updated: "2026-12-10T06:55:26.305200-07:00"
+updated: "2026-12-10T08:27:26.474087-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
@@ -59,9 +59,9 @@ status or progress and cannot act on it.
 
 pkb-cli, released first:
 
-- [ ] T1: Add `kb spec list --all` over the added folders (R1) [bd:kb-mxn]
-- [ ] T2: Add `--expect-sha256` to `kb spec status` and return the hash when a spec is read (R3) [bd:kb-ffb]
-- [ ] T3: Add `--problem` to `kb spec new` (R4) [bd:kb-f6c]
+- [x] T1: Add `kb spec list --all` over the added folders (R1) [bd:kb-mxn]
+- [x] T2: Add `--expect-sha256` to `kb spec status` and return the hash when a spec is read (R3) [bd:kb-ffb]
+- [x] T3: Add `--problem` to `kb spec new` (R4) [bd:kb-f6c]
 
 jotlet, after that release:
 
