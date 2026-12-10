@@ -13,6 +13,7 @@ mod repo;
 mod search;
 #[cfg(test)]
 mod testdir;
+mod todos;
 mod validate;
 
 use std::path::{Path, PathBuf};
@@ -42,7 +43,15 @@ impl<'a> Args<'a> {
             add: None,
         };
         let mut args = args.iter().copied().peekable();
+        let todo = known.contains(&"-a");
         while let Some(arg) = args.next() {
+            let arg = match arg {
+                "-d" if todo => "--description",
+                "-p" if todo => "--priority",
+                "-t" if todo => "--type",
+                "-l" if todo => "--labels",
+                arg => arg,
+            };
             if arg == "--json" {
                 out.json = true;
             } else if matches!(
@@ -51,13 +60,17 @@ impl<'a> Args<'a> {
             ) && known.contains(&arg)
             {
                 out.switches.push(arg);
-            } else if matches!(arg, "-m" | "--add") && known.contains(&"-m") {
+            } else if matches!(arg, "-m" | "--add") && known.contains(&"-m")
+                || matches!(arg, "-a" | "--add") && todo
+            {
                 // the text is optional: without it, an editor opens
                 out.add = Some(
                     args.next_if(|next| !next.starts_with('-'))
                         .unwrap_or_default(),
                 );
-            } else if let Some(text) = arg.strip_prefix("--add=").filter(|_| known.contains(&"-m"))
+            } else if let Some(text) = arg
+                .strip_prefix("--add=")
+                .filter(|_| known.contains(&"-m") || todo)
             {
                 out.add = Some(text);
             } else if !arg.starts_with("--") {
@@ -104,6 +117,10 @@ fn not_ported(args: &[&str]) -> ExitCode {
 
 /// None for a command, or arguments, this binary does not handle.
 fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
+    // everything after `bd` is for bd
+    if command == "bd" {
+        return Some(cmd_bd(rest));
+    }
     let known: &[&str] = match command {
         "new" => &["--tags", "--links", "--body"],
         "edit" => &["--body", "--expect-sha256"],
@@ -121,12 +138,23 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             "--project",
         ],
         "recent" => &["--limit"],
+        "todo" => &[
+            "-a",
+            "--all",
+            "--plain",
+            "--description",
+            "--priority",
+            "--type",
+            "--labels",
+            "--due",
+        ],
         "folders" => &["--name", "--depth", "--add"],
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
     // these work without a data repo
     match (command, args.words.as_slice()) {
+        ("todo", _) => return Some(todo_command(&args)),
         ("folders", words) => {
             return folders_command(words, &args).map(|run| report(args.json, run()))
         }
@@ -980,4 +1008,153 @@ fn folders_scan(directory: &str, depth: usize, args: &Args) -> Result<(), String
     let value = json!({"directory": scan.directory, "found": values, "ignored": scan.ignored});
     emit(args, value, || lines.join("\n"));
     Ok(())
+}
+
+const NO_BD: &str = "bd CLI not found -- install it (`brew install beads`)";
+
+fn cmd_bd(rest: &[&str]) -> ExitCode {
+    if !editor::which("bd") {
+        eprintln!("{NO_BD}.");
+        return ExitCode::FAILURE;
+    }
+    with_root(false, |root| {
+        let status = std::process::Command::new("bd")
+            .arg("-C")
+            .arg(root)
+            .args(rest)
+            .status()
+            .map_err(|error| error.to_string())?;
+        Ok(exit_code(status.code()))
+    })
+}
+
+fn exit_code(code: Option<i32>) -> ExitCode {
+    ExitCode::from(code.and_then(|code| u8::try_from(code).ok()).unwrap_or(1))
+}
+
+/// The fzf picker is not ported yet.
+fn todo_command(args: &Args) -> ExitCode {
+    if !editor::which("bd") {
+        eprintln!("{NO_BD} to track TODOs. See `kb doctor`.");
+        return ExitCode::FAILURE;
+    }
+    with_root(args.json, |root| {
+        if !args.words.is_empty() {
+            return Ok(todo_verb(root, args));
+        }
+        match args.add {
+            Some(title) => todo_add(root, args, title),
+            None => todo_list(root, args),
+        }
+    })
+}
+
+fn todo_verb(root: &Path, args: &Args) -> ExitCode {
+    let done = match args.words.as_slice() {
+        ["snooze", id, until] => todos::snooze(root, id, until).map(|()| {
+            let value = json!({"action": "snooze", "id": id, "until": until});
+            emit(args, value, || {
+                format!("snoozed {id} until {until} -- it will come back and remind you then")
+            });
+        }),
+        ["unsnooze", id] => todos::bd(root, &["undefer", id]).map(|output| {
+            emit(args, json!({"action": "unsnooze", "id": id}), || output);
+        }),
+        ["due", id, when] => {
+            let clear = matches!(*when, "none" | "clear");
+            todos::set_due(root, id, if clear { "" } else { when }).map(|()| {
+                let value = json!({"action": "due", "id": id, "due": (!clear).then_some(when)});
+                emit(args, value, || match clear {
+                    true => format!("{id}: due date cleared"),
+                    false => format!("{id}: due {when}"),
+                });
+            })
+        }
+        _ => {
+            let usage = "usage: kb todo snooze ID WHEN | kb todo unsnooze ID | kb todo due ID WHEN|none\n  \
+                         WHEN: 30m, 2h, 3d, 1w, tomorrow, friday, 5pm, 2026-11-02";
+            failure(args.json, usage);
+            return ExitCode::from(2);
+        }
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => failure(args.json, &format!("{} failed: {error}", args.words[0])),
+    }
+}
+
+fn todo_add(root: &Path, args: &Args, title: &str) -> Result<ExitCode, String> {
+    if title.is_empty() {
+        if args.json {
+            return Err("`kb todo -a --json` needs a TITLE -- bd's interactive form can't be machine-driven".into());
+        }
+        // bd's own form asks for every field
+        let status = std::process::Command::new("bd")
+            .arg("-C")
+            .arg(root)
+            .arg("create-form")
+            .status()
+            .map_err(|error| error.to_string())?;
+        return Ok(exit_code(status.code()));
+    }
+    let todo = todos::NewTodo {
+        title,
+        description: args.flag("--description"),
+        priority: args.flag("--priority").unwrap_or("2"),
+        kind: args.flag("--type").unwrap_or("task"),
+        labels: args.flag("--labels"),
+        due: args.flag("--due"),
+        json: args.json,
+    };
+    let output =
+        todos::create(root, &todo).map_err(|error| format!("bd create failed: {error}"))?;
+    println!("{output}");
+    Ok(ExitCode::SUCCESS)
+}
+
+fn todo_list(root: &Path, args: &Args) -> Result<ExitCode, String> {
+    let all = args.switches.contains(&"--all");
+    let mut issues = match todos::list(root, all) {
+        Ok(issues) => issues,
+        Err(error) => {
+            // plain text even under --json, as in Python
+            eprintln!("error: bd list failed: {error}");
+            return Ok(ExitCode::FAILURE);
+        }
+    };
+    if !all {
+        let now = todos::now();
+        issues.retain(|issue| !todos::is_snoozed(issue, now));
+    }
+    if args.json {
+        println!("{}", Value::Array(issues));
+        return Ok(ExitCode::SUCCESS);
+    }
+    let Some(first) = issues.first() else {
+        println!("{}", if all { "no todos" } else { "no open todos" });
+        return Ok(ExitCode::SUCCESS);
+    };
+    let text = |issue: &Value, key: &str| issue[key].as_str().unwrap_or_default().to_string();
+    for issue in &issues {
+        let status = text(issue, "status");
+        let note = match all && !matches!(status.as_str(), "open" | "deferred") {
+            true => format!(" [{status}]"),
+            false => String::new(),
+        };
+        let (id, title) = (text(issue, "id"), text(issue, "title"));
+        println!(
+            "{id:<10} P{}  {title}{}{note}",
+            issue["priority"],
+            todos::due_suffix(issue)
+        );
+    }
+    let id = text(first, "id");
+    let mut hint = format!(
+        "\nact on one: kb bd show {id}  |  kb bd close {id}  |  kb bd comment {id} \"...\"  |  kb todo snooze {id} 1h"
+    );
+    if !editor::which("fzf") {
+        hint += "  (install fzf for an interactive picker)";
+    }
+    println!("{hint}");
+    Ok(ExitCode::SUCCESS)
 }
