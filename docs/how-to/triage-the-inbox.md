@@ -11,7 +11,8 @@ kb inbox
 ```
 
 Lists current inbox contents with age, and opens an interactive
-promote/redirect/discard picker if you have `fzf` and a terminal.
+promote/redirect/discard picker if you have `fzf` and a terminal (the Rust `kb` needs only the
+terminal).
 
 ## Resolve one item
 

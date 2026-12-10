@@ -85,17 +85,24 @@ pub struct Found {
     body: String,
 }
 
-pub fn find(root: &Path, id: &str) -> Option<Found> {
-    files(root).into_iter().find_map(|name| {
-        let path = root.join("inbox").join(&name);
-        let (fields, body) = modify::read(&path).ok()?;
-        (fields.get("id").and_then(Value::as_str) == Some(id)).then_some(Found {
-            name,
-            path,
-            fields,
-            body,
-        })
+/// The item in the file `name`, if it can be read.
+pub fn open(root: &Path, name: &str) -> Option<Found> {
+    let path = root.join("inbox").join(name);
+    let (fields, body) = modify::read(&path).ok()?;
+    Some(Found {
+        name: name.to_string(),
+        path,
+        fields,
+        body,
     })
+}
+
+pub fn find(root: &Path, id: &str) -> Option<Found> {
+    let has_id = |item: &Found| item.fields.get("id").and_then(Value::as_str) == Some(id);
+    files(root)
+        .into_iter()
+        .filter_map(|name| open(root, &name))
+        .find(has_id)
 }
 
 fn remove(path: &Path) -> Result<(), String> {

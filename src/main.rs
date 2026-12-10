@@ -12,11 +12,13 @@ mod healthreport;
 mod help;
 mod inbox;
 mod index;
+mod interactive;
 mod journal;
 mod manage;
 mod modify;
 mod new;
 mod notifier;
+mod picker;
 mod projdocs;
 mod project_cmd;
 mod remind_cmd;
@@ -81,6 +83,17 @@ struct Args<'a> {
 }
 
 impl<'a> Args<'a> {
+    /// The same `--json`, on other words: for what a picker goes on to do.
+    fn with<'b>(&self, words: Vec<&'b str>) -> Args<'b> {
+        Args {
+            words,
+            flags: Vec::new(),
+            json: self.json,
+            switches: Vec::new(),
+            add: None,
+        }
+    }
+
     /// None if a flag is not in `known` or has no value.
     fn parse(args: &[&'a str], known: &[&str]) -> Option<Self> {
         let mut out = Args {
@@ -484,15 +497,38 @@ fn change_list(root: &Path, args: &Args, command: &str, key: &str) -> Result<(),
     Ok(())
 }
 
-/// The fzf pickers are not ported yet.
 fn needs_id(command: &str) -> String {
-    format!("`kb {command}` needs an entry id (install fzf and run from a terminal for a picker)")
+    format!("`kb {command}` needs an entry id (run from a terminal for a picker)")
 }
 
 fn cmd_tag(root: &Path, args: &Args) -> Result<(), String> {
-    match args.words.as_slice() {
-        [] => Err(needs_id("tag")),
-        [id] => {
+    tag_or_link(root, args, "tag", "tags")
+}
+
+fn cmd_link(root: &Path, args: &Args) -> Result<(), String> {
+    tag_or_link(root, args, "link", "links")
+}
+
+/// What is left off the command line is picked, when there is someone to pick it.
+fn tag_or_link(root: &Path, args: &Args, command: &str, key: &str) -> Result<(), String> {
+    let picks = interactive::wanted(args);
+    let picked;
+    let (id, rest) = match args.words.split_first() {
+        Some((id, rest)) => (*id, rest),
+        None if !picks => return Err(needs_id(command)),
+        None => match interactive::entry(root, command)? {
+            Some(id) => {
+                picked = id;
+                (picked.as_str(), &[][..])
+            }
+            None => return Ok(()),
+        },
+    };
+    let mut words = vec![id];
+    words.extend(rest);
+    match rest {
+        [] if command == "link" => cmd_links(root, &args.with(words)),
+        [] => {
             let entry = repo::find(root, id).ok_or_else(|| format!("no entry with id '{id}'"))?;
             let tags = modify::list(&entry.fields, "tags");
             emit(args, json!({"id": id, "tags": tags}), || {
@@ -500,15 +536,15 @@ fn cmd_tag(root: &Path, args: &Args) -> Result<(), String> {
             });
             Ok(())
         }
-        _ => change_list(root, args, "tag", "tags"),
-    }
-}
-
-fn cmd_link(root: &Path, args: &Args) -> Result<(), String> {
-    match args.words.len() {
-        0 => Err(needs_id("link")),
-        1 => cmd_links(root, args),
-        _ => change_list(root, args, "link", "links"),
+        [action] if picks => {
+            let values = interactive::values(root, command, id, action)?;
+            if values.is_empty() {
+                return Ok(());
+            }
+            words.extend(values.iter().map(String::as_str));
+            change_list(root, &args.with(words), command, key)
+        }
+        _ => change_list(root, &args.with(words), command, key),
     }
 }
 
@@ -613,6 +649,7 @@ fn cmd_journal(root: &Path, args: &Args) -> Result<(), String> {
 
     match args.add {
         None if args.json => journal_show(root, day),
+        None if explicit.is_none() && interactive::wanted(args) => interactive::journal(root),
         None => journal_open(root, day, explicit.is_none()),
         Some("") => journal_scratch(root, args, day),
         Some(text) if date.is_none() && journal::parse_date(text).is_some() => Err(format!(
@@ -755,8 +792,7 @@ fn journal_rollup(root: &Path, args: &Args, month: Option<&str>) -> Result<(), S
 
 fn cmd_inbox(root: &Path, args: &Args) -> Result<(), String> {
     let Some((id, rest)) = args.words.split_first() else {
-        inbox_listing(root, args);
-        return Ok(());
+        return inbox_listing(root, args);
     };
     let Some((action, kind)) = rest.split_first() else {
         return Err(format!(
@@ -779,8 +815,7 @@ fn cmd_inbox(root: &Path, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// The fzf picker is not ported yet.
-fn inbox_listing(root: &Path, args: &Args) {
+fn inbox_listing(root: &Path, args: &Args) -> Result<(), String> {
     let items = inbox::items(root);
     if args.json {
         let items: Vec<Value> = items
@@ -788,11 +823,14 @@ fn inbox_listing(root: &Path, args: &Args) {
             .map(|i| json!({"id": i.id, "name": i.name, "title": i.title, "age_days": i.age_days, "created": i.created}))
             .collect();
         println!("{}", Value::Array(items));
-        return;
+        return Ok(());
     }
     if items.is_empty() {
         println!("inbox is empty");
-        return;
+        return Ok(());
+    }
+    if interactive::wanted(args) {
+        return interactive::inbox(root, &items);
     }
     for item in items {
         let age = item
@@ -800,9 +838,7 @@ fn inbox_listing(root: &Path, args: &Args) {
             .map_or("?".to_string(), |days| days.to_string());
         println!("{age:>4}d  {:<30} {}", item.name, item.title);
     }
-    if !editor::which("fzf") {
-        println!("\n(install fzf for an interactive picker: promote/redirect/discard)");
-    }
+    Ok(())
 }
 
 fn cmd_index(root: &Path, args: &Args) -> Result<(), String> {
@@ -839,7 +875,7 @@ fn search_command(args: &Args) -> ExitCode {
     }
 }
 
-/// Semantic ranking and the fzf picker are not ported yet.
+/// Semantic ranking is not ported yet.
 fn cmd_search(root: Option<&Path>, args: &Args) -> Result<ExitCode, String> {
     let query = search::Query {
         text: args.words[0],
@@ -902,11 +938,10 @@ fn cmd_search(root: Option<&Path>, args: &Args) -> Result<ExitCode, String> {
             })
             .collect();
         println!("{}", Value::Array(rows));
+    } else if interactive::wanted(args) {
+        interactive::search(root, args, &found)?;
     } else {
         found.iter().for_each(note_line);
-        if !editor::which("fzf") {
-            println!("\n(install fzf for an interactive picker)");
-        }
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -1170,7 +1205,6 @@ fn exit_code(code: Option<i32>) -> ExitCode {
     ExitCode::from(code.and_then(|code| u8::try_from(code).ok()).unwrap_or(1))
 }
 
-/// The fzf picker is not ported yet.
 fn todo_command(args: &Args) -> ExitCode {
     if !editor::which("bd") {
         eprintln!("{NO_BD} to track TODOs. See `kb doctor`.");
@@ -1272,6 +1306,9 @@ fn todo_list(root: &Path, args: &Args) -> Result<ExitCode, String> {
         println!("{}", if all { "no todos" } else { "no open todos" });
         return Ok(ExitCode::SUCCESS);
     };
+    if interactive::wanted(args) {
+        return interactive::todo(root, args, &issues);
+    }
     let text = |issue: &Value, key: &str| issue[key].as_str().unwrap_or_default().to_string();
     for issue in &issues {
         let status = text(issue, "status");
@@ -1287,12 +1324,9 @@ fn todo_list(root: &Path, args: &Args) -> Result<ExitCode, String> {
         );
     }
     let id = text(first, "id");
-    let mut hint = format!(
+    let hint = format!(
         "\nact on one: kb bd show {id}  |  kb bd close {id}  |  kb bd comment {id} \"...\"  |  kb todo snooze {id} 1h"
     );
-    if !editor::which("fzf") {
-        hint += "  (install fzf for an interactive picker)";
-    }
     println!("{hint}");
     Ok(ExitCode::SUCCESS)
 }

@@ -1,7 +1,7 @@
 ---
 id: 0003
 title: "Build the picker into kb instead of calling fzf"
-status: proposed
+status: accepted
 created: "2026-12-10T14:49:36.425065-07:00"
 updated: "2026-12-10T14:49:36.425065-07:00"
 tags: [pkb-cli]

@@ -125,7 +125,7 @@ class InboxFullTest(FixtureTestCase):
         self.assertEqual(self.json("inbox"), [{"id": self.ID, "name": "idea.md", "title": "An idea",
                                                "age_days": 20, "created": self.created}])
         self.assertEqual(self.ok("inbox", "--plain"), f"  20d  {'idea.md':<30} An idea\n"
-                         "\n(install fzf for an interactive picker: promote/redirect/discard)\n")
+                         + self.fzf_hint("\n(install fzf for an interactive picker: promote/redirect/discard)\n"))
         os.remove(os.path.join(self.root, "inbox", "idea.md"))
         self.assertEqual(self.ok("inbox"), "inbox is empty\n")
 

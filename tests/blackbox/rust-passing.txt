@@ -22,6 +22,7 @@ tests.blackbox.test_web_write
 tests.blackbox.test_web_manage
 tests.blackbox.test_cli_basics
 tests.blackbox.test_arguments
+tests.blackbox.test_picker
 tests.blackbox.test_admin.AdminTest.test_config_saves_the_editor
 tests.blackbox.test_admin.AdminTest.test_health_as_json
 tests.blackbox.test_admin.AdminTest.test_secrets_hands_over_to_sops
