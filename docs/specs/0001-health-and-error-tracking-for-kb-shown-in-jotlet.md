@@ -1,9 +1,9 @@
 ---
 id: 0001
 title: "Health and error tracking for kb, shown in Jotlet"
-status: implementing
+status: done
 created: "2026-12-10T06:42:49.413378-07:00"
-updated: "2026-12-10T07:11:57.935491-07:00"
+updated: "2026-12-10T08:23:15.531841-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
