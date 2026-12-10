@@ -52,6 +52,9 @@ def cmd_health(args):
         print(json.dumps(out))
         return 0
     for job in out["jobs"]:
+        if job["failures_in_a_row"] is None and not job["ok"]:  # only records errors: no runs to judge
+            print(f"{job['job']:<14} {'errors':<8} last error {job['last_run']}")
+            continue
         state = "ok" if job["ok"] else "failing"
         print(f"{job['job']:<14} {state:<8} last run {job['last_run']}, last success {job['last_success'] or 'never'}")
     if not out["jobs"]:

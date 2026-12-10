@@ -1,4 +1,6 @@
 """`kb health` reports what the run records say, grouped, without secrets."""
+import argparse
+import io
 import os
 import tempfile
 import unittest
@@ -26,6 +28,15 @@ class HealthReportTest(unittest.TestCase):
         self.assertEqual(out["jobs"][0]["failures_in_a_row"], 3)
         self.assertIsNotNone(out["jobs"][0]["last_success"])
         self.assertEqual([(e["message"], e["count"]) for e in out["errors"]], [("unreachable", 3)])
+
+    def test_a_job_that_only_records_errors_is_not_called_failing(self):
+        runlog.record(self.root, "web", False, ["boom"])
+        with mock.patch.object(healthreport.pc, "get_repo_root", return_value=self.root), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as printed:
+            healthreport.cmd_health(argparse.Namespace(json=False))
+        line = printed.getvalue().splitlines()[0]
+        self.assertRegex(line, r"^web\s+errors\s+last error ")
+        self.assertNotIn("success", line)
 
     def test_an_empty_repo_reports_nothing_and_writes_nothing(self):
         out = healthreport.report(self.root)
