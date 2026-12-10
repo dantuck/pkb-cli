@@ -1,6 +1,7 @@
 //! `kb`, the Rust port (spec 0004). Commands move over from `pkb_cli/` one at a time.
 mod admin;
 mod agentfiles;
+mod argcheck;
 mod config;
 mod editor;
 mod folders;
@@ -49,6 +50,27 @@ use serde_json::{json, Value};
 
 use crate::new::{NewEntry, CORE_TYPES};
 
+/// The options that take no value.
+pub const SWITCHES: [&str; 17] = [
+    "--add",
+    "--all",
+    "--ask",
+    "--check",
+    "--force",
+    "--full",
+    "--guard",
+    "--hook",
+    "--keyword",
+    "--link",
+    "--no-install",
+    "--no-open",
+    "--plain",
+    "--quiet",
+    "--semantic",
+    "--undo",
+    "--yes",
+];
+
 /// A command's arguments: positionals, `--flag value` pairs, switches, `-m [text]` and `--json`.
 struct Args<'a> {
     words: Vec<&'a str>,
@@ -78,27 +100,11 @@ impl<'a> Args<'a> {
                 "-l" if todo => "--labels",
                 arg => arg,
             };
-            if arg == "--json" {
+            if arg == "--" {
+                out.words.extend(args.by_ref());
+            } else if arg == "--json" {
                 out.json = true;
-            } else if matches!(
-                arg,
-                "--force"
-                    | "--plain"
-                    | "--full"
-                    | "--all"
-                    | "--keyword"
-                    | "--add"
-                    | "--undo"
-                    | "--quiet"
-                    | "--link"
-                    | "--hook"
-                    | "--guard"
-                    | "--ask"
-                    | "--yes"
-                    | "--no-install"
-                    | "--no-open"
-            ) && known.contains(&arg)
-            {
+            } else if SWITCHES.contains(&arg) && known.contains(&arg) {
                 out.switches.push(arg);
             } else if matches!(arg, "-m" | "--add") && known.contains(&"-m")
                 || matches!(arg, "-a" | "--add") && todo
@@ -169,7 +175,15 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let command = if *command == "open" { &"web" } else { command };
-    run(command, rest).unwrap_or_else(|| not_ported(&args))
+    let spelled = match argcheck::check(command, rest) {
+        Ok(spelled) => spelled,
+        Err(why) => {
+            eprintln!("{why}");
+            return ExitCode::from(2);
+        }
+    };
+    let spelled: Vec<&str> = spelled.iter().map(String::as_str).collect();
+    run(command, &spelled).unwrap_or_else(|| not_ported(&args))
 }
 
 fn show(page: Option<&str>) -> ExitCode {

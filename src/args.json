@@ -1,0 +1,2209 @@
+{
+ "kb": {
+  "options": [],
+  "positionals": [],
+  "sub": {
+   "name": "<command>",
+   "required": true,
+   "choices": [
+    "search",
+    "new",
+    "journal",
+    "inbox",
+    "triage",
+    "sync",
+    "push",
+    "index",
+    "validate",
+    "links",
+    "show",
+    "tags",
+    "tag",
+    "link",
+    "rm",
+    "recent",
+    "edit",
+    "mv",
+    "todo",
+    "remind",
+    "bd",
+    "secrets",
+    "config",
+    "setup",
+    "web",
+    "open",
+    "service",
+    "sync-service",
+    "doctor",
+    "health",
+    "update",
+    "help",
+    "project",
+    "spec",
+    "adr",
+    "agents",
+    "docs",
+    "folders"
+   ]
+  }
+ },
+ "search": {
+  "options": [
+   {
+    "int": false,
+    "choices": [
+     "tutorial",
+     "how-to",
+     "reference",
+     "explanation"
+    ],
+    "required": false,
+    "flags": [
+     "--type"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--tag"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--all"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--project"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--plain"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--keyword"
+    ],
+    "value": "none",
+    "group": 0
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--semantic"
+    ],
+    "value": "none",
+    "group": 0
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "query",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "new": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--tags"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--links"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--body"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "tutorial",
+     "how-to",
+     "reference",
+     "explanation"
+    ],
+    "required": true,
+    "name": "type",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "title",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "journal": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-m",
+     "--add"
+    ],
+    "value": "maybe",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--tag"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--plain"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--before"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--limit"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "DATE",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "MONTH",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "inbox": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--plain"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "id",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": [
+     "promote",
+     "redirect",
+     "discard"
+    ],
+    "required": false,
+    "name": "action",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": [
+     "tutorial",
+     "how-to",
+     "reference",
+     "explanation"
+    ],
+    "required": false,
+    "name": "type",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "triage": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "sync": {
+  "options": [],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "beads",
+     "github",
+     "gitlab",
+     "memos",
+     "all"
+    ],
+    "required": false,
+    "name": "source",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "push": {
+  "options": [],
+  "positionals": [],
+  "sub": null
+ },
+ "index": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--full"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "validate": {
+  "options": [],
+  "positionals": [],
+  "sub": null
+ },
+ "links": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "id",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "show": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "id",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "tags": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "tag": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "id",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": [
+     "add",
+     "rm"
+    ],
+    "required": false,
+    "name": "action",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "TAG",
+    "nargs": "*"
+   }
+  ],
+  "sub": null
+ },
+ "link": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "id",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": [
+     "add",
+     "rm"
+    ],
+    "required": false,
+    "name": "action",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "TARGET_ID",
+    "nargs": "*"
+   }
+  ],
+  "sub": null
+ },
+ "rm": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--force"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "id",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "recent": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--limit"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "edit": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "flags": [
+     "--body"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--expect-sha256"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "id",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "mv": {
+  "options": [
+   {
+    "int": false,
+    "choices": [
+     "tutorial",
+     "how-to",
+     "reference",
+     "explanation"
+    ],
+    "required": false,
+    "flags": [
+     "--type"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--title"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "id",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "todo": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--all"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--plain"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-a",
+     "--add"
+    ],
+    "value": "maybe",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-d",
+     "--description"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-p",
+     "--priority"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-t",
+     "--type"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-l",
+     "--labels"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--due"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "snooze|unsnooze|due",
+    "nargs": "*"
+   }
+  ],
+  "sub": null
+ },
+ "remind": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--ask"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--interval-minutes"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--repeat-hours"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--repo"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "list",
+     "check",
+     "test",
+     "install",
+     "uninstall",
+     "status",
+     "push"
+    ],
+    "required": false,
+    "name": "action",
+    "nargs": "?"
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ARG",
+    "nargs": "*"
+   }
+  ],
+  "sub": null
+ },
+ "bd": {
+  "options": [],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "bd_args",
+    "nargs": "..."
+   }
+  ],
+  "sub": null
+ },
+ "secrets": {
+  "options": [],
+  "positionals": [],
+  "sub": null
+ },
+ "config": {
+  "options": [],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "editor"
+    ],
+    "required": true,
+    "name": "key",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "VALUE",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "setup": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "-y",
+     "--yes"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--no-install"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "web": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--port"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--no-open"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "open": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--port"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--no-open"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "service": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--port"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--repo"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "install",
+     "uninstall",
+     "status",
+     "refresh"
+    ],
+    "required": true,
+    "name": "action",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "sync-service": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--interval-minutes"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--repo"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "install",
+     "uninstall",
+     "status"
+    ],
+    "required": true,
+    "name": "action",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "doctor": {
+  "options": [],
+  "positionals": [],
+  "sub": null
+ },
+ "health": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "update": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--check"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "help": {
+  "options": [],
+  "positionals": [],
+  "sub": null
+ },
+ "project": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "init",
+     "status"
+    ],
+    "required": true,
+    "name": "action",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "spec": {
+  "options": [],
+  "positionals": [],
+  "sub": {
+   "name": "<action>",
+   "required": false,
+   "choices": [
+    "new",
+    "list",
+    "show",
+    "status",
+    "renumber",
+    "task",
+    "resume",
+    "todos"
+   ]
+  }
+ },
+ "spec-new": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--tags"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--problem"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "title",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "spec-list": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--status"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--all"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "spec-show": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "spec-status": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--by"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--force"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--expect-sha256"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "status",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "spec-renumber": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "spec-task": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--undo"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "task",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "spec-resume": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--quiet"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "spec-todos": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "adr": {
+  "options": [],
+  "positionals": [],
+  "sub": {
+   "name": "<action>",
+   "required": false,
+   "choices": [
+    "new",
+    "list",
+    "show",
+    "status",
+    "renumber"
+   ]
+  }
+ },
+ "adr-new": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--tags"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "title",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "adr-list": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--status"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "adr-show": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "adr-status": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--by"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--force"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--expect-sha256"
+    ],
+    "value": "one",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "status",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "adr-renumber": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "ref",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "agents": {
+  "options": [],
+  "positionals": [],
+  "sub": {
+   "name": "<action>",
+   "required": false,
+   "choices": [
+    "init",
+    "check"
+   ]
+  }
+ },
+ "agents-init": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--link"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--hook"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--guard"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "agents-check": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "docs": {
+  "options": [],
+  "positionals": [],
+  "sub": {
+   "name": "<action>",
+   "required": false,
+   "choices": [
+    "new",
+    "check",
+    "search"
+   ]
+  }
+ },
+ "docs-new": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": [
+     "tutorial",
+     "how-to",
+     "reference",
+     "explanation"
+    ],
+    "required": true,
+    "name": "type",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "title",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "docs-check": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "docs-search": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--limit"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--dir"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "query",
+    "nargs": "+"
+   }
+  ],
+  "sub": null
+ },
+ "folders": {
+  "options": [],
+  "positionals": [],
+  "sub": {
+   "name": "<action>",
+   "required": false,
+   "choices": [
+    "add",
+    "rm",
+    "list",
+    "pages",
+    "scan",
+    "ignore",
+    "unignore"
+   ]
+  }
+ },
+ "folders-add": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--name"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "path",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "folders-rm": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "name",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "folders-list": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [],
+  "sub": null
+ },
+ "folders-pages": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "name",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "folders-scan": {
+  "options": [
+   {
+    "int": true,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--depth"
+    ],
+    "value": "one",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--add"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "directory",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "folders-ignore": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "name": "target",
+    "nargs": "?"
+   }
+  ],
+  "sub": null
+ },
+ "folders-unignore": {
+  "options": [
+   {
+    "int": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "choices": null,
+    "required": true,
+    "name": "path",
+    "nargs": null
+   }
+  ],
+  "sub": null
+ }
+}

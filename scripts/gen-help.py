@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Write src/help.txt, the help pages the Rust kb prints, from the Python kb's argument parser.
-Run after changing a command's help."""
+"""Write what the Rust kb takes from the Python kb's argument parser: src/help.txt, the help pages,
+and src/args.json, the arguments each command accepts. Run after changing a command."""
 import argparse
+import json
 import os
 import sys
 
@@ -21,14 +22,38 @@ def pages(parser, path=()):
                 yield from pages(child, (*path, name))
 
 
+def arguments(parser):
+    """The command's arguments, as src/argcheck.rs reads them."""
+    groups = {id(a): n for n, group in enumerate(parser._mutually_exclusive_groups) for a in group._group_actions}
+    options, positionals, sub = [], [], None
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            name = action.metavar if isinstance(action.metavar, str) else action.dest
+            sub = {"name": name, "required": action.required, "choices": list(action.choices)}
+        elif not isinstance(action, (argparse._HelpAction, argparse._VersionAction)):
+            entry = {"int": action.type is int, "choices": list(action.choices) if action.choices else None,
+                     "required": action.required}
+            if action.option_strings:
+                value = {0: "none", "?": "maybe", None: "one"}[action.nargs]
+                options.append({**entry, "flags": action.option_strings, "value": value, "group": groups.get(id(action))})
+            else:
+                name = action.metavar if isinstance(action.metavar, str) else action.dest
+                positionals.append({**entry, "name": name, "nargs": action.nargs})
+    return {"options": options, "positionals": positionals, "sub": sub}
+
+
 def main():
-    out = []
+    out, takes = [], {}
     for name, parser in pages(cli.build_parser()):
+        takes[name] = arguments(parser)
         # the heading Python 3.10 and later use, whichever Python runs this
         text = parser.format_help().replace("\noptional arguments:\n", "\noptions:\n")
         out.append(f"=== {name}\n{text}")
     with open(os.path.join(ROOT, "src", "help.txt"), "w", encoding="utf-8") as f:
         f.write("".join(out))
+    with open(os.path.join(ROOT, "src", "args.json"), "w", encoding="utf-8") as f:
+        json.dump(takes, f, indent=1)
+        f.write("\n")
 
 
 if __name__ == "__main__":
