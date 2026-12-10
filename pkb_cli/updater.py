@@ -318,10 +318,14 @@ def schedule_kb_command(*args, delay=1):
     web itself runs under: a plain child would be killed with it before finishing,
     and the delay lets the HTTP response that scheduled it flush first. launchd/
     systemd run it as their own job; elsewhere a new session is the best available."""
-    wrapped = ["sh", "-c", f'sleep {int(delay)}; exec "$@"', "sh", *installed_kb_argv(*args)]
+    argv = installed_kb_argv(*args)
+    wrapped = ["sh", "-c", f'sleep {int(delay)}; exec "$@"', "sh", *argv]
     if sys.platform == "darwin" and shutil.which("launchctl"):
         label = f"dev.pkb-cli.admin-{os.getpid()}-{int(time.time())}"
-        attempt = ["launchctl", "submit", "-l", label, "--", *wrapped]
+        # a submitted job is kept alive: launchd reruns it every time it exits, so it
+        # has to remove itself once the command is done, whether or not that worked
+        once = f'sleep {int(delay)}; "$@"; exec launchctl remove "$0"'
+        attempt = ["launchctl", "submit", "-l", label, "--", "sh", "-c", once, label, *argv]
     elif sys.platform.startswith("linux") and shutil.which("systemd-run"):
         attempt = ["systemd-run", "--user", "--quiet", "--collect", *wrapped]
     else:
