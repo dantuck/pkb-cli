@@ -21,12 +21,6 @@ cargo test --locked
 cargo build --locked --release
 
 step "black-box tests the Rust kb must pass"
-ported=$(grep -vE '^[[:space:]]*(#|$)' tests/blackbox/rust-passing.txt || true)
-if [ -z "$ported" ]; then
-  echo "none ported yet"
-else
-  # shellcheck disable=SC2086  # one test name per word
-  KB_BIN=target/release/kb python3 -m unittest $ported
-fi
+scripts/blackbox-rust.sh
 
 printf '\nall checks passed\n'

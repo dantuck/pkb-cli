@@ -70,3 +70,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --locked
+      # the black-box harness does not run on Windows yet
+      - if: runner.os != 'Windows'
+        run: cargo build --locked --release && scripts/blackbox-rust.sh
