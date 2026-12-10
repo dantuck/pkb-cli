@@ -1,4 +1,4 @@
-"""Every command kb lists is either exercised here or named as still to do."""
+"""Every command kb lists is exercised here, or named as exempt with the reason."""
 import glob
 import os
 import re
@@ -6,10 +6,9 @@ import unittest
 
 from .harness import KbTestCase
 
-# Shrinks to nothing before spec 0004's T2 is done.
-NOT_YET_COVERED = {
-    "sync", "push", "todo", "remind", "bd", "secrets", "config", "setup", "web", "service",
-    "sync-service", "doctor", "health", "update",
+# Commands whose behaviour is meant to change, so there is nothing to compare against.
+EXEMPT = {
+    "update": "the binary updates itself (R8); covered by the upgrade tests (T11)",
 }
 
 
@@ -23,10 +22,10 @@ class CoverageTest(KbTestCase):
             if not path.endswith("test_coverage.py"):
                 with open(path, encoding="utf-8") as f:
                     source += f.read()
-        covered = set(re.findall(r'(?:ok|json|fails|kb|run_in)\(\s*"([a-z-]+)"', source))
+        covered = set(re.findall(r'(?:ok|json|fails|kb|run_in|check_service)\(\s*"([a-z-]+)"', source))
+        covered |= set(re.findall(r'kb_argv\(\), "([a-z-]+)"', source))  # long-running ones
         covered |= {"new"} if "self.new(" in source else set()
-        self.assertEqual(commands - covered - {"help"}, NOT_YET_COVERED - covered)
-        self.assertEqual(covered & NOT_YET_COVERED, set(), "take these off NOT_YET_COVERED")
+        self.assertEqual(commands - covered - {"help"} - set(EXEMPT), set(), "commands with no black-box test")
 
 
 if __name__ == "__main__":
