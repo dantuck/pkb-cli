@@ -14,7 +14,7 @@ OLD = "2026-01-02T09:00:00+00:00"
 class ModifyTestCase(FixtureTestCase):
     def setUp(self):
         super().setUp()
-        self.write("how-to/a.md", title='"Rotate: keys"')  # ASCII: kb-c9k mangles anything else on rewrite
+        self.write("how-to/a.md", title='"Rotate: keys"')
         self.write("reference/b.md", id=B, type="reference", title='"B"', tags="[]")
 
     def last_commit(self):
@@ -92,6 +92,22 @@ class EditTest(ModifyTestCase):
         self.json("edit", A, "--body", "x", "--expect-sha256", hashlib.sha256(body.encode()).hexdigest())
         self.assertEqual(self.fails("edit", "1999-01-01-0000", "--body", "x"),
                          "no entry with id '1999-01-01-0000'")
+
+
+class TitleTest(ModifyTestCase):
+    def test_rewriting_an_entry_keeps_its_title(self):
+        title = 'Café ☕ "quoted" a \\ b'
+        entry = self.new("how-to", title)
+        for tag in ("one", "two", "three"):
+            self.json("tag", entry["id"], "add", tag)
+        self.assertEqual(self.json("show", entry["id"])["frontmatter"]["title"], title)
+        self.assertIn("Café ☕", self.read(entry["path"]).split("title: ")[1])
+
+    def test_an_escaped_title_from_an_older_version_reads_and_rewrites_properly(self):
+        self.write("how-to/old.md", id="2026-01-04-0900", title='"Caf\\u00e9"')
+        self.assertEqual(self.json("show", "2026-01-04-0900")["frontmatter"]["title"], "Café")
+        self.json("tag", "2026-01-04-0900", "add", "x")
+        self.assertEqual(self.frontmatter("how-to/old.md")["title"], '"Café"')
 
 
 class ReadOnlyTest(ModifyTestCase):
