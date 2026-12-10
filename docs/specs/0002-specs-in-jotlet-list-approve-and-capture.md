@@ -3,7 +3,7 @@ id: 0002
 title: "Specs in Jotlet: list, approve and capture"
 status: implementing
 created: "2026-12-10T06:54:36.438581-07:00"
-updated: "2026-12-10T08:27:26.474087-07:00"
+updated: "2026-12-10T08:33:54.926584-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
@@ -65,10 +65,10 @@ pkb-cli, released first:
 
 jotlet, after that release:
 
-- [ ] T4: Add the spec list and reading view, with demo backend data (R2) [bd:kb-eeu]
-- [ ] T5: Add Approve (R3) [bd:kb-1si]
-- [ ] T6: Add new-spec capture (R4) [bd:kb-jzk]
-- [ ] T7: Update `docs/reference/actions.md` and the in-app help [bd:kb-zba]
+- [x] T4: Add the spec list and reading view, with demo backend data (R2) [bd:kb-eeu]
+- [x] T5: Add Approve (R3) [bd:kb-1si]
+- [x] T6: Add new-spec capture (R4) [bd:kb-jzk]
+- [x] T7: Update `docs/reference/actions.md` and the in-app help [bd:kb-zba]
 
 ## Open questions
 
