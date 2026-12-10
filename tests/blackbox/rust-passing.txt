@@ -5,6 +5,7 @@ tests.blackbox.test_modify
 tests.blackbox.test_move_delete
 tests.blackbox.test_journal_full
 tests.blackbox.test_search
+tests.blackbox.test_folders
 tests.blackbox.test_journal_inbox.JournalTest
 tests.blackbox.test_journal_inbox.InboxTest.test_promote_moves_it_into_core_content
 tests.blackbox.test_journal_inbox.InboxTest.test_redirect_appends_it_to_that_days_journal

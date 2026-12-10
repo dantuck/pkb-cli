@@ -1,5 +1,7 @@
 //! `kb`, the Rust port (spec 0004). Commands move over from `pkb_cli/` one at a time.
+mod config;
 mod editor;
+mod folders;
 mod frontmatter;
 mod git;
 mod inbox;
@@ -45,7 +47,7 @@ impl<'a> Args<'a> {
                 out.json = true;
             } else if matches!(
                 arg,
-                "--force" | "--plain" | "--full" | "--all" | "--keyword"
+                "--force" | "--plain" | "--full" | "--all" | "--keyword" | "--add"
             ) && known.contains(&arg)
             {
                 out.switches.push(arg);
@@ -110,16 +112,34 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         "journal" => &["-m", "--tag", "--before", "--limit", "--plain"],
         "inbox" => &["--plain"],
         "index" => &["--full"],
-        "search" => &["--type", "--tag", "--all", "--plain", "--keyword"],
+        "search" => &[
+            "--type",
+            "--tag",
+            "--all",
+            "--plain",
+            "--keyword",
+            "--project",
+        ],
         "recent" => &["--limit"],
+        "folders" => &["--name", "--depth", "--add"],
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
+    // these work without a data repo
+    match (command, args.words.as_slice()) {
+        ("folders", words) => {
+            return folders_command(words, &args).map(|run| report(args.json, run()))
+        }
+        ("show", [id]) if id.contains(':') => {
+            return Some(report(args.json, cmd_show_page(id, &args)))
+        }
+        _ => {}
+    }
     let command: fn(&Path, &Args) -> Result<(), String> = match (command, args.words.as_slice()) {
         ("validate", []) if !args.json => {
             return Some(with_root(false, |root| Ok(cmd_validate(root))))
         }
-        ("show", [id]) if !id.contains(':') => cmd_show,
+        ("show", [_]) => cmd_show,
         ("new", [kind, _]) if CORE_TYPES.contains(kind) => cmd_new,
         ("mv", [_])
             if args
@@ -138,7 +158,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
                 .flag("--type")
                 .is_none_or(|kind| CORE_TYPES.contains(&kind)) =>
         {
-            return Some(with_root(args.json, |root| cmd_search(root, &args)))
+            return Some(search_command(&args))
         }
         ("recent", [])
             if args
@@ -165,23 +185,28 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
     }))
 }
 
+fn report(as_json: bool, result: Result<(), String>) -> ExitCode {
+    result.map_or_else(|error| failure(as_json, &error), |()| ExitCode::SUCCESS)
+}
+
+fn failure(as_json: bool, error: &str) -> ExitCode {
+    if as_json {
+        eprintln!("{}", json!({"error": error}));
+    } else {
+        eprintln!("error: {error}");
+    }
+    ExitCode::FAILURE
+}
+
 /// Run `command` in the data repo, reporting its error the way `--json` asks.
 fn with_root(as_json: bool, command: impl FnOnce(&Path) -> Result<ExitCode, String>) -> ExitCode {
-    let root = match root() {
-        Ok(root) => root,
+    match root() {
+        Ok(root) => command(&root).unwrap_or_else(|error| failure(as_json, &error)),
         Err(error) => {
             eprintln!("{error}");
-            return ExitCode::FAILURE;
+            ExitCode::FAILURE
         }
-    };
-    command(&root).unwrap_or_else(|error| {
-        if as_json {
-            eprintln!("{}", json!({"error": error}));
-        } else {
-            eprintln!("error: {error}");
-        }
-        ExitCode::FAILURE
-    })
+    }
 }
 
 /// One JSON line under `--json`, else the text.
@@ -622,34 +647,88 @@ fn note_line(row: &search::Row) {
     println!("[{:11}] {}  {title}\n    {}", row.kind, row.id, row.path);
 }
 
-/// Folders' pages (`--project`), semantic ranking and the fzf picker are not ported yet.
-fn cmd_search(root: &Path, args: &Args) -> Result<ExitCode, String> {
+fn search_command(args: &Args) -> ExitCode {
+    let Some(project) = args.flag("--project") else {
+        return with_root(args.json, |root| cmd_search(Some(root), args));
+    };
+    // a search of one project never touches the data repo
+    let refused = if folders::get(project).is_none() {
+        Some(format!(
+            "no folder named '{project}' -- see `kb folders list`"
+        ))
+    } else {
+        args.flag("--tag")
+            .map(|_| "--project searches pages by keyword; they have no tags or embeddings".into())
+    };
+    match refused {
+        Some(error) => failure(args.json, &error),
+        None => cmd_search(None, args).unwrap_or_else(|error| failure(args.json, &error)),
+    }
+}
+
+/// Semantic ranking and the fzf picker are not ported yet.
+fn cmd_search(root: Option<&Path>, args: &Args) -> Result<ExitCode, String> {
     let query = search::Query {
         text: args.words[0],
         kind: args.flag("--type"),
         tag: args.flag("--tag"),
         all: args.switches.contains(&"--all"),
     };
-    let Some(found) = search::search(root, &query)? else {
-        println!("no FTS index found. Run `kb index` first, or use ripgrep directly:");
-        println!(
-            "  rg --heading -n '{}' tutorials how-to reference explanation",
-            query.text
-        );
-        return Ok(ExitCode::FAILURE);
+    // pages from added folders have no tags
+    let pages = match query.tag {
+        Some(tag) if !tag.is_empty() => Vec::new(),
+        _ => folders::search(query.text, args.flag("--project"), query.kind),
     };
-    if args.json {
-        let bodies = search::bodies(root, &found)?;
+    let notes = match root {
+        Some(root) => search::search(root, &query)?,
+        None => Some(Vec::new()),
+    };
+    if notes.is_none() {
+        if pages.is_empty() {
+            println!("no FTS index found. Run `kb index` first, or use ripgrep directly:");
+            println!(
+                "  rg --heading -n '{}' tutorials how-to reference explanation",
+                query.text
+            );
+            return Ok(ExitCode::FAILURE);
+        }
+        eprintln!("no note index (run `kb index`) -- showing added folders' pages only");
+    }
+    let mut bodies = std::collections::HashMap::new();
+    let page_rows = pages
+        .into_iter()
+        .map(|page| {
+            bodies.insert(page.id.clone(), page.body);
+            search::Row {
+                id: page.id,
+                title: Some(page.title),
+                kind: page.kind.unwrap_or("doc").into(),
+                path: page.file,
+                updated: None,
+            }
+        })
+        .collect();
+    let found = folders::interleave(notes.unwrap_or_default(), page_rows);
+
+    if found.is_empty() {
+        println!("{}", if args.json { "[]" } else { "no results" });
+    } else if args.json {
+        if let Some(root) = root {
+            bodies.extend(search::bodies(root, &found)?);
+        }
         let rows: Vec<Value> = found
             .iter()
             .map(|row| {
                 let excerpt = search::excerpt(bodies.get(&row.id).map_or("", String::as_str), query.text);
-                json!({"id": row.id, "title": row.title, "type": row.kind, "path": row.path, "excerpt": excerpt})
+                let mut out = json!({"id": row.id, "title": row.title, "type": row.kind, "path": row.path,
+                                     "excerpt": excerpt});
+                if let Some((project, _)) = row.id.split_once(':') {
+                    out["project"] = project.into();
+                }
+                out
             })
             .collect();
         println!("{}", Value::Array(rows));
-    } else if found.is_empty() {
-        println!("no results");
     } else {
         found.iter().for_each(note_line);
         if !editor::which("fzf") {
@@ -693,5 +772,212 @@ fn cmd_tags(root: &Path, args: &Args) -> Result<(), String> {
     } else {
         tags.iter().for_each(|tag| println!("{tag}"));
     }
+    Ok(())
+}
+
+fn cmd_show_page(id: &str, args: &Args) -> Result<(), String> {
+    let (name, rel) = id.split_once(':').unwrap_or((id, ""));
+    let page = folders::get_page(name, rel)?;
+    if args.json {
+        println!(
+            "{}",
+            json!({"id": page.id, "project": page.project, "path": page.file, "title": page.title,
+                              "type": page.kind, "body": page.body})
+        );
+    } else {
+        print!("{}", page.body);
+    }
+    Ok(())
+}
+
+/// None if `words` is not a `kb folders` action this binary knows.
+fn folders_command<'a>(
+    words: &'a [&'a str],
+    args: &'a Args,
+) -> Option<impl FnOnce() -> Result<(), String> + 'a> {
+    let depth = match args.flag("--depth") {
+        Some(depth) => depth.parse().ok()?,
+        None => folders::SCAN_DEPTH,
+    };
+    if !matches!(
+        words,
+        ["add", _]
+            | ["rm", _]
+            | ["list"]
+            | ["pages", _]
+            | ["scan", _]
+            | ["ignore"]
+            | ["ignore", _]
+            | ["unignore", _]
+    ) {
+        return None;
+    }
+    Some(move || match words {
+        ["add", path] => folders_add(path, args),
+        ["rm", name] => {
+            folders::remove(name)?;
+            emit(args, json!({"removed": name}), || {
+                format!("removed '{name}' (its files are untouched)")
+            });
+            Ok(())
+        }
+        ["list"] => {
+            folders_list(args);
+            Ok(())
+        }
+        ["pages", name] => folders_pages(name, args),
+        ["scan", directory] => folders_scan(directory, depth, args),
+        ["ignore"] => {
+            let ignored = folders::ignored();
+            let lines = ignored.join("\n");
+            emit(args, json!(ignored), || {
+                if lines.is_empty() {
+                    "nothing ignored".into()
+                } else {
+                    lines
+                }
+            });
+            Ok(())
+        }
+        ["ignore", target] => {
+            let (path, removed) = folders::ignore(target)?;
+            emit(
+                args,
+                json!({"ignored": path, "removed": removed}),
+                || match &removed {
+                    Some(name) => {
+                        format!("ignoring {path} (removed '{name}'; its files are untouched)")
+                    }
+                    None => format!("ignoring {path}"),
+                },
+            );
+            Ok(())
+        }
+        _ => {
+            let path = folders::unignore(words[1])?;
+            emit(args, json!({"unignored": path}), || {
+                format!("no longer ignoring {path}")
+            });
+            Ok(())
+        }
+    })
+}
+
+fn folders_add(path: &str, args: &Args) -> Result<(), String> {
+    let (folder, pages) =
+        folders::add(path, args.flag("--name")).map_err(folders::AddError::message)?;
+    let value = json!({"name": folder.name, "path": folder.path, "pages": pages});
+    emit(args, value, || {
+        format!("added '{}' ({pages} pages) -> {}", folder.name, folder.path)
+    });
+    Ok(())
+}
+
+fn folders_list(args: &Args) {
+    let summaries: Vec<(folders::Folder, usize, bool)> = folders::list()
+        .into_iter()
+        .map(|folder| {
+            let pages = folders::pages(&folder.name).map_or(0, |(_, pages)| pages.len());
+            let missing = !Path::new(&folder.path).is_dir();
+            (folder, pages, missing)
+        })
+        .collect();
+    let values: Vec<Value> = summaries
+        .iter()
+        .map(|(f, pages, missing)| json!({"name": f.name, "path": f.path, "pages": pages, "missing": missing}))
+        .collect();
+    emit(args, Value::Array(values), || {
+        let lines: Vec<String> = summaries
+            .iter()
+            .map(|(f, pages, missing)| {
+                let note = if *missing { "  (missing)" } else { "" };
+                format!("{:<20} {pages:>4} pages  {}{note}", f.name, f.path)
+            })
+            .collect();
+        match lines.is_empty() {
+            true => "no folders added -- try `kb folders scan <dir>`".into(),
+            false => lines.join("\n"),
+        }
+    });
+}
+
+fn folders_pages(name: &str, args: &Args) -> Result<(), String> {
+    let (folder, pages) = folders::pages(name)?;
+    let values: Vec<Value> = pages
+        .iter()
+        .map(|p| {
+            json!({"id": p.id, "project": p.project, "path": p.path, "area": p.area, "type": p.kind,
+                   "title": p.title, "file": p.file})
+        })
+        .collect();
+    let value = json!({"name": folder.name, "path": folder.path, "pages": values});
+    emit(args, value, || {
+        let lines: Vec<String> = pages
+            .iter()
+            .map(|p| format!("{:<44} {}", p.id, p.title))
+            .collect();
+        match lines.is_empty() {
+            true => "no pages".into(),
+            false => lines.join("\n"),
+        }
+    });
+    Ok(())
+}
+
+fn folders_scan(directory: &str, depth: usize, args: &Args) -> Result<(), String> {
+    let scan = folders::scan(directory, depth)?;
+    let add = args.switches.contains(&"--add");
+    let (mut values, mut lines, mut waiting) = (Vec::new(), Vec::new(), false);
+    for found in &scan.found {
+        let mut added = found.added;
+        let mut value = json!({"name": found.name, "path": found.path, "pages": found.pages, "types": found.types});
+        let (mut new, mut error) = (false, None);
+        if add && !added {
+            match folders::add(&found.path, None) {
+                Ok(_) => (new, added) = (true, true),
+                Err(failed) => error = Some(failed.message()),
+            }
+        }
+        value["added"] = added.into();
+        if add {
+            value["new"] = new.into();
+        }
+        let mark = match (new, added) {
+            (true, _) => "new",
+            (false, true) => "added",
+            (false, false) => "",
+        };
+        let mut line = format!(
+            "{mark:<5}  {:<20} {:>4} pages  {}",
+            found.name, found.pages, found.path
+        );
+        if let Some(error) = error {
+            line += &format!("\n       {error}");
+            value["error"] = error.into();
+        }
+        waiting |= !added;
+        lines.push(line);
+        values.push(value);
+    }
+    if lines.is_empty() {
+        lines.push(format!(
+            "no docs/ folders with markdown under {}",
+            scan.directory
+        ));
+    } else if waiting {
+        lines.push(
+            "\nadd one with `kb folders add <path> [--name NAME]`, or all with `--add`;\
+             \nleave one out of future scans with `kb folders ignore <path>`"
+                .into(),
+        );
+    }
+    if !scan.ignored.is_empty() {
+        lines.push(format!(
+            "\nskipped {} ignored -- see `kb folders ignore`",
+            scan.ignored.len()
+        ));
+    }
+    let value = json!({"directory": scan.directory, "found": values, "ignored": scan.ignored});
+    emit(args, value, || lines.join("\n"));
     Ok(())
 }

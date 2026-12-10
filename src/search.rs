@@ -171,18 +171,24 @@ pub fn search(root: &Path, query: &Query) -> Result<Option<Vec<Row>>, String> {
         return Ok(None);
     }
     let db = open(root)?;
-    let first = autoprefix(query.text);
-    let found = matching(&db, first.clone(), query).or_else(|error| {
-        // not valid FTS5: search for its words instead
-        let words = literal(query.text);
+    with_literal_fallback(query.text, |expression| matching(&db, expression, query))
+        .map(Some)
+        .map_err(|error| format!("search error: {error}"))
+}
+
+/// Search with bare words as prefixes, and as plain words if that isn't valid FTS5.
+pub fn with_literal_fallback<T>(
+    query: &str,
+    mut run: impl FnMut(String) -> rusqlite::Result<T>,
+) -> rusqlite::Result<T> {
+    let first = autoprefix(query);
+    run(first.clone()).or_else(|error| {
+        let words = literal(query);
         if words.is_empty() || words == first {
             return Err(error);
         }
-        matching(&db, words, query)
-    });
-    found
-        .map(Some)
-        .map_err(|error| format!("search error: {error}"))
+        run(words)
+    })
 }
 
 /// The core notes last changed, newest first, or None if there is no index.
