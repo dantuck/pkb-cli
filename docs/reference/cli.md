@@ -95,7 +95,7 @@ kb health [--json]                service state, last run and last success of ea
                                   from the last 7 days (grouped, secrets removed) and what `kb doctor`
                                   would report; only reads, and works offline
 kb doctor                       # diagnose issues -- read-only, never writes anything
-kb update [--check]             # reinstall the latest release (via uv/pipx), refresh installed services, or git pull
+kb update [--check]             # reinstall the latest release (via uv/pipx, keeping the semantic extra), refresh installed services, or git pull
                                  # for a source checkout; --check reports without upgrading
 ```
 
