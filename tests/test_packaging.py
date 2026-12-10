@@ -174,6 +174,10 @@ class PackagingTest(unittest.TestCase):
         argv = run.call_args.args[0]
         self.assertEqual(argv[:2], ["launchctl", "submit"])
         self.assertEqual(argv[-3:], ["/bin/kb", "service", "refresh"])
+        # launchd reruns a submitted job forever unless the job removes itself
+        label, script = argv[3], argv[argv.index("-c") + 1]
+        self.assertIn('exec launchctl remove "$0"', script)
+        self.assertEqual(argv[argv.index("-c") + 2], label)
         popen.assert_not_called()
 
     def test_schedule_kb_command_falls_back_to_new_session(self):
