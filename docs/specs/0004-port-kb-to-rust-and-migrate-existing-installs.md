@@ -1,9 +1,9 @@
 ---
 id: 0004
 title: "Port kb to Rust and migrate existing installs"
-status: approved
+status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-10T09:59:46.967217-07:00"
+updated: "2026-12-10T10:16:29.609352-07:00"
 tags: [pkb-cli]
 ---
 
@@ -42,8 +42,8 @@ These point at the Python install and would break when it is removed:
 ## Requirements
 
 - R1: A trial binary runs on every machine that uses `kb`, including the work computer.
-  - Accept: it downloads, runs and reaches `api.github.com` through Zscaler. Nothing else starts
-    until this passes.
+  - Accept: it downloads, runs and reaches `api.github.com` through Zscaler. No porting starts
+    until this passes; the black-box test suite (R2) may be built first.
 - R2: The binary matches the Python `kb`.
   - Accept: one black-box test suite passes against both, covering every command, `--json` output
     and files written. The web UI, sync, reminders and semantic search are included.
