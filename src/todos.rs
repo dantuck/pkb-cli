@@ -43,7 +43,7 @@ fn status(issue: &Value) -> &str {
 }
 
 /// When a todo next comes due: its due date, or the end of a snooze that runs past it.
-fn remind_at(issue: &Value) -> Option<Time> {
+pub fn remind_at(issue: &Value) -> Option<Time> {
     if status(issue) == "closed" {
         return None;
     }

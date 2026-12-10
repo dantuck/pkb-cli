@@ -9,6 +9,7 @@ publish = false
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 plist = "1.10.5"
 regex = "1.13.2"
+rpassword = "7.5.5"
 rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha1 = "0.11.0"
@@ -19,3 +20,6 @@ ureq = { version = "3", features = ["platform-verifier"] }
 [profile.release]
 lto = true
 strip = true
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.191"
