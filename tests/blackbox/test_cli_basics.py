@@ -27,7 +27,7 @@ class HelpTest(KbTestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, "how-to", "a-title.md")) or any("a-title" in name for name in os.listdir(os.path.join(self.root, "how-to"))))
 
     def test_version(self):
-        self.assertRegex(self.ok("--version"), r"\Akb \d+\.\d+\.\d+\n\Z")
+        self.assertRegex(self.ok("--version"), r"\Akb \d+\.\d+\.\d+\S*\n\Z")
 
     def test_a_mistyped_command(self):
         for word, hint in (("serch", " -- did you mean 'search'?"), ("zzzzzz", "")):

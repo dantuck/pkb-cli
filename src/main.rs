@@ -1211,7 +1211,7 @@ fn todo_verb(root: &Path, args: &Args) -> ExitCode {
         _ => {
             let usage = "usage: kb todo snooze ID WHEN | kb todo unsnooze ID | kb todo due ID WHEN|none\n  \
                          WHEN: 30m, 2h, 3d, 1w, tomorrow, friday, 5pm, 2026-11-02";
-            failure(args.json, usage);
+            let _ = failure(args.json, usage);
             return ExitCode::from(2);
         }
     };
