@@ -1,9 +1,9 @@
 ---
 id: 0002
 title: "Specs in Jotlet: list, approve and capture"
-status: implementing
+status: done
 created: "2026-12-10T06:54:36.438581-07:00"
-updated: "2026-12-10T08:33:54.926584-07:00"
+updated: "2026-12-10T09:19:22.164726-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
