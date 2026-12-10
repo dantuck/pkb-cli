@@ -31,7 +31,7 @@ const FORGES: [Forge; 2] = [
 
 /// (tool, brew formula) for every optional tool kb knows how to install.
 pub fn installable() -> Vec<(&'static str, &'static str)> {
-    let mut tools = vec![("sops", "sops"), ("rg", "ripgrep"), ("fzf", "fzf")];
+    let mut tools = vec![("sops", "sops"), ("rg", "ripgrep")];
     if MAC {
         tools.push(("terminal-notifier", "terminal-notifier"));
     }
@@ -92,22 +92,12 @@ pub fn forge_todos(tools: &Tools) -> Vec<Todo> {
 }
 
 pub fn search_tools_todo(tools: &Tools) -> Option<Todo> {
-    let missing: Vec<(&str, &str)> = [("rg", "ripgrep"), ("fzf", "fzf")]
-        .into_iter()
-        .filter(|(tool, _)| !tools.has(tool))
-        .collect();
-    if missing.is_empty() {
+    if tools.has("rg") {
         return None;
     }
-    let names: Vec<&str> = missing.iter().map(|(tool, _)| *tool).collect();
-    let formulas: Vec<&str> = missing.iter().map(|(_, formula)| *formula).collect();
-    let summary = format!(
-        "{} not found -- only needed for zero-setup search",
-        names.join("/")
-    );
     Some(Todo::optional(
-        summary,
-        Some(&format!("brew install {}", formulas.join(" "))),
+        "rg not found -- only needed for zero-setup search",
+        Some("brew install ripgrep"),
     ))
 }
 

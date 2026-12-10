@@ -102,6 +102,10 @@ finally:
         self.assertEqual(result.returncode, 0, f"kb {' '.join(args)}\n{result.stdout}{result.stderr}")
         return result.stdout
 
+    def fzf_hint(self, text):
+        """`text` where Python kb suggests fzf; the Rust kb has its own picker and says nothing."""
+        return "" if os.environ.get("KB_BIN") else text
+
     def json(self, *args, cwd=None):
         """The one JSON value a successful `--json` command prints."""
         return json.loads(self.ok(*args, "--json", cwd=cwd))

@@ -37,7 +37,7 @@ class ListTest(TodoCase):
         rows = [f"{'kb-4':<10} P0  first", f"{'kb-1':<10} P1  late  (overdue 3d)",
                 f"{'kb-2':<10} P1  soon  (due in 2h)", f"{'kb-3':<10} P1  whenever"]
         hint = ('\nact on one: kb bd show kb-4  |  kb bd close kb-4  |  kb bd comment kb-4 "..."'
-                "  |  kb todo snooze kb-4 1h  (install fzf for an interactive picker)")
+                "  |  kb todo snooze kb-4 1h" + self.fzf_hint("  (install fzf for an interactive picker)"))
         self.assertEqual(self.ok("todo"), "\n".join(rows) + "\n" + hint + "\n")
         self.assertIn(f"{'kb-5':<10} P2  done [closed]\n", self.ok("todo", "--all"))
 

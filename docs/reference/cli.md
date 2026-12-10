@@ -101,6 +101,21 @@ kb update [--check]             # reinstall the latest release (via uv/pipx, kee
                                  # for a source checkout; --check reports without upgrading
 ```
 
+## Interactive picker
+
+`kb search`, `journal`, `inbox`, `todo`, `tag` and `link` offer a list to pick from when run at a
+terminal. `--plain` and `--json` turn it off. The Python `kb` needs `fzf` for it; the Rust `kb`
+(not yet released) has its own, with these keys:
+
+| Key | Does |
+|---|---|
+| typing | filters the list, `fzf` style (`^start`, `end$`, `'exact`, `!not`) |
+| Up/Down, Ctrl-P/N, Ctrl-K/J, PageUp/PageDown | move |
+| Tab, Shift-Tab | mark several, where more than one can be picked |
+| Shift-Up/Down | scroll the preview |
+| Enter | take it |
+| Esc, Ctrl-C | leave, changing nothing |
+
 Run `kb <command> -h` for full flag details on any of these, or `kb help` for
 the top-level list.
 

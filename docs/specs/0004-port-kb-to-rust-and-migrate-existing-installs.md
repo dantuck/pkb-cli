@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-10T14:22:04.386963-07:00"
+updated: "2026-12-10T15:10:13.464456-07:00"
 tags: [pkb-cli]
 ---
 
@@ -107,7 +107,7 @@ These point at the Python install and would break when it is removed:
 - [ ] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
 - [ ] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [ ] T12: Update the install script and docs [bd:kb-ili]
-- [ ] T13: Build the picker into `kb` and drop `fzf` (R10)
+- [x] T13: Build the picker into `kb` and drop `fzf` (R10) [bd:kb-x1r]
 
 ## Open questions
 

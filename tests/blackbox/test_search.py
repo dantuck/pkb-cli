@@ -52,8 +52,8 @@ class SearchTest(SearchCase):
 
     def test_plain_output(self):
         self.assertEqual(self.ok("search", "credentials", "--plain"),
-                         f"[how-to     ] {A}  Rotate keys\n    how-to/a.md\n\n"
-                         "(install fzf for an interactive picker)\n")
+                         f"[how-to     ] {A}  Rotate keys\n    how-to/a.md\n"
+                         + self.fzf_hint("\n(install fzf for an interactive picker)\n"))
         self.assertEqual(self.ok("search", "nothinglikethis"), "no results\n")
         self.assertEqual(self.ok("search", "nothinglikethis", "--json"), "[]\n")
 
