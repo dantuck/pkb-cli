@@ -195,7 +195,7 @@ def push_status(root):
     return result
 
 
-def doctor_checks(root, push=None):
+def doctor_checks(root, push=None, check_auth=True):
     """(ok, todo) lists of human-readable status lines -- the actual health
     check logic behind `kb doctor`, factored out so `kb web`'s Manage panel can
     show (and poll) the exact same read-only checks as data instead of parsing
@@ -206,7 +206,8 @@ def doctor_checks(root, push=None):
     `push` lets a caller that already computed push_status(root) (kb web's
     /api/admin/status also reports it separately) pass it in instead of this
     function running its own -- push_status shells out to git twice,
-    not worth doing twice per request."""
+    not worth doing twice per request. `check_auth=False` leaves out the sign-in
+    checks (`gh auth status`, ...), which need the network."""
     ok, todo = [], []
 
     if root is None:
@@ -328,7 +329,9 @@ def doctor_checks(root, push=None):
                     ok.append(f"up to date with {push['upstream']}")
 
     # local bd store: present and actually git-excluded
-    tools = tool_status()
+    tools = tool_status(check_auth=check_auth)
+    if not check_auth:  # unchecked is not the same as signed out
+        tools.update({name: True for name in tools if name.endswith("_auth")})
     if root is not None:
         if tools["bd"]:
             store_exists, git_excluded = bd_store_status(root)

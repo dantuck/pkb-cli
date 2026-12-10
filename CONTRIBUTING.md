@@ -34,6 +34,7 @@ CI runs both on every push and PR, plus a type-check of the Worker
 | `pkb_cli/health.py` | Status checks shared by `kb setup` and `kb doctor`, and the `kb doctor` command |
 | `pkb_cli/report.py` | How `kb setup`, `kb doctor`, `kb agents check` and `kb docs check` print their findings |
 | `pkb_cli/sources.py` | Discovery of `sync_<name>.py` modules (a listing only) and `source_meta()`, which imports one for its `SOURCE_META` |
+| `pkb_cli/runlog.py`, `pkb_cli/servicelog.py`, `pkb_cli/healthreport.py` | Run records of the background jobs, their launchd logs, and `kb health` |
 | `pkb_cli/proc.py` | Running kb / sibling modules as subprocesses |
 | `pkb_cli/pkb_entries.py` | Entry operations shared by CLI and web: create, tag, link, rewrite, delete, move. Return dicts (`{"error": ...}` on failure); never print or exit |
 | `pkb_cli/pkb_common.py` | Frontmatter I/O, ids, locking, git auto-commit, `config.yml` parsing and `DEFAULT_CONFIG` |

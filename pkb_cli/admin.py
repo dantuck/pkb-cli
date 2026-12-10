@@ -8,6 +8,7 @@ from . import health
 from . import index_fts
 from . import pkb_common as pc
 from . import proc
+from . import runlog
 from . import sources
 
 def cmd_triage(args):
@@ -37,7 +38,12 @@ def cmd_sync(args):
             env[pc.SYNC_ALL_ENV] = "1"
         if use_sops and uses_sops:
             cmd = ["sops", "exec-env", secrets_path, shlex.join(cmd)]
-        target_rc = proc.run_captured(cmd, env=env)
+        target_rc, output = proc.run_output(cmd, env=env)
+        if not target_rc and output.startswith("skipped, not configured:"):
+            runlog.forget(root, f"sync-{t}")
+        else:
+            runlog.record(root, f"sync-{t}", not target_rc,
+                          runlog.error_lines(output) if target_rc else ())
         rc = target_rc or rc
     pc.git_autocommit(root, f"sync: {', '.join(targets)}")
     # sync writes new/updated files straight to disk -- without this the FTS
