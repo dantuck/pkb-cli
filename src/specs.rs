@@ -241,6 +241,12 @@ pub struct Doc {
     body: String,
 }
 
+impl Doc {
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
 fn load(path: &Path) -> Option<Doc> {
     let (fields, body) = frontmatter::parse(&repo::read_text(path).ok()?).ok()?;
     let text = |key: &str| match fields.get(key) {

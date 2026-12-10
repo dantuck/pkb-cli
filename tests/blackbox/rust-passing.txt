@@ -8,6 +8,8 @@ tests.blackbox.test_search
 tests.blackbox.test_folders
 tests.blackbox.test_todo_full
 tests.blackbox.test_spec_full
+tests.blackbox.test_docs_agents
+tests.blackbox.test_project
 tests.blackbox.test_journal_inbox.JournalTest
 tests.blackbox.test_journal_inbox.InboxTest.test_promote_moves_it_into_core_content
 tests.blackbox.test_journal_inbox.InboxTest.test_redirect_appends_it_to_that_days_journal
