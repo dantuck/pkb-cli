@@ -23,10 +23,10 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --bin kb-trial --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: kb-trial-${{ matrix.target }}
           path: |
-            target/${{ matrix.target }}/release/kb
-            target/${{ matrix.target }}/release/kb.exe
+            target/${{ matrix.target }}/release/kb-trial
+            target/${{ matrix.target }}/release/kb-trial.exe

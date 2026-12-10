@@ -6,6 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 ureq = { version = "3", features = ["platform-verifier"] }
 
 [profile.release]
