@@ -1,1 +1,2 @@
 # Black-box tests the Rust kb passes. See scripts/check.sh.
+tests.blackbox.test_validate_show
