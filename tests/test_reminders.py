@@ -20,6 +20,18 @@ from pkb_cli import notifier  # noqa: E402
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=timezone.utc)
 
 
+def setUpModule():
+    # `kb remind check` and `test` talk to the phone Worker named in kb's config, so
+    # point the whole file at an empty one: never the developer's own.
+    tmp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(tmp.cleanup)
+    env = mock.patch.dict(os.environ, {"KB_CONFIG_DIR": tmp.name})
+    env.start()
+    unittest.addModuleCleanup(env.stop)
+    os.environ.pop("KB_PUSH_URL", None)  # these override the config file
+    os.environ.pop("KB_PUSH_TOKEN", None)
+
+
 def iso(delta):
     return (NOW + delta).strftime("%Y-%m-%dT%H:%M:%SZ")
 
