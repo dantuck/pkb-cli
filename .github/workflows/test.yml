@@ -2,7 +2,7 @@ name: test
 
 on:
   push:
-    branches: [main]
+    branches: [main, rust-port]
   pull_request:
 
 jobs:
@@ -60,3 +60,13 @@ jobs:
           kb --version
           kb help
           python -c "import importlib.resources as r; assert r.files('pkb_cli').joinpath('templates/schema.sql').is_file(); assert r.files('pkb_cli').joinpath('templates/web/vendor/alpine.min.js').is_file()"
+  rust:
+    # spec 0004, R9: the Rust code is tested on every platform kb ships for
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
