@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/dantuck/pkb-cli/compare/v0.26.0...v0.26.1) (2026-12-10)
+
+
+### Documentation
+
+* link to Jotlet and its in-browser demo ([e83100c](https://github.com/dantuck/pkb-cli/commit/e83100cc8d31f75dbd5bbbc4eeff3a156a672291))
+
 ## [0.26.0](https://github.com/dantuck/pkb-cli/compare/v0.25.0...v0.26.0) (2026-12-08)
 
 
