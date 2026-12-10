@@ -42,8 +42,8 @@ These point at the Python install and would break when it is removed:
 ## Requirements
 
 - R1: A trial binary runs on every machine that uses `kb`, including the work computer.
-  - Accept: it downloads, runs and reaches `api.github.com` through Zscaler. No porting starts
-    until this passes; the black-box test suite (R2) may be built first.
+  - Accept: it downloads, runs and reaches `api.github.com` through Zscaler. Porting may start before this
+    passes, but the bridge release (R5) is not built until it does.
 - R2: The binary matches the Python `kb`.
   - Accept: one black-box test suite passes against both, covering every command, `--json` output
     and files written. The web UI, sync, reminders and semantic search are included.

@@ -1,0 +1,1 @@
+# Black-box tests the Rust kb passes. See scripts/check.sh.

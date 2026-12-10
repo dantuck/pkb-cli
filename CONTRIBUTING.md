@@ -10,6 +10,9 @@ python3 -m unittest discover -s tests -v   # the whole suite, ~25s
 ruff check .                                # lint (config in pyproject.toml)
 ```
 
+On the `rust-port` branch, `scripts/check.sh` runs all of that plus the Rust checks (needs `cargo`)
+and the black-box tests the Rust `kb` already passes.
+
 CI runs both on every push and PR, plus a type-check of the Worker
 (`pnpm --dir pkb_cli/templates/worker check`) and `node --check` on the front-end JS.
 
