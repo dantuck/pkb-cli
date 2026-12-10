@@ -374,10 +374,21 @@ def spec_task(root, ref, task, undo=False):
     return out
 
 
+def _bd_root(root):
+    """Where a project's spec TODOs live: its own beads store if it has one, else the kb data repo."""
+    from . import todos
+    if todos.bd_has_store(root):
+        return root
+    try:
+        return pc.find_repo_root(root)
+    except SystemExit:
+        return root  # no data repo either: let bd say what is missing
+
+
 def _bd_sync(root, bd_id, reopen=False):
     from . import todos
     try:
-        todos.bd_action(root, "reopen" if reopen else "close", bd_id)
+        todos.bd_action(_bd_root(root), "reopen" if reopen else "close", bd_id)
         return True
     except (RuntimeError, OSError):
         return False
@@ -401,6 +412,10 @@ def spec_todos(root, ref):
         return {"error": err}
     if not todos.bd_available():
         return {"error": "bd (beads) is not installed"}
+    store = _bd_root(root)
+    labels = f"spec-{doc['id']}"
+    if store != root:  # a shared list, where spec ids repeat between projects
+        labels = f"{os.path.basename(os.path.abspath(root))},{labels}"
     created = []
     with _locked(doc["path"]):
         doc = load_doc(doc["path"])
@@ -411,9 +426,9 @@ def spec_todos(root, ref):
                 continue
             try:
                 bd_id = _bd_id(todos.bd_create(
-                    root, f"[{doc['id']}/{t['id']}] {t['text']}",
+                    store, f"[{doc['id']}/{t['id']}] {t['text']}",
                     description=f"{os.path.relpath(doc['path'], root)} task {t['id']}",
-                    labels=f"spec-{doc['id']}", as_json=True))
+                    labels=labels, as_json=True))
             except RuntimeError as e:
                 failure = str(e)
                 break

@@ -76,12 +76,14 @@ kb spec status <id> [<status>] [--by ID] [--force] [--json]
 kb spec task <id> <T-id> [--undo] [--json]    tick (or untick) a task under "## Tasks"; ids (T1, T2, ...)
                                   are written into the spec on first use and never change; closes a linked bd issue
 kb spec todos <id> [--json]                   create a bd issue per open task, recorded as [bd:<id>] on the task
+                                              (in the kb data repo, labelled with the project's
+                                              name, when the project has no beads store)
 kb spec renumber <slug> [--json]             give a spec the next free id (after a merge produced duplicate ids)
 kb spec resume [--quiet] [--json]             implementing/approved specs and their next open task
                                   (--quiet prints nothing when none, which is what the SessionStart hook runs)
 kb adr new|list|show|status|renumber ...               decision records in docs/decisions/; statuses
                                   proposed, accepted, deprecated, superseded (--by ID)
-kb agents init [--link] [--hook] [--guard] [--json]  create/refresh AGENTS.md (managed kb block) and a CLAUDE.md that
+kb agents init [--link] [--hook] [--guard] [--json]  create/refresh AGENTS.md (managed kb block: docs, specs, TODO tracking) and a CLAUDE.md that
                                   imports it; --link adds the import to an existing CLAUDE.md; --hook adds a
                                   SessionStart hook (`kb spec resume`) to .claude/settings.json;
                                   --guard adds permission prompts before an agent approves a spec or uses --force
