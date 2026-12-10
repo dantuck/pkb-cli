@@ -11,7 +11,7 @@ pub fn home() -> PathBuf {
     PathBuf::from(home.unwrap_or_default())
 }
 
-fn path() -> PathBuf {
+pub fn path() -> PathBuf {
     let dir = std::env::var_os("KB_CONFIG_DIR").map(PathBuf::from);
     dir.unwrap_or_else(|| home().join(".config/kb"))
         .join("config.json")

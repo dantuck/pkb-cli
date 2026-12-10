@@ -39,29 +39,38 @@ pub fn installable() -> Vec<(&'static str, &'static str)> {
     tools
 }
 
-pub struct Tools(BTreeMap<&'static str, bool>);
+pub struct Tools {
+    found: BTreeMap<&'static str, bool>,
+    /// take an installed tool to be signed in, rather than ask over the network
+    unchecked: bool,
+}
 
 impl Tools {
     pub fn look() -> Self {
-        Tools(
-            installable()
-                .into_iter()
-                .map(|(tool, _)| (tool, editor::which(tool)))
-                .collect(),
-        )
+        let found = installable()
+            .into_iter()
+            .map(|(tool, _)| (tool, editor::which(tool)))
+            .collect();
+        Tools {
+            found,
+            unchecked: false,
+        }
     }
 
     pub fn has(&self, tool: &str) -> bool {
-        self.0.get(tool).copied().unwrap_or_default()
+        self.found.get(tool).copied().unwrap_or_default()
     }
 
     pub fn found(&mut self, tool: &'static str) {
-        self.0.insert(tool, editor::which(tool));
+        self.found.insert(tool, editor::which(tool));
     }
 
     /// Whether the forge's tool is signed in. This needs the network.
     pub fn signed_in(&self, tool: &str) -> bool {
         let status = || Command::new(tool).args(["auth", "status"]).output();
+        if self.unchecked {
+            return self.has(tool);
+        }
         self.has(tool) && status().is_ok_and(|output| output.status.success())
     }
 }
@@ -423,7 +432,8 @@ fn cursor_checks(root: &Path, ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
 
 /// Everything `kb doctor` checks. Changes nothing, and asks the network only to see whether
 /// the forges' tools are signed in.
-pub fn checks(root: Option<&Path>) -> (Vec<String>, Vec<Todo>) {
+/// `check_auth` false leaves out asking the forges whether you are signed in.
+pub fn checks(root: Option<&Path>, check_auth: bool) -> (Vec<String>, Vec<Todo>) {
     let (mut ok, mut todo) = (Vec::new(), Vec::new());
     match root {
         Some(root) => repo_checks(root, &mut ok, &mut todo),
@@ -434,7 +444,8 @@ pub fn checks(root: Option<&Path>) -> (Vec<String>, Vec<Todo>) {
         )),
     }
 
-    let tools = Tools::look();
+    let mut tools = Tools::look();
+    tools.unchecked = !check_auth;
     if let Some(root) = root {
         if tools.has("bd") {
             match bd_store(root) {
@@ -514,7 +525,7 @@ fn project(ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
 
 pub fn doctor() -> ExitCode {
     let root = crate::root().ok();
-    let (mut ok, mut todo) = checks(root.as_deref());
+    let (mut ok, mut todo) = checks(root.as_deref(), true);
     project(&mut ok, &mut todo);
     report::print("kb doctor", &ok, &todo);
     match todo.iter().any(|t| !t.optional) {

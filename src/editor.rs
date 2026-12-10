@@ -1,4 +1,5 @@
 //! The editor kb opens: $EDITOR, else the one saved with `kb config editor`.
+use std::io::{IsTerminal, Write};
 use std::path::Path;
 use std::process::Command;
 
@@ -33,9 +34,77 @@ fn setting() -> Option<String> {
     saved.filter(|editor| !editor.is_empty()).map(String::from)
 }
 
+/// Whether `editor` can be split into a command.
+pub fn usable(editor: &str) -> bool {
+    shlex::split(editor).is_some_and(|parts| !parts.is_empty())
+}
+
+/// Save the editor preference, or clear it when blank.
+pub fn save(editor: &str) -> Result<(), String> {
+    let _lock = config::lock()?;
+    let mut saved = config::load();
+    match editor {
+        "" => saved.remove("editor"),
+        editor => saved.insert("editor".into(), editor.into()),
+    };
+    config::save(saved)
+}
+
+/// A saved editor that can't be found now is worth saying, but may be found later.
+pub fn warn_if_missing(editor: &str) {
+    let Some(program) = shlex::split(editor).and_then(|parts| parts.into_iter().next()) else {
+        return;
+    };
+    if !which(&program) && !Path::new(&program).exists() {
+        println!("note: '{program}' isn't on PATH right now -- kb will fail to open it until that's fixed.");
+    }
+}
+
+/// With no editor set and a person at the terminal, ask for one and save it.
+fn ask() -> Option<String> {
+    if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
+        return None;
+    }
+    println!(
+        "$EDITOR isn't set. Enter an editor command for kb to use (e.g. vim, nano, 'code -w'),"
+    );
+    print!("or leave blank to skip for now:\neditor> ");
+    std::io::stdout().flush().ok()?;
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line).ok()?;
+    let editor = line.trim();
+    if editor.is_empty() {
+        return None;
+    }
+    if !usable(editor) {
+        println!("'{editor}' doesn't look like a valid editor command -- not saved.");
+        return None;
+    }
+    save(editor).ok()?;
+    println!(
+        "saved to {} -- change it any time with `kb config editor <cmd>`.",
+        config::path().display()
+    );
+    warn_if_missing(editor);
+    Some(editor.to_string())
+}
+
+/// The editor as set, asking for one if there is none.
+pub fn chosen_or_ask() -> Option<String> {
+    setting().or_else(ask)
+}
+
 /// The command to run, split into program and arguments; None if no editor is set.
 pub fn command() -> Option<Vec<String>> {
-    let editor = setting()?;
+    split(setting()?)
+}
+
+/// Like `command`, for a command a person is waiting on.
+pub fn command_or_ask() -> Option<Vec<String>> {
+    split(chosen_or_ask()?)
+}
+
+fn split(editor: String) -> Option<Vec<String>> {
     let parts = shlex::split(&editor).filter(|parts| !parts.is_empty())?;
     // a single path with a space in it, unquoted
     if !which(&parts[0]) && Path::new(&editor).exists() {

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::{folders, manage, web_api};
+use crate::{folders, manage, runlog, web_api};
 
 const APP: [(&str, &[u8]); 5] = [
     (
@@ -397,7 +397,7 @@ fn handle(root: &Path, mut stream: TcpStream) {
     let Some(request) = receive(&stream) else {
         return;
     };
-    let reply = answer(root, &request);
+    let reply = guarded(root, || answer(root, &request));
     // a failure here means the browser went away
     let _ = send(&mut stream, &request, reply);
 }
@@ -468,9 +468,41 @@ pub fn serve(root: &Path, port: u16, open_browser: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Answer, turning a crash into a 500 that `kb health` can report.
+fn guarded(root: &Path, answer: impl FnOnce() -> Reply) -> Reply {
+    let reply =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(answer)).unwrap_or_else(|crash| {
+            let said = crash.downcast_ref::<&str>().map(ToString::to_string);
+            error(
+                500,
+                said.or_else(|| crash.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "crashed".into()),
+            )
+        });
+    if let Reply::Json(500, body) = &reply {
+        let why = body["error"].as_str().unwrap_or_default().to_string();
+        runlog::record(root, "web", false, &[why]);
+    }
+    reply
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_crash_is_answered_and_recorded() {
+        let dir = crate::testdir::TestDir::new();
+        let root = dir.path("repo");
+        let reply = guarded(&root, || panic!("out of cheese"));
+        assert!(matches!(reply, Reply::Json(500, _)));
+        let record = std::fs::read_to_string(root.join(".pkb/health/web.json")).expect("a record");
+        assert!(record.contains("out of cheese"), "{record}");
+        assert!(matches!(
+            guarded(&root, || error(404, "no")),
+            Reply::Json(404, _)
+        ));
+    }
 
     #[test]
     fn knows_a_loopback_name() {

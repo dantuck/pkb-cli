@@ -20,6 +20,10 @@ tests.blackbox.test_doctor_setup
 tests.blackbox.test_web_read
 tests.blackbox.test_web_write
 tests.blackbox.test_web_manage
+tests.blackbox.test_cli_basics
+tests.blackbox.test_admin.AdminTest.test_config_saves_the_editor
+tests.blackbox.test_admin.AdminTest.test_health_as_json
+tests.blackbox.test_admin.AdminTest.test_secrets_hands_over_to_sops
 tests.blackbox.test_admin.AdminTest.test_service_install_and_uninstall
 tests.blackbox.test_admin.AdminTest.test_sync_service_install_and_uninstall
 tests.blackbox.test_admin.WebTest
