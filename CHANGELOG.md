@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.27.0](https://github.com/dantuck/pkb-cli/compare/v0.26.1...v0.27.0) (2026-12-10)
+
+
+### Features
+
+* **remind:** filter the phone page by tag ([76a78c6](https://github.com/dantuck/pkb-cli/commit/76a78c600bb0ffa78ac099daaae57df74e560e59))
+* **remind:** list every open TODO on the phone page ([34eaa2f](https://github.com/dantuck/pkb-cli/commit/34eaa2fe1e4a649e3e55c029d2e7c2dd971fa531))
+* **remind:** move the tag filter into the phone page's header ([1f5c620](https://github.com/dantuck/pkb-cli/commit/1f5c6203860e535efeb6db32a2da189f82af03be))
+* **remind:** pick the phone page's tag filter from a bottom sheet ([9a4c890](https://github.com/dantuck/pkb-cli/commit/9a4c8903c0b30c053a172b142243988bc6fae65c))
+* **remind:** pin the phone page's filters and animate refresh ([76c6616](https://github.com/dantuck/pkb-cli/commit/76c66162128f71a2e90a8978df50295ac4b93e25))
+* **remind:** spin on refresh and offer new versions of the phone page ([e629229](https://github.com/dantuck/pkb-cli/commit/e6292297d53e5dee92a5824249d320d5e9a4fae9))
+* **remind:** undo on Done, visible messages and a quieter phone page ([dcd302f](https://github.com/dantuck/pkb-cli/commit/dcd302f7feee51a0faee6c538c667df268ed7125))
+
+
+### Bug Fixes
+
+* **remind:** stop the phone page's refresh icon wobbling ([701f55f](https://github.com/dantuck/pkb-cli/commit/701f55fb57f03d012873412b098452e22fa0d2ab))
+* **service:** stop launchd rerunning scheduled kb commands ([b4dc573](https://github.com/dantuck/pkb-cli/commit/b4dc573a5d4fe9781711ebf10a2b901bb84ca0f6))
+
 ## [0.26.1](https://github.com/dantuck/pkb-cli/compare/v0.26.0...v0.26.1) (2026-12-10)
 
 
