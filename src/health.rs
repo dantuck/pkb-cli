@@ -5,8 +5,8 @@ use std::process::{Command, ExitCode};
 
 use crate::report::Todo;
 use crate::{
-    agentfiles, editor, git, index, notifier, projdocs, repo, report, service, settings, specs,
-    sync, todos, validate,
+    agentfiles, editor, git, index, notifier, projdocs, repo, report, semantic, service, settings,
+    specs, sync, todos, validate,
 };
 
 pub const HOOK_MARKER: &str = "# pkb-managed-hook";
@@ -268,6 +268,42 @@ fn indexed(db: &Path) -> Option<usize> {
         .ok()
 }
 
+/// How the vectors for meaning search stand. Nothing to say when it is switched off.
+pub fn semantic_check(root: &Path, ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
+    let Some(model) = semantic::model(root) else {
+        return;
+    };
+    let mut rebuild = |summary: String| todo.push(Todo::new(summary, Some("kb index")));
+    if !index::file(root).exists() {
+        todo.push(Todo::new("no semantic index", Some("kb index --full")));
+        return;
+    }
+    if let Err(why) = semantic::dir(&model, false) {
+        todo.push(Todo::new(
+            format!("semantic model unavailable: {why}"),
+            None,
+        ));
+        return;
+    }
+    let state = index::open(root).and_then(|db| semantic::state(&db, &model));
+    match state {
+        Err(_) => rebuild("no semantic index".into()),
+        Ok(state) if state.current => ok.push(format!(
+            "semantic index is current ({}/{} embedded, {model})",
+            state.embedded, state.total
+        )),
+        Ok(state) => match state.stored.filter(|stored| *stored != model) {
+            Some(stored) => rebuild(format!(
+                "semantic index was built with {stored}, config says {model}"
+            )),
+            None => rebuild(format!(
+                "semantic index is incomplete ({}/{} embedded)",
+                state.embedded, state.total
+            )),
+        },
+    }
+}
+
 fn repo_checks(root: &Path, ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
     if validate::validate(root).is_empty() {
         ok.push("frontmatter validates cleanly".into());
@@ -317,6 +353,7 @@ fn repo_checks(root: &Path, ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
             )),
             Some(count) => ok.push(format!("search index is current ({count} files)")),
         }
+        semantic_check(root, ok, todo);
     }
 
     let stale = stale_promoted(root);

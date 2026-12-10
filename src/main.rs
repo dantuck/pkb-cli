@@ -27,6 +27,7 @@ mod repo;
 mod report;
 mod runlog;
 mod search;
+mod semantic;
 mod service;
 mod service_cmd;
 mod servicelog;
@@ -232,6 +233,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             "--all",
             "--plain",
             "--keyword",
+            "--semantic",
             "--project",
         ],
         "recent" => &["--limit"],
@@ -842,12 +844,19 @@ fn inbox_listing(root: &Path, args: &Args) -> Result<(), String> {
 }
 
 fn cmd_index(root: &Path, args: &Args) -> Result<(), String> {
-    let done = index::update(root, args.switches.contains(&"--full"))
+    let done = index::update_fetching(root, args.switches.contains(&"--full"))
         .map_err(|e| format!("index failed: {e}"))?;
+    let embedded = match done.embedded {
+        0 => String::new(),
+        n => format!(", {n} embedded"),
+    };
     println!(
-        "index: {} added, {} updated, {} pruned, {} unchanged",
+        "index: {} added, {} updated, {} pruned, {} unchanged{embedded}",
         done.added, done.updated, done.pruned, done.unchanged
     );
+    if let Some(why) = done.skipped {
+        println!("semantic index skipped: {why}");
+    }
     Ok(())
 }
 
@@ -866,8 +875,9 @@ fn search_command(args: &Args) -> ExitCode {
             "no folder named '{project}' -- see `kb folders list`"
         ))
     } else {
-        args.flag("--tag")
-            .map(|_| "--project searches pages by keyword; they have no tags or embeddings".into())
+        let needs_notes = args.flag("--tag").is_some() || args.switches.contains(&"--semantic");
+        needs_notes
+            .then(|| "--project searches pages by keyword; they have no tags or embeddings".into())
     };
     match refused {
         Some(error) => failure(args.json, &error),
@@ -875,23 +885,31 @@ fn search_command(args: &Args) -> ExitCode {
     }
 }
 
-/// Semantic ranking is not ported yet.
 fn cmd_search(root: Option<&Path>, args: &Args) -> Result<ExitCode, String> {
     let query = search::Query {
         text: args.words[0],
         kind: args.flag("--type"),
         tag: args.flag("--tag"),
         all: args.switches.contains(&"--all"),
+        mode: match () {
+            _ if args.switches.contains(&"--keyword") => search::Mode::Keyword,
+            _ if args.switches.contains(&"--semantic") => search::Mode::Meaning,
+            _ => search::Mode::Auto,
+        },
     };
-    // pages from added folders have no tags
-    let pages = match query.tag {
-        Some(tag) if !tag.is_empty() => Vec::new(),
-        _ => folders::search(query.text, args.flag("--project"), query.kind),
+    // pages from added folders have no tags or vectors
+    let tagged = query.tag.is_some_and(|tag| !tag.is_empty());
+    let pages = match tagged || query.mode == search::Mode::Meaning {
+        true => Vec::new(),
+        false => folders::search(query.text, args.flag("--project"), query.kind),
     };
+    let mut said = Vec::new();
     let notes = match root {
-        Some(root) => search::search(root, &query)?,
-        None => Some(Vec::new()),
+        Some(root) => search::search(root, &query, &mut said),
+        None => Ok(Some(Vec::new())),
     };
+    said.iter().for_each(|note| eprintln!("{note}"));
+    let notes = notes?;
     if notes.is_none() {
         if pages.is_empty() {
             println!("no FTS index found. Run `kb index` first, or use ripgrep directly:");

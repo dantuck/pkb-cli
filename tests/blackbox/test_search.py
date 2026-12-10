@@ -24,6 +24,7 @@ class SearchCase(FixtureTestCase):
 
 class IndexTest(SearchCase):
     def test_counts_what_changed(self):
+        self.without_semantic()
         self.assertEqual(self.ok("index"), "index: 3 added, 0 updated, 0 pruned, 0 unchanged\n")
         os.remove(os.path.join(self.root, "journal", "j.md"))
         self.write("how-to/a.md", updated='"2026-03-01T00:00:00+00:00"')
