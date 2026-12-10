@@ -1,4 +1,5 @@
 //! `kb`, the Rust port (spec 0004). Commands move over from `pkb_cli/` one at a time.
+mod agentfiles;
 mod config;
 mod editor;
 mod folders;
@@ -9,7 +10,10 @@ mod index;
 mod journal;
 mod modify;
 mod new;
+mod projdocs;
+mod project_cmd;
 mod repo;
+mod report;
 mod search;
 mod spec_cmd;
 mod specs;
@@ -66,6 +70,9 @@ impl<'a> Args<'a> {
                     | "--add"
                     | "--undo"
                     | "--quiet"
+                    | "--link"
+                    | "--hook"
+                    | "--guard"
             ) && known.contains(&arg)
             {
                 out.switches.push(arg);
@@ -159,12 +166,16 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ],
         "folders" => &["--name", "--depth", "--add"],
         "spec" | "adr" => spec_cmd::FLAGS,
+        "project" | "docs" | "agents" => project_cmd::FLAGS,
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
     // these work without a data repo
     match (command, args.words.as_slice()) {
         ("todo", _) => return Some(todo_command(&args)),
+        ("project" | "docs" | "agents", _) => {
+            return project_cmd::run(command, &args).map(|done| report(args.json, done))
+        }
         ("spec" | "adr", _) => {
             return spec_cmd::run(command, &args).map(|done| report(args.json, done))
         }
