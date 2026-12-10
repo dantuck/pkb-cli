@@ -120,6 +120,7 @@ class PackagingTest(unittest.TestCase):
     def test_update_info_release_install(self):
         with mock.patch.object(updater, "_checkout_root", return_value=None), \
                 mock.patch.object(updater, "_installer", return_value="pipx"), \
+                mock.patch.object(updater.semantic, "missing_dependency", return_value="not installed"), \
                 mock.patch.object(updater, "_latest_release_version", return_value="999.0.0"):
             info = updater.update_info()
             self.assertEqual((info["mode"], info["update_available"], info["can_update"]), ("release", True, True))
@@ -129,6 +130,15 @@ class PackagingTest(unittest.TestCase):
                 mock.patch.object(updater, "__version__", "1.0.0"), \
                 mock.patch.object(updater, "_latest_release_version", return_value="1.0.0"):
             self.assertFalse(updater.update_info()["update_available"])
+
+    def test_update_keeps_the_semantic_extra_when_it_is_installed(self):
+        for missing, name in ((None, "pkb-cli[semantic] @ "), ("not installed", "git+")):
+            with mock.patch.object(updater, "_checkout_root", return_value=None), \
+                    mock.patch.object(updater, "_installer", return_value="uv"), \
+                    mock.patch.object(updater.semantic, "missing_dependency", return_value=missing), \
+                    mock.patch.object(updater, "_latest_release_version", return_value="999.0.0"):
+                command = updater.plan_update()["command"]
+            self.assertTrue(command[-1].startswith(name), command)
 
     def test_update_info_reports_offline_as_error_not_exception(self):
         with mock.patch.object(updater, "_checkout_root", return_value=None), \
