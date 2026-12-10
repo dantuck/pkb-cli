@@ -33,6 +33,8 @@ mod sync_cmd;
 mod testdir;
 mod todos;
 mod validate;
+mod web;
+mod web_api;
 mod worker_deploy;
 
 use std::path::{Path, PathBuf};
@@ -89,6 +91,7 @@ impl<'a> Args<'a> {
                     | "--ask"
                     | "--yes"
                     | "--no-install"
+                    | "--no-open"
             ) && known.contains(&arg)
             {
                 out.switches.push(arg);
@@ -185,6 +188,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         "folders" => &["--name", "--depth", "--add"],
         "remind" => remind_cmd::FLAGS,
         "setup" => &["--yes", "--no-install"],
+        "web" => &["--port", "--no-open"],
         "service" | "sync-service" => service_cmd::flags(command),
         "spec" | "adr" => spec_cmd::FLAGS,
         "project" | "docs" | "agents" => project_cmd::FLAGS,
@@ -202,6 +206,14 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
     match (command, args.words.as_slice()) {
         ("todo", _) => return Some(todo_command(&args)),
         ("remind", _) if !args.json => return remind_cmd::run(&args),
+        ("web", []) if !args.json => {
+            let port = match args.flag("--port") {
+                Some(text) => text.parse().ok()?,
+                None => 4173,
+            };
+            let open = !args.switches.contains(&"--no-open");
+            return Some(with_root(false, |root| Ok(web::serve(root, port, open))));
+        }
         ("doctor", []) if !args.json => return Some(health::doctor()),
         ("setup", words) if !args.json && words.iter().all(|word| *word == "-y") => {
             let yes = !words.is_empty() || args.switches.contains(&"--yes");
@@ -970,14 +982,7 @@ fn folders_add(path: &str, args: &Args) -> Result<(), String> {
 }
 
 fn folders_list(args: &Args) {
-    let summaries: Vec<(folders::Folder, usize, bool)> = folders::list()
-        .into_iter()
-        .map(|folder| {
-            let pages = folders::pages(&folder.name).map_or(0, |(_, pages)| pages.len());
-            let missing = !Path::new(&folder.path).is_dir();
-            (folder, pages, missing)
-        })
-        .collect();
+    let summaries = folders::summaries();
     let values: Vec<Value> = summaries
         .iter()
         .map(|(f, pages, missing)| json!({"name": f.name, "path": f.path, "pages": pages, "missing": missing}))

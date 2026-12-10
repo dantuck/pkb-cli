@@ -430,10 +430,39 @@ fn read_pages(folder: &Folder) -> Vec<Page> {
         .collect()
 }
 
+/// Each added folder with its number of pages and whether it has gone.
+pub fn summaries() -> Vec<(Folder, usize, bool)> {
+    list()
+        .into_iter()
+        .map(|folder| {
+            let pages = page_files(&folder).len();
+            let missing = !Path::new(&folder.path).is_dir();
+            (folder, pages, missing)
+        })
+        .collect()
+}
+
 pub fn pages(name: &str) -> Result<(Folder, Vec<Page>), String> {
     let folder = get(name).ok_or_else(|| format!("no folder named '{name}'"))?;
     let pages = read_pages(&folder);
     Ok((folder, pages))
+}
+
+/// A file below the docs root, if it is inside the folder and outside any hidden or skipped one.
+fn resolve(folder: &Folder, root: &Path, rel: &str) -> Option<PathBuf> {
+    if rel.is_empty() || rel.contains('\0') || Path::new(rel).is_absolute() {
+        return None;
+    }
+    let file = normalize(&root.join(rel));
+    let base = PathBuf::from(&folder.path);
+    let allowed = |candidate: &Path, base: &Path| {
+        candidate.strip_prefix(base).is_ok_and(|inner| {
+            !inner
+                .components()
+                .any(|part| skipped(&part.as_os_str().to_string_lossy()))
+        })
+    };
+    (file.is_file() && allowed(&file, &base) && allowed(&real(&file), &real(&base))).then_some(file)
 }
 
 /// One page, if it is a readable markdown file inside the folder and not hidden or skipped.
@@ -444,24 +473,27 @@ pub fn get_page(name: &str, rel: &str) -> Result<Page, String> {
         false => format!("{rel}.md"),
     };
     let none = || format!("no page '{rel}' in '{name}'");
-    if rel.contains('\0') || Path::new(&rel).is_absolute() {
-        return Err(none());
-    }
     let root = docs_root(&folder);
-    let file = normalize(&root.join(&rel));
-    let base = PathBuf::from(&folder.path);
-    let allowed = |candidate: &Path, base: &Path| {
-        candidate.strip_prefix(base).is_ok_and(|inner| {
-            !inner
-                .components()
-                .any(|part| skipped(&part.as_os_str().to_string_lossy()))
-        })
-    };
-    if !file.is_file() || !allowed(&file, &base) || !allowed(&real(&file), &real(&base)) {
-        return Err(none());
-    }
+    let file = resolve(&folder, &root, &rel).ok_or_else(none)?;
     let body = read(&file).ok_or_else(none)?;
     Ok(page(&folder, &root, &file, body))
+}
+
+const MEDIA: [&str; 10] = [
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".mp4", ".webm", ".mov",
+];
+
+/// (the folder, the file in it) behind an image or video a page refers to.
+pub fn media(name: &str, rel: &str) -> Option<(PathBuf, PathBuf)> {
+    let folder = get(name)?;
+    let lower = rel.to_lowercase();
+    if !MEDIA.iter().any(|extension| lower.ends_with(extension)) {
+        return None;
+    }
+    let file = resolve(&folder, &docs_root(&folder), rel)?;
+    let base = PathBuf::from(&folder.path);
+    let inner = file.strip_prefix(&base).ok()?.to_path_buf();
+    Some((base, inner))
 }
 
 // --------------------------------------------------------------------------- scan
