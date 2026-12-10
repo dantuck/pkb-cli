@@ -39,6 +39,15 @@ def bd_list(root, include_all=False):
     return sorted(issues, key=order)
 
 
+def bd_has_store(root):
+    """Whether bd finds a beads store from `root`."""
+    try:
+        _bd_run(["bd", "-C", root, "where"])
+    except (RuntimeError, OSError):
+        return False
+    return True
+
+
 def bd_create(root, title, description=None, priority="2", issue_type="task", labels=None, due=None,
               as_json=False):
     """Create a bd issue, returning bd's own confirmation text (its issue JSON

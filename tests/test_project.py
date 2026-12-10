@@ -81,6 +81,7 @@ class ProjectTest(unittest.TestCase):
     def test_todos_links_bd_issues_and_tick_closes_them(self):
         sid = self._ready_spec()
         with mock.patch.object(todos, "bd_available", return_value=True), \
+                mock.patch.object(todos, "bd_has_store", return_value=True), \
                 mock.patch.object(todos, "bd_create", side_effect=lambda *a, **k: json.dumps({"id": f"bd-{k['labels']}-{a[1][-5:]}"})) as create, \
                 mock.patch.object(todos, "bd_action") as action:
             out = specs.spec_todos(self.root, sid)
@@ -90,6 +91,19 @@ class ProjectTest(unittest.TestCase):
             r = specs.spec_task(self.root, sid, "T1")
             self.assertTrue(r["bd_synced"])
             action.assert_called_with(self.root, "close", r["bd"])
+
+    def test_todos_use_the_kb_data_repo_when_the_project_has_no_store(self):
+        sid = self._ready_spec()
+        with mock.patch.object(todos, "bd_available", return_value=True), \
+                mock.patch.object(todos, "bd_has_store", return_value=False), \
+                mock.patch.object(specs.pc, "find_repo_root", return_value="/data"), \
+                mock.patch.object(todos, "bd_create", return_value='{"id": "kb-1"}') as create, \
+                mock.patch.object(todos, "bd_action") as action:
+            specs.spec_todos(self.root, sid)
+            specs.spec_task(self.root, sid, "T1")
+        self.assertEqual(create.call_args.args[0], "/data")
+        self.assertEqual(create.call_args.kwargs["labels"], f"{os.path.basename(self.root)},spec-{sid}")
+        action.assert_called_with("/data", "close", "kb-1")
 
     def test_todos_requires_bd(self):
         sid = self._ready_spec()
