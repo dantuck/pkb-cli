@@ -137,7 +137,7 @@ def cmd_doc(args):
                           problem=getattr(args, "problem", None))
         text = r.get("path")
     elif action == "list" and getattr(args, "all", False):
-        r = specs.spec_list_all(folders.list_folders(), args.status)
+        r = specs.spec_list_all(folders.list_folders(), args.status, project_root=find_project_root)
         lines = [f"{s['project']:<20} {_line(s)}" for s in r["specs"]]
         lines += [f"! {p['project']}: {p['message']}" for p in r["problems"]]
         text = "\n".join(lines) or "no specs in any added folder (see `kb folders`)"
