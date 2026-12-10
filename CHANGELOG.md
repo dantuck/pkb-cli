@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.29.0](https://github.com/dantuck/pkb-cli/compare/v0.28.1...v0.29.0) (2026-12-10)
+
+
+### Features
+
+* **spec:** list specs across folders, approve only what was read and take a problem for new specs ([7cd48bd](https://github.com/dantuck/pkb-cli/commit/7cd48bd9bb256f200c14230c185546b0ef405037))
+
+
+### Bug Fixes
+
+* **spec:** list specs from where spec commands look in each folder ([7de87b6](https://github.com/dantuck/pkb-cli/commit/7de87b65c7554396de39004b258825bd1bf88d62))
+
+
+### Documentation
+
+* **specs:** mark the health spec done ([c629368](https://github.com/dantuck/pkb-cli/commit/c629368552d54cf5b79909abc3c3749e2f7bb0f7))
+* **specs:** tick the Jotlet tasks of the specs spec ([ba8dc87](https://github.com/dantuck/pkb-cli/commit/ba8dc8746175642f17efa0c3d28c6009bcfc09e0))
+
 ## [0.28.1](https://github.com/dantuck/pkb-cli/compare/v0.28.0...v0.28.1) (2026-12-10)
 
 
