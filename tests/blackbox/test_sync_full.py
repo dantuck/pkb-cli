@@ -89,6 +89,7 @@ class IssueTest(SyncCase):
         run = self.health("sync-github")["runs"][-1]
         self.assertEqual((run["ok"], run["errors"]), (False, ["gh api failed: bad token=[redacted]"]))
         os.remove(os.path.join(self.bin, "gh"))
+        self.env["PATH"] = self.bin  # Linux runners have a real gh in /usr/bin
         self.assertIn("error: gh CLI not found on PATH\n", self.kb("sync", "github").stdout)
         self.assertFalse(os.path.exists(os.path.join(self.root, ".pkb", "cursors.json")))
 
