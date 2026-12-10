@@ -46,7 +46,8 @@ pub fn run(command: &str, args: &Args) -> Option<ExitCode> {
         }
         "uninstall" => service::uninstall(kind, job),
         _ => match service::repo(args.flag("--repo")) {
-            Ok(root) => service::install(kind, job, &root, &["sync"], minutes),
+            Ok(root) => service::install(kind, job, &root, &["sync"], minutes)
+                .map(|done| println!("{done}")),
             Err(error) => {
                 eprintln!("{error}");
                 return Some(ExitCode::FAILURE);

@@ -133,7 +133,7 @@ pub fn install(
     root: &Path,
     args: &[&str],
     minutes: u32,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let io = |error: std::io::Error| error.to_string();
     let kb = std::env::current_exe()
         .map_err(io)?
@@ -143,6 +143,7 @@ pub fn install(
         .chain(args.iter().copied())
         .collect();
     let (shown, repo) = (args.join(" "), root.display());
+    let mut done = Vec::new();
     match kind {
         Kind::Launchd => {
             let logs = config::home().join("Library/Logs");
@@ -172,15 +173,15 @@ pub fn install(
                 .to_file_xml(&path)
                 .map_err(|error| error.to_string())?;
             load(job, &path)?;
-            println!(
+            done.push(format!(
                 "installed and started {} -> `kb {shown}` every {minutes}m",
                 job.label
-            );
-            println!(
+            ));
+            done.push(format!(
                 "  repo:  {repo}\n  plist: {}\n  logs:  {}",
                 path.display(),
                 log(".log")
-            );
+            ));
         }
         Kind::Systemd => {
             let timer_unit = job.timer.ok_or("not a timed job")?;
@@ -208,19 +209,21 @@ pub fn install(
                     .map_or_else(|| "systemctl not found".into(), stderr);
                 return Err(format!("systemctl enable --now failed: {why}"));
             }
-            println!("installed and started {timer_unit} -> `kb {shown}` every {minutes}m",);
-            println!(
+            done.push(format!(
+                "installed and started {timer_unit} -> `kb {shown}` every {minutes}m",
+            ));
+            done.push(format!(
                 "  repo:    {repo}\n  service: {}\n  timer:   {}",
                 service.display(),
                 timer.display()
-            );
-            println!("  logs:    journalctl --user -u {} -f", job.unit);
+            ));
+            done.push(format!("  logs:    journalctl --user -u {} -f", job.unit));
             if let Some(note) = linger_note() {
-                println!("{note}");
+                done.push(note);
             }
         }
     }
-    Ok(())
+    Ok(done.join("\n"))
 }
 
 pub fn uninstall(kind: Kind, job: &Job) -> Result<(), String> {
@@ -249,56 +252,104 @@ pub fn uninstall(kind: Kind, job: &Job) -> Result<(), String> {
     Ok(())
 }
 
-/// Print how the job is. False if it is not installed or not running.
-pub fn status(kind: Kind, job: &Job, install_command: &str) -> bool {
-    let timed = job.timer.is_some();
+pub struct State {
+    pub installed: bool,
+    pub running: bool,
+    /// why it is not running: for launchd a sentence, for systemd the unit's state
+    pub detail: Option<String>,
+}
+
+/// The file that says a job is installed.
+fn unit_file(kind: Kind, job: &Job) -> PathBuf {
+    match kind {
+        Kind::Launchd => agent(job),
+        Kind::Systemd => units().join(job.timer.unwrap_or(job.unit)),
+    }
+}
+
+pub fn state(kind: Kind, job: &Job) -> State {
+    let path = unit_file(kind, job);
+    let found = |running, detail| State {
+        installed: true,
+        running,
+        detail,
+    };
+    if !path.exists() {
+        return State {
+            installed: false,
+            running: false,
+            detail: Some("not installed".into()),
+        };
+    }
     match kind {
         Kind::Launchd => {
-            let path = agent(job);
-            if !path.exists() {
-                println!("not installed");
-                return false;
-            }
             let loaded = call(
                 "launchctl",
                 &["print", &format!("{}/{}", domain(), job.label)],
             );
-            let Some(loaded) = loaded.filter(|o| o.status.success()) else {
-                println!(
-                    "installed ({}) but not loaded -- run `{install_command}` again",
-                    path.display()
-                );
-                return false;
-            };
-            // a timed job only runs while it is firing, so scheduled is healthy
-            if timed {
-                println!("installed and scheduled ({})", path.display());
-                return true;
+            match loaded.filter(|o| o.status.success()) {
+                Some(output) => found(
+                    String::from_utf8_lossy(&output.stdout).contains("state = running"),
+                    None,
+                ),
+                None => found(
+                    false,
+                    Some(format!(
+                        "installed ({}) but not loaded -- run `install` again",
+                        path.display()
+                    )),
+                ),
             }
-            let running = String::from_utf8_lossy(&loaded.stdout).contains("state = running");
-            let state = if running {
+        }
+        Kind::Systemd => {
+            let state = call(
+                "systemctl",
+                &["--user", "is-active", job.timer.unwrap_or(job.unit)],
+            );
+            let state = state
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .unwrap_or_default();
+            let active = state == "active";
+            found(active, (!active).then_some(state))
+        }
+    }
+}
+
+/// Print how the job is. False if it is not installed or not running.
+pub fn status(kind: Kind, job: &Job, install_command: &str) -> bool {
+    let (state, path, timed) = (state(kind, job), unit_file(kind, job), job.timer.is_some());
+    let detail = state.detail.clone().unwrap_or_default();
+    if !state.installed {
+        println!("{detail}");
+        return false;
+    }
+    match kind {
+        Kind::Launchd if !detail.is_empty() => {
+            println!(
+                "{}",
+                detail.replace("`install`", &format!("`{install_command}`"))
+            );
+            false
+        }
+        // a timed job only runs while it is firing, so scheduled is healthy
+        Kind::Launchd if timed => {
+            println!("installed and scheduled ({})", path.display());
+            true
+        }
+        Kind::Launchd => {
+            let shown = if state.running {
                 "running"
             } else {
                 "loaded but not running"
             };
-            println!("installed and {state} ({})", path.display());
-            running
+            println!("installed and {shown} ({})", path.display());
+            state.running
         }
         Kind::Systemd => {
-            let name = job.timer.unwrap_or(job.unit);
-            let path = units().join(name);
-            if !path.exists() {
-                println!("not installed");
-                return false;
-            }
-            let state = call("systemctl", &["--user", "is-active", name]);
-            let state = state
-                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                .unwrap_or_default();
-            let shown = if state.is_empty() { "active" } else { &state };
+            let shown = if detail.is_empty() { "active" } else { &detail };
             let what = if timed { "timer " } else { "" };
             println!("installed ({}), {what}{shown}", path.display());
-            state == "active"
+            state.running
         }
     }
 }

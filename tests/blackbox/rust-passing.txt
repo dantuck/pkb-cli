@@ -15,6 +15,9 @@ tests.blackbox.test_sync_full
 tests.blackbox.test_remind
 tests.blackbox.test_remind_push
 tests.blackbox.test_service
+tests.blackbox.test_doctor_setup
+tests.blackbox.test_admin.AdminTest.test_doctor_reports_and_writes_nothing
+tests.blackbox.test_admin.AdminTest.test_setup_installs_a_hook_that_validates_commits
 tests.blackbox.test_admin.AdminTest.test_sync_service_install_and_uninstall
 tests.blackbox.test_todos
 tests.blackbox.test_journal_inbox.JournalTest

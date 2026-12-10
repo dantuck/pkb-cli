@@ -30,7 +30,7 @@ pub fn bd(root: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// A timestamp as bd writes it; one without a zone is local time.
-fn time(value: Option<&Value>) -> Option<Time> {
+pub fn time(value: Option<&Value>) -> Option<Time> {
     let text = value?.as_str().filter(|text| !text.is_empty())?;
     DateTime::parse_from_rfc3339(text).ok().or_else(|| {
         let naive: NaiveDateTime = text.parse().ok()?;

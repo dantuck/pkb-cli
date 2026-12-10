@@ -83,7 +83,7 @@ pub fn run(command: &str, args: &Args) -> Option<Result<(), String>> {
             } else {
                 let todo: Vec<report::Todo> =
                     problems.iter().map(projdocs::Problem::todo).collect();
-                report::print("kb docs check", &todo);
+                report::print("kb docs check", &[], &todo);
             }
             Ok(())
         }
@@ -117,12 +117,9 @@ pub fn run(command: &str, args: &Args) -> Option<Result<(), String>> {
                 let todo: Vec<report::Todo> = check
                     .findings
                     .iter()
-                    .map(|f| report::Todo {
-                        summary: f.issue.into(),
-                        fix: Some(f.fix.into()),
-                    })
+                    .map(|f| report::Todo::new(f.issue, Some(f.fix)))
                     .collect();
-                report::print("kb agents check", &todo);
+                report::print("kb agents check", &[], &todo);
             }
         }),
         _ => return None,
