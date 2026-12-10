@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.29.2](https://github.com/dantuck/pkb-cli/compare/v0.29.1...v0.29.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **health:** don't call a kb web error a failing job that never succeeded ([a173c4a](https://github.com/dantuck/pkb-cli/commit/a173c4af0673e21fd3ddc8edb07da53bae1a3835))
+
+
+### Documentation
+
+* **specs:** mark the specs spec done ([064d680](https://github.com/dantuck/pkb-cli/commit/064d6802e8d6e9bf5329c7f34611ba66e7335755))
+
 ## [0.29.1](https://github.com/dantuck/pkb-cli/compare/v0.29.0...v0.29.1) (2026-12-10)
 
 
