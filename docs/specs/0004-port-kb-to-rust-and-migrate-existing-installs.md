@@ -62,6 +62,10 @@ These point at the Python install and would break when it is removed:
   - Accept: `kb update` verifies the checksum and replaces itself, keeping the old binary if the
     new one fails to start.
 
+- R9: The Rust code is built test-first.
+  - Accept: each behaviour starts as a failing test, seen to fail, before the code that passes it.
+    CI runs `cargo test` on every platform. The T1 trial binary is throwaway and exempt.
+
 ## Design
 
 - **Port, then cut over once.** Rust is built beside `pkb_cli/` on the `rust-port` branch. Nothing

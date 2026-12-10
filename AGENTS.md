@@ -4,6 +4,11 @@
 Test with `python3 -m unittest discover -s tests -v`, lint with `ruff check .`. `CONTRIBUTING.md`
 has the setup and code map.
 
+## Rust port
+
+Write Rust test-first (spec 0004, R9): add a failing test, run it and see it fail, then write the
+code that passes it, then tidy.
+
 ## Previewing the phone page
 
 After changing anything in `pkb_cli/templates/worker/public/`, run
