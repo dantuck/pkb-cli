@@ -11,6 +11,8 @@ mod modify;
 mod new;
 mod repo;
 mod search;
+mod spec_cmd;
+mod specs;
 #[cfg(test)]
 mod testdir;
 mod todos;
@@ -56,7 +58,14 @@ impl<'a> Args<'a> {
                 out.json = true;
             } else if matches!(
                 arg,
-                "--force" | "--plain" | "--full" | "--all" | "--keyword" | "--add"
+                "--force"
+                    | "--plain"
+                    | "--full"
+                    | "--all"
+                    | "--keyword"
+                    | "--add"
+                    | "--undo"
+                    | "--quiet"
             ) && known.contains(&arg)
             {
                 out.switches.push(arg);
@@ -149,12 +158,16 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             "--due",
         ],
         "folders" => &["--name", "--depth", "--add"],
+        "spec" | "adr" => spec_cmd::FLAGS,
         _ => &[],
     };
     let args = Args::parse(rest, known)?;
     // these work without a data repo
     match (command, args.words.as_slice()) {
         ("todo", _) => return Some(todo_command(&args)),
+        ("spec" | "adr", _) => {
+            return spec_cmd::run(command, &args).map(|done| report(args.json, done))
+        }
         ("folders", words) => {
             return folders_command(words, &args).map(|run| report(args.json, run()))
         }

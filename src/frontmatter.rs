@@ -52,8 +52,13 @@ fn scalar(raw: &str) -> Value {
 
 /// The frontmatter block, byte for byte as Python writes it.
 pub fn dump(fields: &Map<String, Value>) -> String {
+    dump_keys(fields, FIELDS.into_iter())
+}
+
+/// The same for another kind of file, with its own keys in its own order.
+pub fn dump_keys<'a>(fields: &Map<String, Value>, keys: impl Iterator<Item = &'a str>) -> String {
     let mut out = String::from("---\n");
-    for key in FIELDS {
+    for key in keys {
         let value = fields.get(key).unwrap_or(&Value::Null);
         let text = match value {
             Value::Array(items) => list(items),
