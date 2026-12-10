@@ -1,6 +1,7 @@
 """The Manage panel's side of `kb web`, and `kb triage`, which one of its buttons runs."""
 import json
 import os
+import threading
 import time
 import unittest
 
@@ -73,19 +74,33 @@ class ManageTest(ChangeCase):
         self.assertTrue(os.path.exists(os.path.join(self.root, ".git", "hooks", "pre-commit")))
 
     def test_one_task_at_a_time(self):
-        self.fake("gh", "import time; time.sleep(2); print('[]')")
+        # the sync stays running until the test lets it go, however slow the machine
+        go = os.path.join(self.tmp, "go")
+        self.fake("gh", f"""
+import time
+if args[:1] == ['api']:
+    open(os.path.join(base, 'syncing'), 'w').close()
+    for _ in range(600):
+        if os.path.exists({go!r}):
+            break
+        time.sleep(0.05)
+    print('[]')
+""")
         self.env["PKB_GITHUB_REPO"] = "me/app"
         self.serve()
-        import threading
         first = threading.Thread(target=lambda: self.send("POST", "/api/sync", {"source": "github"}))
         first.start()
-        for _ in range(100):
-            if self.get("/api/admin/status")["busy"]:
-                break
-            time.sleep(0.05)
-        self.assertEqual(self.send("POST", "/api/validate", status=409),
-                         {"ok": False, "error": "another admin task is still running"})
-        first.join()
+        try:
+            for _ in range(600):
+                if os.path.exists(os.path.join(self.tmp, "syncing")):
+                    break
+                time.sleep(0.05)
+            self.assertTrue(self.get("/api/admin/status")["busy"])
+            self.assertEqual(self.send("POST", "/api/validate", status=409),
+                             {"ok": False, "error": "another admin task is still running"})
+        finally:
+            open(go, "w").close()
+            first.join()
 
     def test_editor_setting(self):
         self.env["EDITOR"] = ""

@@ -1,0 +1,3 @@
+# the Rust kb builds these in and reads them line by line: no CRLF on Windows
+src/help.txt text eol=lf
+src/args.json text eol=lf
