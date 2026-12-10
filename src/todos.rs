@@ -89,7 +89,7 @@ fn resolve_when(text: &str, now: Time) -> String {
 }
 
 /// "due in 2h", "overdue 3d", "snoozed 1d", or "" for a todo with neither date.
-fn format_due(issue: &Value, now: Time) -> String {
+pub fn format_due(issue: &Value, now: Time) -> String {
     let Some(when) = remind_at(issue) else {
         return String::new();
     };
@@ -123,15 +123,26 @@ fn reminded() -> PathBuf {
     base.join("pkb-cli/reminded.json")
 }
 
+/// When each todo was last announced.
+pub fn reminded_state() -> Map<String, Value> {
+    let text = std::fs::read_to_string(reminded()).unwrap_or_default();
+    serde_json::from_str(&text).unwrap_or_default()
+}
+
+pub fn save_reminded(state: Map<String, Value>) {
+    let path = reminded();
+    let written = std::fs::create_dir_all(path.parent().unwrap_or(&path))
+        .and_then(|()| std::fs::write(&path, Value::Object(state).to_string()));
+    if let Err(error) = written {
+        eprintln!("warning: couldn't update {}: {error}", path.display());
+    }
+}
+
 /// Re-arm one todo's reminder, for when its date changes.
 fn forget(id: &str) {
-    let path = reminded();
-    let text = std::fs::read_to_string(&path).unwrap_or_default();
-    let mut state: Map<String, Value> = serde_json::from_str(&text).unwrap_or_default();
+    let mut state = reminded_state();
     if state.shift_remove(id).is_some_and(|last| !last.is_null()) {
-        if let Err(error) = std::fs::write(&path, Value::Object(state).to_string()) {
-            eprintln!("warning: couldn't update {}: {error}", path.display());
-        }
+        save_reminded(state);
     }
 }
 
@@ -197,6 +208,33 @@ pub fn create(root: &Path, todo: &NewTodo) -> Result<String, String> {
     bd(root, &args)
 }
 
+/// Open todos whose time has come, most overdue first. Snoozed ones wait for the snooze to end.
+pub fn due(issues: &[Value], now: Time) -> Vec<&Value> {
+    let mut due: Vec<(Time, &Value)> = issues
+        .iter()
+        .filter_map(|issue| Some((remind_at(issue)?, issue)))
+        .filter(|(when, issue)| *when <= now && !is_snoozed(issue, now))
+        .collect();
+    due.sort_by_key(|(when, _)| *when);
+    due.into_iter().map(|(_, issue)| issue).collect()
+}
+
+/// Due todos not yet announced, or announced over `repeat_hours` ago, most overdue first.
+pub fn to_send<'a>(
+    issues: &'a [Value],
+    reminded: &Map<String, Value>,
+    repeat_hours: f64,
+    now: Time,
+) -> Vec<&'a Value> {
+    let repeat = (repeat_hours * 3_600_000.0) as i64;
+    let mut out = due(issues, now);
+    out.retain(|issue| {
+        let last = time(reminded.get(issue["id"].as_str().unwrap_or_default()));
+        last.is_none_or(|last| (now - last).num_milliseconds() >= repeat)
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,5 +271,29 @@ mod tests {
         let snoozed = json!({"status": "deferred", "due_at": "2026-01-07T00:00:00Z",
                              "defer_until": "2026-01-11T00:00:00Z"});
         assert_eq!(due(snoozed), "snoozed 1d");
+    }
+
+    #[test]
+    fn announces_what_is_due_and_not_recently_told() {
+        let now = at("2026-01-10T12:00:00+00:00");
+        let issues = [
+            json!({"id": "recent", "due_at": "2026-01-01T00:00:00Z"}),
+            json!({"id": "old", "due_at": "2026-01-09T00:00:00Z"}),
+            json!({"id": "older", "due_at": "2026-01-08T00:00:00Z"}),
+            json!({"id": "future", "due_at": "2026-02-01T00:00:00Z"}),
+            json!({"id": "snoozed", "status": "deferred", "due_at": "2026-01-01T00:00:00Z",
+                   "defer_until": "2026-02-01T00:00:00Z"}),
+        ];
+        let reminded =
+            json!({"recent": "2026-01-10T11:00:00+00:00", "old": "2026-01-10T07:00:00+00:00"});
+        let reminded = reminded.as_object().unwrap();
+        let ids = |hours| {
+            to_send(&issues, reminded, hours, now)
+                .iter()
+                .map(|i| i["id"].clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(4.0), ["older", "old"]);
+        assert_eq!(ids(0.5), ["recent", "older", "old"]);
     }
 }

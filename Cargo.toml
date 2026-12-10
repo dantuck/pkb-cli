@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+plist = "1.10.5"
 regex = "1.13.2"
 rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }

@@ -10,12 +10,15 @@ mod index;
 mod journal;
 mod modify;
 mod new;
+mod notifier;
 mod projdocs;
 mod project_cmd;
+mod remind_cmd;
 mod repo;
 mod report;
 mod runlog;
 mod search;
+mod service;
 mod settings;
 mod spec_cmd;
 mod specs;
@@ -169,6 +172,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             "--due",
         ],
         "folders" => &["--name", "--depth", "--add"],
+        "remind" => remind_cmd::FLAGS,
         "spec" | "adr" => spec_cmd::FLAGS,
         "project" | "docs" | "agents" => project_cmd::FLAGS,
         _ => &[],
@@ -184,6 +188,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
     // these work without a data repo
     match (command, args.words.as_slice()) {
         ("todo", _) => return Some(todo_command(&args)),
+        ("remind", _) if !args.json => return remind_cmd::run(&args),
         ("project" | "docs" | "agents", _) => {
             return project_cmd::run(command, &args).map(|done| report(args.json, done))
         }
