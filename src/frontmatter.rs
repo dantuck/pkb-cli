@@ -29,7 +29,7 @@ pub fn parse(text: &str) -> Result<(Map<String, Value>, String), &'static str> {
     Ok((fields, lines[end + 1..].join("\n")))
 }
 
-fn scalar(raw: &str) -> Value {
+pub fn scalar(raw: &str) -> Value {
     let raw = raw.trim();
     let quoted = |quote| {
         raw.strip_prefix(quote)

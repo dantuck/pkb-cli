@@ -38,6 +38,56 @@ pub fn autocommit(root: &Path, message: &str) {
     }
 }
 
+pub struct Upstream {
+    pub name: String,
+    pub ahead: usize,
+    pub behind: usize,
+}
+
+fn stdout(root: &Path, args: &[&str]) -> Option<String> {
+    let output = run(root, args).filter(|output| output.status.success())?;
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+/// The upstream of the repo's branch and how far apart they are, as of the last fetch.
+pub fn upstream(root: &Path) -> Option<Upstream> {
+    let name = stdout(
+        root,
+        &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+    )?;
+    let counts = stdout(
+        root,
+        &[
+            "rev-list",
+            "--left-right",
+            "--count",
+            &format!("{name}...HEAD"),
+        ],
+    );
+    let counts = counts.unwrap_or_default();
+    let mut numbers = counts.split_whitespace().map(|n| n.parse().unwrap_or(0));
+    let (behind, ahead) = (numbers.next().unwrap_or(0), numbers.next().unwrap_or(0));
+    Some(Upstream {
+        name,
+        ahead,
+        behind,
+    })
+}
+
+/// `git push`, or why it did not work.
+pub fn push(root: &Path) -> Result<(), String> {
+    let output = run(root, &["push"]).ok_or("git push failed")?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let why = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    Err(if why.is_empty() {
+        "git push failed".into()
+    } else {
+        why
+    })
+}
+
 fn run(root: &Path, args: &[&str]) -> Option<Output> {
     Command::new("git")
         .arg("-C")
