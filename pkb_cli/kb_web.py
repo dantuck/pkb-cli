@@ -33,6 +33,7 @@ from . import onboarding
 from . import pkb_common as pc
 from . import pkb_entries
 from . import reminders
+from . import runlog
 from . import search
 from . import service
 from . import sources
@@ -1191,6 +1192,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class Server(http.server.ThreadingHTTPServer):
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        error = sys.exc_info()[1]
+        if isinstance(error, ConnectionError):
+            return  # the browser went away; not something wrong with kb
+        runlog.record(Handler.root, "web", False, [f"{type(error).__name__}: {error}"])
+        super().handle_error(request, client_address)
 
 
 def _running_root(port):

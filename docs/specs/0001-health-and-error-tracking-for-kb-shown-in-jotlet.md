@@ -3,7 +3,7 @@ id: 0001
 title: "Health and error tracking for kb, shown in Jotlet"
 status: implementing
 created: "2026-12-10T06:42:49.413378-07:00"
-updated: "2026-12-10T06:46:17.180814-07:00"
+updated: "2026-12-10T07:01:20.718231-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
@@ -73,9 +73,9 @@ tags: [pkb-cli, jotlet]
 pkb-cli, released first:
 
 - [x] T1: Skip unconfigured sources in `kb sync` (R1) [bd:kb-eit]
-- [ ] T2: Write run records for sync and remind, with redaction (R2) [bd:kb-90v]
-- [ ] T3: Timestamp and rotate the service logs, including `kb web` (R3) [bd:kb-6n0]
-- [ ] T4: Add `kb health --json` and document it in `docs/reference/cli.md` (R4) [bd:kb-7sa]
+- [x] T2: Write run records for sync and remind, with redaction (R2) [bd:kb-90v]
+- [x] T3: Timestamp and rotate the service logs, including `kb web` (R3) [bd:kb-6n0]
+- [x] T4: Add `kb health --json` and document it in `docs/reference/cli.md` (R4) [bd:kb-7sa]
 
 jotlet, after that release:
 

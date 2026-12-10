@@ -22,7 +22,9 @@ from . import remind_push
 from . import notifier
 from . import onboarding
 from . import service
+from . import servicelog
 from . import health
+from . import healthreport
 from . import journal
 from . import inbox
 from . import pkb_entries
@@ -31,6 +33,7 @@ from . import folders
 from . import project
 from . import projdocs
 from . import reminders
+from . import runlog
 from . import sources
 from . import todos
 from . import updater
@@ -998,6 +1001,8 @@ def cmd_remind(args):
 
     issues = _remind_issues()
     if issues is None:
+        if args.action == "check":
+            runlog.record(pc.get_repo_root(), "remind", False, ["could not read the TODOs from bd"])
         return 1
 
     if args.action == "list":
@@ -1033,6 +1038,9 @@ def cmd_remind(args):
         ok, msg = _phone_exchange(issues)
         if not ok:
             print(f"warning: {msg}", file=sys.stderr)
+            runlog.record(pc.get_repo_root(), "remind", False, [msg])
+            return 0
+    runlog.record(pc.get_repo_root(), "remind", True)
     return 0
 
 
@@ -1732,6 +1740,10 @@ def build_parser():
     p = sub.add_parser("doctor", help="diagnose issues (read-only, never writes anything)")
     p.set_defaults(func=health.cmd_doctor)
 
+    p = sub.add_parser("health", help="whether sync, reminders and the web UI have been working (read-only)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(func=healthreport.cmd_health)
+
     p = sub.add_parser("update", help="check for and pull kb tool updates")
     p.add_argument("--check", action="store_true", help="only check, don't pull even if behind")
     p.set_defaults(func=updater.cmd_update)
@@ -1748,6 +1760,7 @@ def build_parser():
 
 
 def main():
+    servicelog.attach([a["log_name"] for a in service.AGENTS.values()])
     parser = build_parser()
     if len(sys.argv) == 1:
         parser.print_help()

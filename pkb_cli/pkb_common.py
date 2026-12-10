@@ -237,7 +237,7 @@ def write_entry_readonly(path, fm, body):
 # locks are 0-byte flock targets that entry_lock() creates but never removes.
 # Both would turn every commit into noise if left to `git add -A` -- same
 # reasoning as .beads/ being kept out of git (see bd_store_status in kb).
-AUTOCOMMIT_EXCLUDES = (".pkb/fts.db", "*.md.lock", ".pkb/entry-new.lock")
+AUTOCOMMIT_EXCLUDES = (".pkb/fts.db", "*.md.lock", ".pkb/entry-new.lock", ".pkb/health/")
 
 
 def _ensure_git_excludes(root):

@@ -258,6 +258,8 @@ kb web [--port N] [--no-open]     local web UI (foreground; blocks)
 kb service install|uninstall|status|refresh [--port N] [--repo DIR]   kb web as a login service
 kb sync-service install|uninstall|status [--interval-minutes MIN] [--repo DIR]   kb sync on a timer
 kb secrets                        manage ingestion credentials (sops)
+kb health [--json]               whether sync, reminders and the web UI have been working: last runs,
+                                 errors from the last 7 days, doctor findings (read-only, offline)
 kb doctor                         read-only health check
 kb config editor [<cmd>]          view/set the editor kb spawns when $EDITOR isn't set
 kb setup [--yes] [--no-install]   guided onboarding, asks before each optional step
