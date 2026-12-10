@@ -197,8 +197,8 @@ source and removes files an earlier copy shipped that the release dropped (track
 Worker's URL and sync token (prompted for, or read from `$KB_PUSH_TOKEN` or stdin) and
 saved them to the machine-local `push` key in `~/.config/kb/config.json` (see
 [config](config.md#machine-local-preferences)), every `kb remind check` run replaces the
-Worker's reminders with the current set. Only each unclosed TODO's id, title, due time (if it has one)
-and priority are uploaded, never descriptions or comments (at most 500, dated ones first); a snoozed TODO reports when its snooze
+Worker's reminders with the current set. Only each unclosed TODO's id, title, due time (if it has one),
+priority and tags are uploaded, never descriptions or comments (at most 500, dated ones first); a snoozed TODO reports when its snooze
 ends. The Worker sends one push per run, listing the first three due titles (a TODO without a
 title shows its id), and repeats an overdue one every 4
 hours. The phone page, opened with the phone token, lists them by title, undated ones last under

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const msg = $("msg"), token = $("token"), todosEl = $("todos"), chipsEl = $("chips");
+const msg = $("msg"), token = $("token"), todosEl = $("todos"), chipsEl = $("chips"), tagsEl = $("tags");
 const stateEl = $("state"), switchEl = $("switch"), countEl = $("count"), dotEl = $("dot"), bannerEl = $("banner");
 // [button label, spoken name, what to ask the Worker for]
 const SNOOZES = [
@@ -26,7 +26,7 @@ const store = (key, json = false) => ({
 });
 const remember = store("kb-token"), cache = store("kb-todos", true);
 let saved = remember.get();
-let todos = [], now = 0, filter = "all", subscribed = false, pushOk = true, opened = null;
+let todos = [], now = 0, filter = "all", tag = null, subscribed = false, pushOk = true, opened = null;
 let offline = false;
 const pending = new Map(); // id -> "Closing" / "Snoozed 1h": sent, but kb hasn't applied it yet
 
@@ -188,7 +188,7 @@ function card(t) {
   head.type = "button";
   const due = dueText(t);
   const meta = el("span", "meta");
-  meta.append(el("span", due.overdue ? "overdue" : "", note || due.text), ` · P${t.priority} · ${t.id}`);
+  meta.append(el("span", due.overdue ? "overdue" : "", note || due.text), [`P${t.priority}`, t.id, ...tagsOf(t).map((n) => `#${n}`)].map((x) => ` · ${x}`).join(""));
   head.append(el("span", "title", t.title || t.id), meta);
   head.addEventListener("click", () => {
     opened = opened === t.id ? null : t.id;
@@ -220,9 +220,30 @@ function card(t) {
   return c;
 }
 
+// a list cached before tags has no `labels`
+const tagsOf = (t) => t.labels || [];
+const tagged = (t) => tag === null || tagsOf(t).includes(tag);
+
+// one tag at a time, most used first; tapping the chosen one clears it
+function renderTags() {
+  const counts = new Map();
+  for (const t of todos) for (const name of tagsOf(t)) counts.set(name, (counts.get(name) || 0) + 1);
+  if (!counts.has(tag)) tag = null; // its last TODO is gone
+  tagsEl.hidden = !counts.size;
+  const scrolled = tagsEl.scrollLeft; // rebuilding must not jump the row back
+  tagsEl.replaceChildren(...[...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, n]) => {
+    const b = el("button", "chip", `#${name} ${n}`);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(tag === name));
+    b.addEventListener("click", () => { tag = tag === name ? null : name; render(); });
+    return b;
+  }));
+  tagsEl.scrollLeft = scrolled;
+}
+
 function renderChips() {
   const counts = { all: 0 };
-  for (const t of todos) {
+  for (const t of todos.filter(tagged)) {
     counts.all++;
     const g = groupOf(t);
     counts[g] = (counts[g] || 0) + 1;
@@ -241,10 +262,11 @@ function renderChips() {
 function render() {
   const live = todos.filter((t) => !pending.has(t.id));
   countEl.textContent = live.length ? `${live.length} open` : "";
+  renderTags();
   renderChips();
   todosEl.replaceChildren();
   const buckets = new Map(GROUPS.map(([k]) => [k, []]));
-  for (const t of todos) buckets.get(groupOf(t)).push(t);
+  for (const t of todos.filter(tagged)) buckets.get(groupOf(t)).push(t);
   let shown = 0;
   for (const [key, label] of GROUPS) {
     if (filter !== "all" && filter !== key) continue;
