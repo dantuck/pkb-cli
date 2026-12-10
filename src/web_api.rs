@@ -1,4 +1,4 @@
-//! What `kb web` answers under /api, but for the Manage panel.
+//! What `kb web` answers under /api, but for the Manage panel (see manage.rs).
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 

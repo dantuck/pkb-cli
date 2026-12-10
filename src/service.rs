@@ -11,6 +11,15 @@ pub enum Kind {
     Systemd,
 }
 
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Launchd => "launchd",
+            Kind::Systemd => "systemd",
+        }
+    }
+}
+
 pub fn kind() -> Option<Kind> {
     if cfg!(target_os = "macos") {
         Some(Kind::Launchd)
@@ -354,6 +363,29 @@ pub fn status(kind: Kind, job: &Job, install_command: &str) -> bool {
     }
 }
 
+/// The minutes in a systemd timer's `OnUnitActiveSec=`.
+fn timer_minutes(unit: &str) -> Option<u64> {
+    let value = unit
+        .lines()
+        .find_map(|line| line.strip_prefix("OnUnitActiveSec="))?;
+    value.strip_suffix("min")?.parse().ok()
+}
+
+/// Minutes between runs of an installed timed job, if that can be read.
+pub fn interval(kind: Kind, job: &Job) -> Option<u64> {
+    match kind {
+        Kind::Launchd => {
+            let plist = plist::Value::from_file(agent(job)).ok()?;
+            let seconds = plist
+                .as_dictionary()?
+                .get("StartInterval")?
+                .as_unsigned_integer()?;
+            Some(seconds / 60).filter(|minutes| *minutes > 0)
+        }
+        Kind::Systemd => timer_minutes(&std::fs::read_to_string(units().join(job.timer?)).ok()?),
+    }
+}
+
 /// The data repo a job should work on: `--repo`, else the one kb would use here.
 pub fn repo(flag: Option<&str>) -> Result<PathBuf, String> {
     let Some(repo) = flag.filter(|repo| !repo.is_empty()) else {
@@ -369,5 +401,19 @@ pub fn repo(flag: Option<&str>) -> Result<PathBuf, String> {
     match root.is_dir() {
         true => Ok(root),
         false => Err(format!("error: --repo {} does not exist", root.display())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_a_timers_interval() {
+        assert_eq!(
+            timer_minutes("[Timer]\nOnBootSec=2min\nOnUnitActiveSec=30min\n"),
+            Some(30)
+        );
+        assert_eq!(timer_minutes("[Timer]\n"), None);
     }
 }

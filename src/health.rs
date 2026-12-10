@@ -144,7 +144,14 @@ pub fn reminders() -> Result<String, Todo> {
     let state = service::state(kind, &service::REMIND);
     if !state.installed {
         let summary = "TODO reminders aren't scheduled (desktop notifications for due TODOs)";
-        return Err(Todo::optional(summary, Some("kb remind install")));
+        return Err(Todo {
+            text: Some(
+                "TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop notification \
+                 when a TODO with a due date comes due"
+                    .into(),
+            ),
+            ..Todo::optional(summary, Some("kb remind install"))
+        });
     }
     let launchd = matches!(kind, service::Kind::Launchd);
     let detail = state.detail.filter(|detail| !detail.is_empty());
@@ -160,16 +167,19 @@ pub fn reminders() -> Result<String, Todo> {
     }
     if launchd && notifier::built() {
         let allowed = notifier::authorization();
-        let allowed_now = allowed
-            .as_deref()
-            .is_some_and(|a| a.starts_with("authorized") || a == "provisional");
-        if !allowed_now {
+        if !notifier::allowed(allowed.as_deref()) {
             let summary = format!(
                 "reminders are scheduled but notifications for \"kb reminders\" are {} -- System Settings -> \
                  Notifications -> kb reminders -> Allow, then test",
                 allowed.as_deref().unwrap_or("in an unknown state")
             );
-            return Err(Todo::new(summary, Some("kb remind test")));
+            return Err(Todo {
+                text: Some(format!(
+                    "{} `kb remind test`",
+                    summary.trim_end_matches(" test")
+                )),
+                ..Todo::new(summary, Some("kb remind test"))
+            });
         }
     } else if launchd && notifier::installable() {
         let summary =
@@ -413,7 +423,7 @@ fn cursor_checks(root: &Path, ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
 
 /// Everything `kb doctor` checks. Changes nothing, and asks the network only to see whether
 /// the forges' tools are signed in.
-fn checks(root: Option<&Path>) -> (Vec<String>, Vec<Todo>) {
+pub fn checks(root: Option<&Path>) -> (Vec<String>, Vec<Todo>) {
     let (mut ok, mut todo) = (Vec::new(), Vec::new());
     match root {
         Some(root) => repo_checks(root, &mut ok, &mut todo),

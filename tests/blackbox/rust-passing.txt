@@ -18,6 +18,7 @@ tests.blackbox.test_service
 tests.blackbox.test_doctor_setup
 tests.blackbox.test_web_read
 tests.blackbox.test_web_write
+tests.blackbox.test_web_manage
 tests.blackbox.test_admin.WebTest
 tests.blackbox.test_admin.AdminTest.test_doctor_reports_and_writes_nothing
 tests.blackbox.test_admin.AdminTest.test_setup_installs_a_hook_that_validates_commits

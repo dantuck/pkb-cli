@@ -6,6 +6,8 @@ pub struct Todo {
     pub fix: Option<String>,
     /// an extra nobody has to act on
     pub optional: bool,
+    /// the one-line wording, where it isn't "summary -- run `fix`"
+    pub text: Option<String>,
 }
 
 impl Todo {
@@ -14,6 +16,7 @@ impl Todo {
             summary: summary.into(),
             fix: fix.map(str::to_string),
             optional: false,
+            text: None,
         }
     }
 
@@ -21,6 +24,17 @@ impl Todo {
         Todo {
             optional: true,
             ..Self::new(summary, fix)
+        }
+    }
+}
+
+impl Todo {
+    /// The finding on one line, as `kb web` shows it.
+    pub fn line(&self) -> String {
+        match (&self.text, &self.fix) {
+            (Some(text), _) => text.clone(),
+            (None, Some(fix)) => format!("{} -- run `{fix}`", self.summary),
+            (None, None) => self.summary.clone(),
         }
     }
 }
@@ -66,5 +80,22 @@ pub fn print(title: &str, ok: &[String], todo: &[Todo]) {
             let needs = if n == 1 { " needs" } else { "s need" };
             println!("{}", paint("33", &format!("{n} item{needs} attention.")));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn words_a_finding_on_one_line() {
+        assert_eq!(
+            Todo::new("no index", Some("kb index")).line(),
+            "no index -- run `kb index`"
+        );
+        assert_eq!(Todo::new("broken", None).line(), "broken");
+        let mut worded = Todo::optional("off", Some("kb remind install"));
+        worded.text = Some("off (optional)".into());
+        assert_eq!(worded.line(), "off (optional)");
     }
 }

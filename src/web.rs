@@ -1,6 +1,6 @@
 //! `kb web`: a small HTTP server for the app in the browser, on this machine only.
 //!
-//! Like Python's, it answers one request on each connection. The Manage panel is not ported.
+//! Like Python's, it answers one request on each connection.
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::{folders, web_api};
+use crate::{folders, manage, web_api};
 
 const APP: [(&str, &[u8]); 5] = [
     (
@@ -231,23 +231,14 @@ fn answer(root: &Path, request: &Request) -> Reply {
     if !reading && !same_origin(request) {
         return error(403, "cross-origin request refused");
     }
-    let known = match reading {
+    let known = manage::answer(root, request).or_else(|| match reading {
         true => web_api::get(root, request),
         false => web_api::change(root, request),
-    };
+    });
     if let Some(reply) = known {
         return reply;
     }
-    // the Manage panel's routes
     let path = request.path.as_str();
-    if path.starts_with("/api/admin/")
-        || matches!(
-            path,
-            "/api/doctor" | "/api/index" | "/api/validate" | "/api/sync"
-        )
-    {
-        return error(501, "the Manage panel isn't ported to the Rust kb web yet");
-    }
     match reading {
         true => static_file(root, path),
         false => error(404, format!("no route for {} {path}", request.method)),
@@ -466,7 +457,7 @@ pub fn serve(root: &Path, port: u16, open_browser: bool) -> ExitCode {
         }
     };
     println!("kb web running at {url} (Ctrl-C to stop)");
-    println!("note: the Manage panel isn't ported to this Rust kb web yet");
+
     if open_browser {
         browse(&url);
     }
