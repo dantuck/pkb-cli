@@ -47,7 +47,8 @@ kb remind push deploy|init [dir]|setup <worker-url>|sync|status|devices [rm <id>
                                   also push due TODOs to your phone through your own
                                   Cloudflare Worker (setup asks for its sync token)
 kb bd <any bd subcommand>         show/close/comment/create/update, resolved-repo-aware
-kb sync [memos|gitlab|github|beads|all]  pull in external sources
+kb sync [memos|gitlab|github|beads|all]  pull in external sources; `all` skips ones
+                                  that are not configured
 kb secrets                        edit encrypted memos/gitlab/github credentials via sops
 kb validate                       frontmatter/id/link integrity check
 kb index [--full]                 rebuild/refresh the search index

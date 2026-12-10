@@ -29,11 +29,15 @@ def cmd_sync(args):
     for t in targets:
         print(f"--- sync: {t} ---")
         cmd = proc.module_cmd(sync_sources[t][:-len(".py")])
-        if use_sops and sources.source_meta(t).get("uses_sops"):
-            cmd_str = shlex.join(cmd)
-            target_rc = proc.run_captured(["sops", "exec-env", secrets_path, cmd_str], env=health.sops_key_env())
-        else:
-            target_rc = proc.run_captured(cmd)
+        uses_sops = sources.source_meta(t).get("uses_sops")
+        env = health.sops_key_env() if use_sops and uses_sops else dict(os.environ)
+        env.pop(pc.SYNC_ALL_ENV, None)
+        # not when there are secrets that can't be read (no sops): that is a failure, not an unused source
+        if args.source in (None, "all") and (use_sops or not (uses_sops and os.path.exists(secrets_path))):
+            env[pc.SYNC_ALL_ENV] = "1"
+        if use_sops and uses_sops:
+            cmd = ["sops", "exec-env", secrets_path, shlex.join(cmd)]
+        target_rc = proc.run_captured(cmd, env=env)
         rc = target_rc or rc
     pc.git_autocommit(root, f"sync: {', '.join(targets)}")
     # sync writes new/updated files straight to disk -- without this the FTS

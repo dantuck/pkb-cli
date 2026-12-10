@@ -20,6 +20,9 @@ SOURCE_META = {
 }
 ```
 
+A source with none of its settings should end `main()` with `return pc.not_configured(msg)`, not
+`pc.fail(msg)`, so that `kb sync all` skips it instead of failing.
+
 Every field is optional — an empty (or absent) `SOURCE_META` still gets
 `kb sync <name>` dispatch, just without the automated checks. See
 `sync_beads.py` for a source that only declares `cli_tool` (its store-init
