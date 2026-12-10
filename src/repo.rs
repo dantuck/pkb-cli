@@ -56,6 +56,18 @@ fn walk(dir: &Path, relative: &str, found: &mut Vec<String>) {
     }
 }
 
+/// An exclusive lock on `path`, held until the file is dropped. The same lock Python `kb` takes.
+pub fn lock(path: &Path) -> std::io::Result<std::fs::File> {
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    file.lock()?;
+    Ok(file)
+}
+
 /// A file's text with `\r\n` and `\r` read as `\n`, as Python reads it.
 pub fn read_text(path: &Path) -> std::io::Result<String> {
     Ok(std::fs::read_to_string(path)?

@@ -46,9 +46,90 @@ fn scalar(raw: &str) -> Value {
     }
 }
 
+/// The frontmatter block, byte for byte as Python writes it.
+pub fn dump(fields: &Map<String, Value>) -> String {
+    let mut out = String::from("---\n");
+    for key in FIELDS {
+        let value = fields.get(key).unwrap_or(&Value::Null);
+        let text = match value {
+            Value::Array(items) => list(items),
+            _ if key == "tags" || key == "links" => list(&[]),
+            _ if key == "title" => quoted(&plain(value)),
+            Value::Null => "null".into(),
+            _ => {
+                let text = plain(value);
+                if text.is_empty()
+                    || text.contains([':', '#', '[', ']', '{', '}'])
+                    || text != text.trim()
+                {
+                    quoted(&text)
+                } else {
+                    text
+                }
+            }
+        };
+        out.push_str(&format!("{key}: {text}\n"));
+    }
+    out + "---\n"
+}
+
+const FIELDS: [&str; 10] = [
+    "id",
+    "created",
+    "updated",
+    "type",
+    "extension",
+    "source",
+    "source_id",
+    "tags",
+    "links",
+    "title",
+];
+
+fn plain(value: &Value) -> String {
+    match value {
+        Value::Null => String::new(),
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
+fn list(items: &[Value]) -> String {
+    let items: Vec<String> = items
+        .iter()
+        .map(|item| {
+            if item.is_null() {
+                "None".into()
+            } else {
+                plain(item)
+            }
+        })
+        .collect();
+    format!("[{}]", items.join(", "))
+}
+
+/// A double-quoted string as Python's `json.dumps` writes it: ASCII only.
+fn quoted(text: &str) -> String {
+    let mut out = String::from("\"");
+    for unit in text.encode_utf16() {
+        match unit {
+            0x22 => out.push_str("\\\""),
+            0x5c => out.push_str("\\\\"),
+            0x08 => out.push_str("\\b"),
+            0x09 => out.push_str("\\t"),
+            0x0a => out.push_str("\\n"),
+            0x0c => out.push_str("\\f"),
+            0x0d => out.push_str("\\r"),
+            0x20..=0x7e => out.push(unit as u8 as char),
+            _ => out.push_str(&format!("\\u{unit:04x}")),
+        }
+    }
+    out + "\""
+}
+
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{dump, parse};
     use serde_json::json;
 
     fn fields(block: &str) -> serde_json::Value {
@@ -97,6 +178,28 @@ mod tests {
         assert_eq!(
             parse("---\nid: a\n").unwrap_err(),
             "unterminated frontmatter block"
+        );
+    }
+
+    #[test]
+    fn dumps_the_fields_in_order() {
+        let fields = json!({"title": "A \"b\": c", "id": "x", "created": "2026-01-02T03:04:05+00:00",
+                            "type": "how-to", "extension": null, "source": "manual", "tags": ["a", "b"]});
+        assert_eq!(
+            dump(fields.as_object().unwrap()),
+            "---\nid: x\ncreated: \"2026-01-02T03:04:05+00:00\"\nupdated: null\ntype: how-to\nextension: null\n\
+             source: manual\nsource_id: null\ntags: [a, b]\nlinks: []\ntitle: \"A \\\"b\\\": c\"\n---\n"
+        );
+    }
+
+    #[test]
+    fn quoted_text_is_escaped_to_ascii_like_python() {
+        // kb-c9k: parse() does not undo these escapes, here or in Python. Fix both together.
+        let fields = json!({"title": "caf\u{e9} \u{1F600} a\\b\n\u{7f}"});
+        let dumped = dump(fields.as_object().unwrap());
+        assert!(
+            dumped.contains(r#"title: "caf\u00e9 \ud83d\ude00 a\\b\n\u007f""#),
+            "{dumped}"
         );
     }
 }
