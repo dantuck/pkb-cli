@@ -315,15 +315,20 @@ def doc_list(root, kind, status=None):
     return [summary(root, d) for d in docs]
 
 
-def spec_list_all(folders, status=None):
+def spec_list_all(folders, status=None, project_root=lambda path: path):
     """The specs of every folder ({name, path}), as {specs, problems}: a folder or file that
     cannot be read is named in `problems` and does not stop the rest."""
-    specs, problems = [], []
+    specs, problems, seen = [], [], set()
     for folder in folders:
-        name, root = folder["name"], folder["path"]
-        if not os.path.isdir(root):
-            problems.append({"project": name, "message": f"folder not found: {root}"})
+        name = folder["name"]
+        if not os.path.isdir(folder["path"]):
+            problems.append({"project": name, "message": f"folder not found: {folder['path']}"})
             continue
+        # where `kb spec ... --dir` would look, so that what is listed can be shown and changed
+        root = project_root(folder["path"])
+        if os.path.realpath(root) in seen:
+            continue  # two folders of one project
+        seen.add(os.path.realpath(root))
         try:
             paths = _paths(root, "spec")
         except OSError as e:

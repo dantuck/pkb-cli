@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 from pkb_cli import specs
+from pkb_cli.project import find_project_root
 
 TASKS = "## Requirements\n\n- R1: works\n  - Accept: yes\n\n## Tasks\n\n- [ ] first\n"
 
@@ -31,6 +32,15 @@ class SpecsAcrossProjectsTest(unittest.TestCase):
         self.assertEqual([p["project"] for p in out["problems"]], ["gone", "b"])
         self.assertEqual(out["specs"][0]["root"], a)
         self.assertEqual(specs.spec_list_all(folders, status="done")["specs"], [])
+
+    def test_a_folder_inside_a_project_lists_that_projects_specs_once(self):
+        root = self.project("a")
+        os.makedirs(os.path.join(root, ".git"))
+        site = self.project(os.path.join("a", "site"))
+        specs.doc_new(root, "spec", "One")
+        folders = [{"name": "site", "path": site}, {"name": "a", "path": root}]
+        out = specs.spec_list_all(folders, project_root=find_project_root)
+        self.assertEqual([(s["project"], s["root"]) for s in out["specs"]], [("site", root)])
 
     def test_date_named_documents_are_not_specs(self):
         root = self.project("a")
