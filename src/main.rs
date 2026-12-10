@@ -9,6 +9,7 @@ mod health;
 mod inbox;
 mod index;
 mod journal;
+mod manage;
 mod modify;
 mod new;
 mod notifier;
@@ -32,6 +33,7 @@ mod sync_cmd;
 #[cfg(test)]
 mod testdir;
 mod todos;
+mod triage;
 mod validate;
 mod web;
 mod web_api;
@@ -205,6 +207,11 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
     // these work without a data repo
     match (command, args.words.as_slice()) {
         ("todo", _) => return Some(todo_command(&args)),
+        ("triage", []) => {
+            return Some(with_root(args.json, |root| {
+                Ok(triage::run(root, args.json))
+            }))
+        }
         ("remind", _) if !args.json => return remind_cmd::run(&args),
         ("web", []) if !args.json => {
             let port = match args.flag("--port") {

@@ -342,6 +342,19 @@ pub fn authorization() -> Option<String> {
     permission(&String::from_utf8_lossy(&output.stdout))
 }
 
+/// Whether what macOS says about the app lets it show notifications.
+pub fn allowed(authorization: Option<&str>) -> bool {
+    authorization.is_some_and(|a| a.starts_with("authorized") || a == "provisional")
+}
+
+/// Open System Settings at the Notifications pane.
+pub fn open_settings() -> bool {
+    MAC && Command::new("open")
+        .arg(SETTINGS_URL)
+        .output()
+        .is_ok_and(|out| out.status.success())
+}
+
 pub fn built() -> bool {
     binary().is_some()
 }
