@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/dantuck/pkb-cli/compare/v0.29.0...v0.29.1) (2026-12-10)
+
+
+### Documentation
+
+* **specs:** require that Jotlet's warning explains itself ([3cb5bdd](https://github.com/dantuck/pkb-cli/commit/3cb5bdddb23790e9f79295ab35655d6d70e423b1))
+
 ## [0.29.0](https://github.com/dantuck/pkb-cli/compare/v0.28.1...v0.29.0) (2026-12-10)
 
 
