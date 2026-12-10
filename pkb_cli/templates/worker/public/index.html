@@ -14,7 +14,7 @@
   <header class="bar">
     <h1>TODOs</h1>
     <span id="count" class="count" aria-live="polite"></span>
-    <button id="reload" type="button" class="icon" aria-label="Refresh">&#8635;</button>
+    <button id="reload" type="button" class="icon" aria-label="Refresh"><span class="spin">&#8635;</span></button>
     <button id="open-shelf" type="button" class="icon" aria-label="Settings" aria-haspopup="dialog">
       <span id="dot" class="dot" aria-hidden="true"></span>&#9776;
     </button>
@@ -33,6 +33,11 @@
       <div id="banner" class="banner" hidden>
         <span>Notifications are off on this phone.</span>
         <button id="banner-on" type="button" class="primary small">Turn on</button>
+      </div>
+      <div id="update" class="banner" role="status" hidden>
+        <span>A new version is ready.</span>
+        <button id="update-now" type="button" class="primary small">Update</button>
+        <button id="update-later" type="button" class="icon" aria-label="Dismiss">&#10005;</button>
       </div>
       <nav id="chips" class="chips" aria-label="Filter"></nav>
       <div id="todos"></div>

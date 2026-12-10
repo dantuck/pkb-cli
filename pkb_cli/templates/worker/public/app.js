@@ -356,7 +356,41 @@ async function fetchTodos() {
   setBadge();
 }
 
-$("reload").addEventListener("click", async () => { say(""); await loadTodos(); });
+// What the Worker is serving now, to tell whether a deploy has replaced the page since it was
+// opened. HEAD goes past the service worker, so this is never answered from its cache.
+async function appVersion() {
+  try {
+    const found = await Promise.all(["/", "/app.js", "/style.css"].map((path) => fetch(path, { method: "HEAD", cache: "no-store" })));
+    return found.every((r) => r.ok) ? found.map((r) => r.headers.get("etag")).join() : null;
+  } catch {
+    return null; // offline
+  }
+}
+const openedVersion = appVersion();
+
+// true once a deploy has changed the page; says so in a banner, and leaves the reload to you
+async function newVersion() {
+  const [before, current] = await Promise.all([openedVersion, appVersion()]);
+  const changed = !!(before && current && before !== current);
+  if (changed) $("update").hidden = false;
+  return changed;
+}
+$("update-now").addEventListener("click", () => location.reload());
+$("update-later").addEventListener("click", () => { $("update").hidden = true; }); // the next check shows it again
+setInterval(() => { if (!document.hidden) newVersion(); }, 3600 * 1000); // for a page left open
+document.addEventListener("visibilitychange", () => { if (!document.hidden) newVersion(); });
+
+const reloadEl = $("reload");
+reloadEl.addEventListener("click", async () => {
+  say("");
+  reloadEl.disabled = true;
+  reloadEl.classList.add("busy");
+  const turn = new Promise((done) => setTimeout(done, 600)); // long enough to see, however fast the answer
+  const [changed] = await Promise.all([newVersion(), loadTodos(), turn]);
+  if (changed) return location.reload();
+  reloadEl.classList.remove("busy");
+  reloadEl.disabled = false;
+});
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTodos(); });
 
 $("connect").addEventListener("click", async () => {
