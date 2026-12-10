@@ -24,9 +24,9 @@ const store = (key, json = false) => ({
   set(value) { try { localStorage.setItem(key, json ? JSON.stringify(value) : value); } catch { /* private mode: retype the token, no offline copy */ } },
   clear() { try { localStorage.removeItem(key); } catch { /* nothing stored */ } },
 });
-const remember = store("kb-token"), cache = store("kb-todos", true);
+const remember = store("kb-token"), cache = store("kb-todos", true), chosenTag = store("kb-tag");
 let saved = remember.get();
-let todos = [], now = 0, filter = "all", tag = null, subscribed = false, pushOk = true, opened = null;
+let todos = [], now = 0, filter = "all", tag = chosenTag.get() || null, subscribed = false, pushOk = true, opened = null;
 let offline = false;
 const pending = new Map(); // id -> "Closing" / "Snoozed 1h": sent, but kb hasn't applied it yet
 
@@ -224,31 +224,62 @@ function card(t) {
 const tagsOf = (t) => t.labels || [];
 const tagged = (t) => tag === null || tagsOf(t).includes(tag);
 
-// one tag at a time, most used first; tapping the chosen one clears it
-function renderTags() {
+// one tag at a time; the choice is kept for the next visit
+const tagShelf = $("tag-shelf");
+$("close-tags").addEventListener("click", () => tagShelf.close());
+tagShelf.addEventListener("click", (e) => { if (e.target === tagShelf) tagShelf.close(); });
+
+function chooseTag(name) {
+  tag = name;
+  if (name === null) chosenTag.clear(); else chosenTag.set(name);
+  tagShelf.close();
+  render();
+}
+
+function tagCounts() {
   const counts = new Map();
   for (const t of todos) for (const name of tagsOf(t)) counts.set(name, (counts.get(name) || 0) + 1);
-  if (!counts.has(tag)) tag = null; // its last TODO is gone
-  tagsEl.hidden = !counts.size;
-  const scrolled = tagsEl.scrollLeft; // rebuilding must not jump the row back
-  tagsEl.replaceChildren(...[...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, n]) => {
-    const b = el("button", "chip", `#${name} ${n}`);
+  return counts;
+}
+
+// the sheet's rows, most used first
+function renderTags(counts) {
+  const row = (name, label, n) => {
+    const b = el("button", "tag-row");
     b.type = "button";
     b.setAttribute("aria-pressed", String(tag === name));
-    b.addEventListener("click", () => { tag = tag === name ? null : name; render(); });
+    b.append(el("span", "", label), el("span", "tag-count", String(n)));
+    b.addEventListener("click", () => chooseTag(name));
     return b;
-  }));
-  tagsEl.scrollLeft = scrolled;
+  };
+  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  tagsEl.replaceChildren(row(null, "All tags", todos.length), ...sorted.map(([name, n]) => row(name, name, n)));
+}
+
+// leads the chip row: opens the sheet, or with a tag chosen, clears it
+function tagChip() {
+  const b = el("button", "chip", tag === null ? "# Tags ▾" : `#${tag} ✕`);
+  b.type = "button";
+  if (tag === null) b.setAttribute("aria-haspopup", "dialog");
+  else {
+    b.setAttribute("aria-pressed", "true");
+    b.setAttribute("aria-label", `Stop filtering by ${tag}`);
+  }
+  b.addEventListener("click", () => (tag === null ? tagShelf.showModal() : chooseTag(null)));
+  return b;
 }
 
 function renderChips() {
+  if (tag !== null && !todos.some(tagged)) { tag = null; chosenTag.clear(); } // its last TODO is gone
   const counts = { all: 0 };
   for (const t of todos.filter(tagged)) {
     counts.all++;
     const g = groupOf(t);
     counts[g] = (counts[g] || 0) + 1;
   }
-  chipsEl.replaceChildren();
+  const tags = tagCounts();
+  renderTags(tags);
+  chipsEl.replaceChildren(...(tags.size ? [tagChip()] : []));
   for (const [key, label] of [["all", "All"], ...GROUPS]) {
     if (key !== "all" && key !== filter && !counts[key]) continue;
     const b = el("button", "chip", `${label} ${counts[key] || 0}`);
@@ -262,7 +293,6 @@ function renderChips() {
 function render() {
   const live = todos.filter((t) => !pending.has(t.id));
   countEl.textContent = live.length ? `${live.length} open` : "";
-  renderTags();
   renderChips();
   todosEl.replaceChildren();
   const buckets = new Map(GROUPS.map(([k]) => [k, []]));
@@ -349,6 +379,8 @@ $("connect").addEventListener("click", async () => {
 $("forget").addEventListener("click", () => {
   remember.clear();
   cache.clear();
+  chosenTag.clear();
+  tag = null;
   saved = "";
   todos = [];
   now = 0;

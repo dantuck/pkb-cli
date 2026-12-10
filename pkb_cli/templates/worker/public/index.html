@@ -34,7 +34,6 @@
         <span>Notifications are off on this phone.</span>
         <button id="banner-on" type="button" class="primary small">Turn on</button>
       </div>
-      <nav id="tags" class="chips" aria-label="Filter by tag" hidden></nav>
       <nav id="chips" class="chips" aria-label="Filter"></nav>
       <div id="todos"></div>
     </section>
@@ -66,6 +65,13 @@
       <code>kb remind check</code> runs (every five minutes). Notifications show the first few
       TODO titles, including on your lock screen.</p>
     <button id="close-shelf" type="button" class="secondary wide">Done</button>
+  </dialog>
+
+  <dialog id="tag-shelf" class="shelf" aria-labelledby="tag-shelf-title">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="tag-shelf-title">Filter by tag</h2>
+    <div id="tags"></div>
+    <button id="close-tags" type="button" class="secondary wide">Cancel</button>
   </dialog>
 
   <script src="/app.js" type="module"></script>
