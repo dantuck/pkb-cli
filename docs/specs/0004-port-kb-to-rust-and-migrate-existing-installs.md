@@ -23,7 +23,8 @@ get there through the `kb update` they already have.
 
 ## Non-goals
 
-- New features, or changes to commands, `--json` output or the data repo format.
+- New features, or changes to commands, `--json` output or the data repo format. The one exception
+  is the picker (R10).
 - Rewriting the Cloudflare Worker or the web pages. They are embedded in the binary as they are.
 
 ## What an existing install does today
@@ -65,9 +66,20 @@ These point at the Python install and would break when it is removed:
 - R9: The Rust code is built test-first.
   - Accept: each behaviour starts as a failing test, seen to fail, before the code that passes it.
     CI runs `cargo test` on every platform. The T1 trial binary is throwaway and exempt.
+- R10: The interactive picker is part of `kb`; `fzf` is not needed.
+  - Accept: with no `fzf` on `PATH`, on macOS, Linux and Windows, `search`, `journal`, `inbox`,
+    `todo`, `tag` and `link` open the picker where Python `kb` opened `fzf`: only with a terminal
+    on both ends, and not with `--plain` or `--json`.
+  - Accept: it filters as you type, previews the highlighted item, selects several with Tab, takes
+    typed text as a new tag, and leaves with Esc or Ctrl-C having changed nothing.
+  - Accept: `kb setup` and `kb doctor` no longer suggest installing `fzf`.
 
 ## Design
 
+- **Picker.** `nucleo-matcher` (the Helix editor's fuzzy matcher) ranks the lines and `crossterm`
+  draws them. Previews are read by `kb` itself, except a todo's, which is `bd show`. `fzf` is not
+  used even when installed, so its settings do not apply. Decision record:
+  [0003](../decisions/0003-build-the-picker-into-kb-instead-of-calling-fzf.md).
 - **Port, then cut over once.** Rust is built beside `pkb_cli/` on the `rust-port` branch. Nothing
   ships to users until R2 passes.
 - **Bridge release.** The cutover release is still a Python package that `uv` can install, holding
@@ -95,6 +107,7 @@ These point at the Python install and would break when it is removed:
 - [ ] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
 - [ ] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [ ] T12: Update the install script and docs [bd:kb-ili]
+- [ ] T13: Build the picker into `kb` and drop `fzf` (R10)
 
 ## Open questions
 
