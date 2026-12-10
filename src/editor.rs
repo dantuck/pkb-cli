@@ -1,6 +1,8 @@
 //! The editor kb opens: $EDITOR, else the one saved with `kb config editor`.
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
+
+use crate::config;
 
 /// Whether `name` is a program on PATH, or a path to one.
 pub fn which(name: &str) -> bool {
@@ -17,18 +19,9 @@ fn setting() -> Option<String> {
             return Some(editor);
         }
     }
-    let dir = std::env::var_os("KB_CONFIG_DIR")
-        .map(PathBuf::from)
-        .or_else(|| {
-            let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-            Some(PathBuf::from(home).join(".config/kb"))
-        })?;
-    let text = std::fs::read_to_string(dir.join("config.json")).ok()?;
-    let config: serde_json::Value = serde_json::from_str(&text).ok()?;
-    config["editor"]
-        .as_str()
-        .filter(|editor| !editor.is_empty())
-        .map(String::from)
+    let config = config::load();
+    let saved = config.get("editor").and_then(|editor| editor.as_str());
+    saved.filter(|editor| !editor.is_empty()).map(String::from)
 }
 
 /// The command to run, split into program and arguments; None if no editor is set.
