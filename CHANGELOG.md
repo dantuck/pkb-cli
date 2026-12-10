@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.28.0](https://github.com/dantuck/pkb-cli/compare/v0.27.0...v0.28.0) (2026-12-10)
+
+
+### Features
+
+* **agents:** add TODO tracking to the managed AGENTS.md block ([b9fecd7](https://github.com/dantuck/pkb-cli/commit/b9fecd7e48c0490144ced618135e25b23a645947))
+
+
+### Bug Fixes
+
+* **spec:** keep spec TODOs in the kb data repo when a project has no beads store ([8762997](https://github.com/dantuck/pkb-cli/commit/87629972eae3c0e1eaebc8fe417323285093aa8f))
+* **sync:** skip unconfigured sources in kb sync all ([a8677e5](https://github.com/dantuck/pkb-cli/commit/a8677e55c6a1333e4ff0054b0b70e448422a4ced))
+
+
+### Documentation
+
+* **agents:** track spec work in kb TODOs ([e09031c](https://github.com/dantuck/pkb-cli/commit/e09031c61cc62a23b5f71128b8b6a2f769722eb5))
+* **specs:** add health and error tracking spec ([02ac1e8](https://github.com/dantuck/pkb-cli/commit/02ac1e8da4e91dfa064b1c791aaeb4b20d073c2f))
+
 ## [0.27.0](https://github.com/dantuck/pkb-cli/compare/v0.26.1...v0.27.0) (2026-12-10)
 
 
