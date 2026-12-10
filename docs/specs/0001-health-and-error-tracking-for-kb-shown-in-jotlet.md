@@ -3,7 +3,7 @@ id: 0001
 title: "Health and error tracking for kb, shown in Jotlet"
 status: implementing
 created: "2026-12-10T06:42:49.413378-07:00"
-updated: "2026-12-10T07:01:20.718231-07:00"
+updated: "2026-12-10T07:11:57.935491-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
@@ -79,10 +79,10 @@ pkb-cli, released first:
 
 jotlet, after that release:
 
-- [ ] T5: Add the Health screen and its demo backend data (R5) [bd:kb-2no]
-- [ ] T6: Mark the menu bar icon when a job is failing (R6) [bd:kb-808]
-- [ ] T7: Add the sync, restart and update buttons (R7) [bd:kb-tsg]
-- [ ] T8: Update `docs/reference/actions.md` and the in-app help [bd:kb-4gh]
+- [x] T5: Add the Health screen and its demo backend data (R5) [bd:kb-2no]
+- [x] T6: Mark the menu bar icon when a job is failing (R6) [bd:kb-808]
+- [x] T7: Add the sync, restart and update buttons (R7) [bd:kb-tsg]
+- [x] T8: Update `docs/reference/actions.md` and the in-app help [bd:kb-4gh]
 
 ## Open questions
 
