@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::new::{folder, slugify, CORE_TYPES};
-use crate::{frontmatter, git, repo};
+use crate::{frontmatter, index, repo};
 
 /// An entry's list field; like Python, a bare string reads one character at a time.
 pub fn list(fields: &Map<String, Value>, key: &str) -> Vec<String> {
@@ -90,7 +90,7 @@ fn rewrite<T>(
     if changed {
         touch(&mut fields);
         write(&path, &fields, &body)?;
-        git::autocommit(root, message);
+        index::saved(root, message);
     }
     Ok(result)
 }
@@ -189,7 +189,7 @@ pub fn delete(root: &Path, id: &str, force: bool) -> Result<(String, usize), Str
     let path = root.join(&target);
     let _lock = lock(&path)?;
     std::fs::remove_file(&path).map_err(|error| error.to_string())?;
-    git::autocommit(root, &format!("rm: {id}"));
+    index::saved(root, &format!("rm: {id}"));
     Ok((target, linking.len()))
 }
 
@@ -244,7 +244,7 @@ pub fn move_entry(
     if new_path != found.path {
         std::fs::remove_file(&path).map_err(|error| error.to_string())?;
     }
-    git::autocommit(root, &format!("mv: {id} -> {kind}"));
+    index::saved(root, &format!("mv: {id} -> {kind}"));
     Ok(new_path)
 }
 

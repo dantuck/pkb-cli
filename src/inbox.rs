@@ -5,7 +5,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::{json, Map, Value};
 
 use crate::new::{folder, slugify};
-use crate::{git, journal, modify, repo};
+use crate::{index, journal, modify, repo};
 
 pub struct Item {
     pub name: String,
@@ -122,7 +122,7 @@ pub fn promote(root: &Path, mut item: Found, kind: &str) -> Done {
     std::fs::create_dir_all(root.join(folder(kind))).map_err(|error| error.to_string())?;
     modify::write(&target, &item.fields, &item.body)?;
     remove(&item.path)?;
-    git::autocommit(root, &format!("inbox promote: {title} -> {kind}"));
+    index::saved(root, &format!("inbox promote: {title} -> {kind}"));
     let value = json!({"action": "promote", "id": id, "type": kind, "path": path});
     Ok((value, format!("promoted -> {path}")))
 }
@@ -145,7 +145,7 @@ pub fn redirect(root: &Path, item: Found) -> Done {
     );
     std::fs::write(&file, text).map_err(|error| error.to_string())?;
     remove(&item.path)?;
-    git::autocommit(root, &format!("inbox redirect: {title}"));
+    index::saved(root, &format!("inbox redirect: {title}"));
     let path = journal::path(day);
     let value = json!({"action": "redirect", "id": item.fields.get("id"), "path": path});
     Ok((value, format!("redirected -> {path}")))
@@ -153,7 +153,7 @@ pub fn redirect(root: &Path, item: Found) -> Done {
 
 pub fn discard(root: &Path, item: Found) -> Done {
     remove(&item.path)?;
-    git::autocommit(root, &format!("inbox discard: {}", item.name));
+    index::saved(root, &format!("inbox discard: {}", item.name));
     let value = json!({"action": "discard", "name": item.name});
     Ok((value, format!("discarded {}", item.name)))
 }

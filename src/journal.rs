@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use chrono::{Datelike, Days, Months, NaiveDate};
 use serde_json::{json, Map, Value};
 
-use crate::{git, modify, new, repo};
+use crate::{index, modify, new, repo};
 
 /// Where a day's entry lives, relative to the data repo.
 pub fn path(day: NaiveDate) -> String {
@@ -72,7 +72,7 @@ pub fn append(root: &Path, day: NaiveDate, text: &str) -> Result<Option<(String,
     let time = chrono::Local::now().format("%H:%M").to_string();
     modify::touch(&mut fields);
     modify::write(&file, &fields, &appended(&body, &time, text))?;
-    git::autocommit(root, &format!("journal: {day}"));
+    index::saved(root, &format!("journal: {day}"));
     Ok(Some((path(day), time)))
 }
 
@@ -252,6 +252,7 @@ pub fn rollup(root: &Path, name: Option<&str>) -> Result<Rollup, String> {
             let _ = std::fs::remove_dir(parent); // only if that was the last one
         }
     }
+    index::refresh(root);
     Ok(Rollup {
         id,
         path: out,

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde_json::json;
 
-use crate::{frontmatter, git, repo};
+use crate::{frontmatter, index, repo};
 
 pub struct NewEntry<'a> {
     pub kind: &'a str,
@@ -100,8 +100,7 @@ pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String>
     }
     fs::create_dir_all(root.join(folder)).map_err(io)?;
     fs::write(root.join(&path), text).map_err(io)?;
-    // the search index is not ported yet: `kb index` picks the entry up
-    git::autocommit(root, &format!("new {}: {}", entry.kind, entry.title));
+    index::saved(root, &format!("new {}: {}", entry.kind, entry.title));
     Ok((id, path))
 }
 
