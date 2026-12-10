@@ -16,6 +16,7 @@ from . import __version__
 from . import pkb_common as pc
 from . import proc
 from . import remind_push
+from . import semantic
 from . import service
 
 _SOURCE_TREE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the checkout this file sits in, if it's one
@@ -92,6 +93,11 @@ def _install_command(installer, ref, extras=None):
     if extras:
         spec = f"pkb-cli[{extras}] @ {spec}"
     return base + ["--force", spec]
+
+
+def _installed_extras():
+    """The extras this install has, so that an update does not silently drop them."""
+    return None if semantic.missing_dependency() else "semantic"
 
 
 def install_hint(extras):
@@ -205,17 +211,17 @@ def plan_update():
     plan["detail"] = f"kb {latest} is available (you have {__version__})"
     plan["installer"] = _installer()
     if plan["installer"]:
-        plan.update(can_update=True, command=_install_command(plan["installer"], f"v{latest}"))
+        plan.update(can_update=True, command=_install_command(plan["installer"], f"v{latest}", _installed_extras()))
     else:
         plan["error"] = ("can't tell how kb was installed -- reinstall it with the tool you used "
-                         f"(e.g. `{' '.join(_install_command('pipx', f'v{latest}'))}`)")
+                         f"(e.g. `{shlex.join(_install_command('pipx', f'v{latest}', _installed_extras()))}`)")
     return plan
 
 
 def update_info():
     """plan_update() as JSON-friendly data for kb web (the command as one string)."""
     info = plan_update()
-    info["command"] = " ".join(info["command"]) if info["command"] else None
+    info["command"] = shlex.join(info["command"]) if info["command"] else None
     return info
 
 
@@ -250,7 +256,7 @@ def apply_update(check=False, capture=False, defer_refresh=False):
         if plan["mode"] == "git":
             print("run `kb update` (without --check) to pull")
         elif plan["mode"] == "release":
-            print(f"run `{' '.join(plan['command'])}` to upgrade" if plan["command"] else "run `kb update` to upgrade")
+            print(f"run `{shlex.join(plan['command'])}` to upgrade" if plan["command"] else "run `kb update` to upgrade")
         return 1, False
     if plan["error"]:
         print(f"error: {plan['error']}", file=sys.stderr)
