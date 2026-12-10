@@ -427,7 +427,6 @@ async function newVersion() {
   return changed;
 }
 $("update-now").addEventListener("click", () => location.reload());
-$("update-later").addEventListener("click", () => { $("update").hidden = true; }); // the next check shows it again
 setInterval(() => { if (!document.hidden) newVersion(); }, 3600 * 1000); // for a page left open
 
 const reloadEl = $("reload");
