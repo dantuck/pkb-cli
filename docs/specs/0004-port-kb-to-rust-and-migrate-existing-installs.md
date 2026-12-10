@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-10T12:14:06.452791-07:00"
+updated: "2026-12-10T14:22:04.386963-07:00"
 tags: [pkb-cli]
 ---
 
@@ -88,7 +88,7 @@ These point at the Python install and would break when it is removed:
 - [ ] T3: Port the data repo core: entries, frontmatter, ids, links, validation, index, search (R2) [bd:kb-l53]
 - [ ] T4: Port todos, specs, decision records, project docs and agent files (R2) [bd:kb-e7x]
 - [x] T5: Port sync, reminders, notifications and the Worker deploy (R2, R3) [bd:kb-wm5]
-- [ ] T6: Port the web UI server, services, setup and doctor (R2) [bd:kb-vyy]
+- [x] T6: Port the web UI server, services, setup and doctor (R2) [bd:kb-vyy]
 - [ ] T7: Port semantic search (R2) [bd:kb-au6]
 - [ ] T8: Publish binaries and checksums on release (R4) [bd:kb-kdw]
 - [ ] T9: Self-update (R8) [bd:kb-4do]
