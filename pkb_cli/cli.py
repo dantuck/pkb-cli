@@ -1028,7 +1028,7 @@ def cmd_remind(args):
     if pending:
         todos._reminder_save(state)
     if remind_push.get_config():
-        # mirror every due time to the Worker each run, so the phone push stays right even
+        # mirror the open TODOs to the Worker each run, so the phone push stays right even
         # when nothing was announced here; a failure is logged, not fatal to the desktop path
         ok, msg = _phone_exchange(issues)
         if not ok:

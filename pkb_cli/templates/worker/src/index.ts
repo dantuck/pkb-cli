@@ -5,7 +5,7 @@ import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-
 const REPEAT_SECONDS = 4 * 3600;
 const MAX_REMINDERS = 500;
 const MAX_SUBSCRIPTIONS = 20;
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 512 * 1024; // room for MAX_REMINDERS full-length titles
 // a phone that's offline can still get a reminder this long after it was sent
 const PUSH_TTL_SECONDS = 4 * 3600;
 const MAX_TITLES_IN_BODY = 3;
@@ -27,7 +27,7 @@ const PUSH_HOST_SUFFIXES = [
 
 interface Reminder {
   id: string;
-  due_at: number;
+  due_at: number | null; // null: no date, listed on the phone but never pushed
   priority: number;
   title: string | null;
 }
@@ -83,13 +83,13 @@ function parseReminders(body: unknown): Reminder[] {
     if (
       !isRecord(r) ||
       typeof r.id !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(r.id) ||
-      typeof r.due_at !== "number" || !Number.isSafeInteger(r.due_at) || r.due_at < 0 ||
+      (r.due_at !== null && (typeof r.due_at !== "number" || !Number.isSafeInteger(r.due_at) || r.due_at < 0)) ||
       typeof r.priority !== "number" || !Number.isInteger(r.priority) || r.priority < 0 || r.priority > 4 ||
       (r.title !== undefined && r.title !== null && typeof r.title !== "string")
     ) {
-      throw new HttpError(400, "each reminder needs id, integer due_at (unix seconds), priority 0-4 and an optional title");
+      throw new HttpError(400, "each reminder needs id, due_at (unix seconds or null), priority 0-4 and an optional title");
     }
-    return { id: r.id, due_at: r.due_at, priority: r.priority, title: r.title ? r.title.slice(0, MAX_TITLE_CHARS) : null };
+    return { id: r.id, due_at: r.due_at as number | null, priority: r.priority, title: r.title ? r.title.slice(0, MAX_TITLE_CHARS) : null };
   });
 }
 
@@ -120,7 +120,7 @@ async function count(db: D1Database, table: "reminders" | "subscriptions"): Prom
 }
 
 // Replace the whole set in one transaction: anything the Mac no longer lists (closed,
-// deleted, due date cleared) is dropped, and a TODO whose due time is unchanged keeps
+// deleted) is dropped, and a TODO whose due time is unchanged keeps
 // its last_sent so a sync never re-triggers a push that already went out.
 async function syncReminders(env: Env, reminders: Reminder[]): Promise<void> {
   const gen = Date.now();
@@ -332,7 +332,8 @@ const routes: Record<string, Handler> = {
   "GET /api/todos": async (request, env) => {
     await requireBearer(request, env.SUBSCRIBE_TOKEN);
     const { results } = await env.DB
-      .prepare("SELECT id, title, due_at, priority FROM reminders ORDER BY priority, due_at LIMIT 100")
+      .prepare("SELECT id, title, due_at, priority FROM reminders ORDER BY due_at IS NULL, priority, due_at, id LIMIT ?1")
+        .bind(MAX_REMINDERS)
       .all();
     return json({ todos: results, now: Math.floor(Date.now() / 1000) });
   },

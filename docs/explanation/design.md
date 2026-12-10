@@ -62,10 +62,11 @@ design choices, and what each one trades away:
 - **The push shows titles, so the Worker stores them.** The notification lists the first
   few due titles. Web Push is encrypted to the phone, so the relay can't read them, but a
   lock screen can. The phone page also lists TODOs by title and lets you close or snooze
-  them, which needs the Worker to hold each dated TODO's title (never descriptions or
+  them, which needs the Worker to hold each open TODO's title (never descriptions or
   comments). Titles can be sensitive (rotating a key, a
   medical appointment), and they now sit in the user's own Cloudflare D1 database and
-  behind the phone token. A TODO with no due date is never uploaded.
+  behind the phone token. Undated TODOs are uploaded too, so the phone page is the whole
+  list rather than only what will be pushed.
 - **The machine uploads a full snapshot, not changes.** Each `kb remind check`
   replaces the Worker's reminders with the current set. A closed, deleted, or
   re-dated TODO then needs no special handling and a missed upload heals on the

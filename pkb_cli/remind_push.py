@@ -1,6 +1,7 @@
-"""Phone reminders: upload each dated TODO to the kb-push Cloudflare Worker
+"""Phone reminders: upload each open TODO to the kb-push Cloudflare Worker
 (templates/worker), which sends the Web Push when it comes due -- so a reminder still
-arrives while this machine is asleep. Only each TODO's id, title, due time and priority
+arrives while this machine is asleep. Undated TODOs are listed on the phone but never
+pushed. Only each TODO's id, title, due time and priority
 leave the machine (never descriptions or comments), and the push lists the first few
 due titles.
 The phone page can close or snooze a TODO: those requests wait on the Worker until a
@@ -21,6 +22,7 @@ from . import pkb_common as pc
 
 TIMEOUT_SECONDS = 15
 TITLE_MAX_CHARS = 200  # the Worker truncates to this too
+MAX_REMINDERS = 500  # the Worker refuses an upload with more
 WORKER_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates", "worker")
 # not part of the source: a dev checkout may have installed or built these in place
 _NOT_SOURCE_NAMES = ("node_modules", ".wrangler", ".dev.vars", "pnpm-lock.yaml",
@@ -189,21 +191,24 @@ def disable():
 
 
 def snapshot(issues):
-    """What the Worker should know: every unclosed TODO with a due time, as
-    {id, title, due_at (unix seconds), priority}. A snoozed TODO reports when its snooze
-    ends -- the moment it should come due again, however its due date reads."""
+    """What the Worker should know: every unclosed TODO, as
+    {id, title, due_at (unix seconds, or None), priority}. A snoozed TODO reports when its
+    snooze ends -- the moment it should come due again, however its due date reads. One
+    snoozed with no end is left out. Dated ones come first, so the cap never drops a
+    reminder in favour of an undated TODO."""
     out = []
     for i in issues:
         when = pc.todo_remind_at(i)
-        if when is None:
+        if when is None and i.get("status") in ("closed", "deferred"):
             continue
         try:
             priority = max(0, min(4, int(i.get("priority", 2))))
         except (TypeError, ValueError):
             priority = 2
         out.append({"id": i["id"], "title": str(i.get("title") or "")[:TITLE_MAX_CHARS],
-                    "due_at": int(when.timestamp()), "priority": priority})
-    return out
+                    "due_at": None if when is None else int(when.timestamp()), "priority": priority})
+    out.sort(key=lambda r: (r["due_at"] is None, r["priority"]))
+    return out[:MAX_REMINDERS]
 
 
 def request(config, method, path, body=None):
@@ -249,6 +254,13 @@ def sync(issues):
     """Replace the Worker's reminders with `issues`' current ones. (ok, message)."""
     reminders = snapshot(issues)
     _, err = _call("PUT", "/api/sync", {"reminders": reminders})
+    dated = [r for r in reminders if r["due_at"] is not None]
+    if err and "integer due_at" in err and len(dated) < len(reminders):
+        # a Worker deployed before undated TODOs refuses the whole upload
+        _, err = _call("PUT", "/api/sync", {"reminders": dated})
+        if not err:
+            return True, (f"synced {len(dated)} dated reminder(s) to your phone -- run "
+                          "`kb remind push deploy` to list undated TODOs too")
     return (False, err) if err else (True, f"synced {len(reminders)} reminder(s) to your phone")
 
 

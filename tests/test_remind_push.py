@@ -38,9 +38,21 @@ class SnapshotTest(unittest.TestCase):
         out = remind_push.snapshot([issue("kb-a", title="x" * 500)])
         self.assertEqual(len(out[0]["title"]), remind_push.TITLE_MAX_CHARS)
 
-    def test_closed_and_undated_todos_are_skipped(self):
-        out = remind_push.snapshot([issue("kb-closed", status="closed"), issue("kb-none", due=None), issue("kb-ok")])
+    def test_closed_and_indefinitely_snoozed_todos_are_skipped(self):
+        out = remind_push.snapshot([issue("kb-closed", status="closed"),
+                                    issue("kb-parked", status="deferred", due=None), issue("kb-ok")])
         self.assertEqual([r["id"] for r in out], ["kb-ok"])
+
+    def test_undated_todos_are_listed_after_dated_ones(self):
+        out = remind_push.snapshot([issue("kb-none", due=None, priority=0), issue("kb-ok")])
+        self.assertEqual([(r["id"], r["due_at"]) for r in out],
+                         [("kb-ok", epoch("2026-10-28T12:00:00Z")), ("kb-none", None)])
+
+    def test_the_cap_drops_undated_todos_first(self):
+        undated = [issue(f"kb-{n}", due=None) for n in range(remind_push.MAX_REMINDERS)]
+        out = remind_push.snapshot(undated + [issue("kb-dated")])
+        self.assertEqual(len(out), remind_push.MAX_REMINDERS)
+        self.assertEqual(out[0]["id"], "kb-dated")
 
     def test_a_snoozed_todo_reports_when_the_snooze_ends(self):
         snoozed = issue("kb-s", status="deferred", due="2026-10-28T12:00:00Z", defer="2026-10-30T09:00:00Z")
@@ -52,6 +64,16 @@ class SnapshotTest(unittest.TestCase):
 
     def test_priority_is_clamped_to_the_range_the_worker_accepts(self):
         self.assertEqual(remind_push.snapshot([issue("kb-a", priority=9)])[0]["priority"], 4)
+
+
+class OldWorkerTest(unittest.TestCase):
+    def test_a_worker_that_refuses_undated_todos_still_gets_the_dated_ones(self):
+        refusal = "each reminder needs id, integer due_at (unix seconds)"
+        with mock.patch.object(remind_push, "_call", side_effect=[(None, refusal), ({}, None)]) as call:
+            ok, msg = remind_push.sync([issue("kb-ok"), issue("kb-none", due=None)])
+        self.assertTrue(ok)
+        self.assertIn("kb remind push deploy", msg)
+        self.assertEqual([r["id"] for r in call.call_args.args[2]["reminders"]], ["kb-ok"])
 
 
 class ValidUrlTest(unittest.TestCase):
