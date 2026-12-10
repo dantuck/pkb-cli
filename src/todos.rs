@@ -73,7 +73,7 @@ pub fn list(root: &Path, all: bool) -> Result<Vec<Value>, String> {
 }
 
 /// A "when" as bd should read it: bd takes a bare `m` as months, and wants `+` before `2h`.
-fn resolve_when(text: &str, now: Time) -> String {
+pub fn resolve_when(text: &str, now: Time) -> String {
     let pattern = |pattern| Regex::new(pattern).expect("a valid pattern");
     let text = text.trim();
     if let Some(found) = pattern(r"(?i)^\+?(\d+)\s*(m|min|mins|minute|minutes)$").captures(text) {
@@ -139,7 +139,7 @@ pub fn save_reminded(state: Map<String, Value>) {
 }
 
 /// Re-arm one todo's reminder, for when its date changes.
-fn forget(id: &str) {
+pub fn forget(id: &str) {
     let mut state = reminded_state();
     if state.shift_remove(id).is_some_and(|last| !last.is_null()) {
         save_reminded(state);

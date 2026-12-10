@@ -1,12 +1,14 @@
-//! What `kb web` answers under /api. Reading only, so far.
+//! What `kb web` answers under /api, but for the Manage panel.
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use regex::Regex;
 use serde_json::{json, Map, Value};
 
 use crate::web::{self, error, Reply, Request};
-use crate::{editor, folders, inbox, index, modify, repo, search, todos};
+use crate::{
+    config, editor, folders, git, inbox, index, journal, modify, new, repo, search, todos,
+};
 
 const SNIPPET: usize = 600;
 
@@ -344,6 +346,415 @@ pub fn get(root: &Path, request: &Request) -> Option<Reply> {
             db if db.exists() => Reply::Events(db),
             _ => error(503, "no search index found -- run `kb index` first"),
         },
+        _ => return None,
+    })
+}
+
+// --------------------------------------------------------------------------- changes
+
+/// A string the page sent, or "".
+fn sent<'a>(request: &'a Request, name: &str) -> &'a str {
+    request.body[name].as_str().unwrap_or_default()
+}
+
+fn sent_list<'a>(request: &'a Request, name: &str) -> Vec<&'a str> {
+    request.body[name]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect()
+}
+
+fn ok(value: Value) -> Reply {
+    Reply::Json(200, value)
+}
+
+fn created(value: Value) -> Reply {
+    Reply::Json(201, value)
+}
+
+fn capture(root: &Path, request: &Request) -> Reply {
+    let text = sent(request, "text").trim();
+    match journal::append(root, chrono::Local::now().date_naive(), text) {
+        Ok(Some((path, time))) => created(json!({"path": path, "time": time})),
+        Ok(None) => error(400, "empty"),
+        Err(why) => error(500, why),
+    }
+}
+
+fn core_types() -> String {
+    let names: Vec<String> = new::CORE_TYPES
+        .iter()
+        .map(|kind| format!("'{kind}'"))
+        .collect();
+    format!("type must be one of [{}]", names.join(", "))
+}
+
+fn create_entry(root: &Path, request: &Request) -> Reply {
+    let title = sent(request, "title").trim();
+    if title.is_empty() {
+        return error(400, "title is required");
+    }
+    let kind = sent(request, "type");
+    if !new::CORE_TYPES.contains(&kind) {
+        return error(400, core_types());
+    }
+    let entry = new::NewEntry {
+        kind,
+        title,
+        tags: sent_list(request, "tags"),
+        links: sent_list(request, "links"),
+        body: request.body["body"].as_str(),
+    };
+    match new::create(root, &entry) {
+        Ok((id, path)) => created(json!({"id": id, "path": path})),
+        Err(why) => error(400, why),
+    }
+}
+
+/// Why an entry can't be changed: it isn't there, or it mirrors something synced.
+fn unchangeable(root: &Path, id: &str) -> Option<Reply> {
+    let Some(entry) = repo::find(root, id) else {
+        return Some(error(404, format!("no entry with id '{id}'")));
+    };
+    let source = read_only(&root.join(&entry.path), &entry.body);
+    let (label, url) = (source["label"].as_str()?, source["url"].as_str());
+    let from = url.map_or_else(|| label.to_string(), |url| format!("{label} ({url})"));
+    Some(Reply::Json(
+        409,
+        json!({"error": format!("read-only: synced from {from} -- edit it there instead"), "readonly": true,
+               "source_label": label, "source_url": url}),
+    ))
+}
+
+/// Add to or remove from an entry's tags or links.
+fn change_list(root: &Path, request: &Request, id: &str, key: &str) -> Reply {
+    unchangeable(root, id).unwrap_or_else(|| {
+        let (add, remove) = (sent_list(request, "add"), sent_list(request, "rm"));
+        match modify::set_list(root, id, key, &add, &remove) {
+            Ok((_, after)) => ok(json!({ key: after })),
+            Err(why) => error(400, why),
+        }
+    })
+}
+
+fn change_content(root: &Path, request: &Request, id: &str) -> Reply {
+    unchangeable(root, id).unwrap_or_else(|| {
+        let (title, body) = (
+            request.body["title"].as_str(),
+            request.body["body"].as_str(),
+        );
+        match modify::edit(root, id, title, body, None) {
+            Ok((title, body)) => ok(json!({"title": title, "body": body})),
+            Err(why) => error(400, why),
+        }
+    })
+}
+
+/// Do something with the inbox item `id`.
+fn with_item(
+    root: &Path,
+    id: &str,
+    act: impl FnOnce(inbox::Found) -> Result<(Value, String), String>,
+) -> Reply {
+    let Some(item) = inbox::find(root, id) else {
+        return error(404, format!("no inbox item with id '{id}'"));
+    };
+    match act(item) {
+        Ok((_, message)) => ok(json!({"message": message})),
+        Err(why) => error(500, why),
+    }
+}
+
+fn promote(root: &Path, request: &Request, id: &str) -> Reply {
+    let kind = sent(request, "type");
+    if !new::CORE_TYPES.contains(&kind) {
+        return error(400, core_types());
+    }
+    with_item(root, id, |item| inbox::promote(root, item, kind))
+}
+
+/// bd's answer as a reply.
+fn said(done: Result<String, String>) -> Reply {
+    match done {
+        Ok(message) => ok(json!({"message": message})),
+        Err(why) => error(502, why),
+    }
+}
+
+fn create_todo(root: &Path, request: &Request) -> Reply {
+    let title = sent(request, "title").trim();
+    if title.is_empty() {
+        return error(400, "missing title");
+    }
+    let priority = match &request.body["priority"] {
+        Value::Null => "2".to_string(),
+        other => other
+            .as_str()
+            .map_or_else(|| other.to_string(), str::to_string),
+    };
+    let todo = todos::NewTodo {
+        title,
+        description: request.body["description"].as_str(),
+        priority: &priority,
+        kind: request.body["type"].as_str().unwrap_or("task"),
+        labels: request.body["labels"].as_str(),
+        due: Some(sent(request, "due").trim()),
+        json: false,
+    };
+    match todos::create(root, &todo) {
+        Ok(message) => created(json!({"message": message})),
+        Err(why) => error(502, why),
+    }
+}
+
+fn update_todo(root: &Path, request: &Request, id: &str) -> Reply {
+    let given = |name: &str| match &request.body[name] {
+        Value::Null => None,
+        other => Some(
+            other
+                .as_str()
+                .map_or_else(|| other.to_string(), str::to_string),
+        ),
+    };
+    let mut changes: Vec<(&str, String)> = Vec::new();
+    for (name, flag) in [
+        ("priority", "--priority"),
+        ("type", "--type"),
+        ("description", "--description"),
+        ("assignee", "--assignee"),
+    ] {
+        changes.extend(given(name).map(|value| (flag, value)));
+    }
+    for (name, flag) in [
+        ("add_label", "--add-label"),
+        ("remove_label", "--remove-label"),
+    ] {
+        changes.extend(
+            given(name)
+                .filter(|value| !value.is_empty())
+                .map(|value| (flag, value)),
+        );
+    }
+    // "" clears the date; changing it re-arms the reminder
+    if let Some(due) = given("due") {
+        let when = if due.is_empty() {
+            due
+        } else {
+            todos::resolve_when(&due, todos::now())
+        };
+        todos::forget(id);
+        changes.push(("--due", when));
+    }
+    if changes.is_empty() {
+        return error(400, "nothing to update");
+    }
+    let mut args = vec!["update", id];
+    args.extend(
+        changes
+            .iter()
+            .flat_map(|(flag, value)| [*flag, value.as_str()]),
+    );
+    said(todos::bd(root, &args))
+}
+
+fn delete_todo(root: &Path, request: &Request, id: &str) -> Reply {
+    // echoed back, so that a stray request can't destroy anything
+    if sent(request, "confirm") != id {
+        return error(400, "confirmation required");
+    }
+    said(todos::bd(root, &["delete", id, "--force"]))
+}
+
+/// (the one that depends, the one it depends on)
+fn ends<'a>(id: &'a str, other: &'a str, direction: &str) -> Option<(&'a str, &'a str)> {
+    match direction {
+        "blocked_by" => Some((id, other)),
+        "blocks" => Some((other, id)),
+        _ => None,
+    }
+}
+
+fn add_dependency(root: &Path, request: &Request, id: &str) -> Reply {
+    let target = sent(request, "target_id").trim();
+    match ends(id, target, sent(request, "direction")).filter(|_| !target.is_empty()) {
+        Some((from, to)) => match todos::bd(root, &["dep", "add", from, to]) {
+            Ok(message) => created(json!({"message": message})),
+            Err(why) => error(502, why),
+        },
+        None => error(
+            400,
+            "need target_id and direction ('blocked_by' or 'blocks')",
+        ),
+    }
+}
+
+fn remove_dependency(root: &Path, request: &Request, id: &str, target: &str) -> Reply {
+    let direction = request.query.get("direction").map_or("", String::as_str);
+    match ends(id, target, direction) {
+        Some((from, to)) => said(todos::bd(root, &["dep", "remove", from, to])),
+        None => error(400, "need ?direction=blocked_by or ?direction=blocks"),
+    }
+}
+
+fn todo_action(root: &Path, request: &Request, id: &str, action: &str) -> Reply {
+    let done = |args: &[&str]| said(todos::bd(root, args));
+    match action {
+        "show" | "close" | "reopen" => done(&[action, id]),
+        "unsnooze" => done(&["undefer", id]),
+        "comment" => match sent(request, "text").trim() {
+            "" => error(400, "missing text"),
+            text => done(&["comment", id, text]),
+        },
+        "snooze" => match sent(request, "until").trim() {
+            "" => error(400, "missing until"),
+            until => said(todos::snooze(root, id, until).map(|()| format!("ok {id}"))),
+        },
+        _ => error(404, format!("unknown action '{action}'")),
+    }
+}
+
+// --------------------------------------------------------------------------- folder list
+
+/// The full path the page gave: a relative one would mean wherever the server happens to run.
+fn full_path(request: &Request, key: &str) -> Result<String, Reply> {
+    let given = sent(request, key).trim();
+    let path = match given.strip_prefix("~/") {
+        Some(rest) => config::home().join(rest),
+        None if given == "~" => config::home(),
+        None => PathBuf::from(given),
+    };
+    match path.is_absolute() {
+        true => Ok(path.to_string_lossy().into_owned()),
+        false => Err(error(400, "give a full path, or one starting with ~/")),
+    }
+}
+
+fn refused(why: String) -> Reply {
+    error(400, why)
+}
+
+fn add_folder(request: &Request) -> Reply {
+    let path = match full_path(request, "path") {
+        Ok(path) => path,
+        Err(reply) => return reply,
+    };
+    let name = Some(sent(request, "name").trim()).filter(|name| !name.is_empty());
+    match folders::add(&path, name) {
+        Ok((folder, pages)) => {
+            ok(json!({"name": folder.name, "path": folder.path, "pages": pages}))
+        }
+        Err(folders::AddError::NameTaken(name)) => Reply::Json(
+            400,
+            json!({"error": format!("a folder named '{name}' already exists: pick another with --name"),
+                   "name_taken": name}),
+        ),
+        Err(why) => refused(why.message()),
+    }
+}
+
+/// Lists only. A POST so that other sites can't have this machine searched.
+fn scan_folders(request: &Request) -> Reply {
+    let directory = match full_path(request, "directory") {
+        Ok(directory) => directory,
+        Err(reply) => return reply,
+    };
+    match folders::scan(&directory, folders::SCAN_DEPTH) {
+        Ok(scan) => {
+            let found: Vec<Value> = scan
+                .found
+                .iter()
+                .map(|p| json!({"name": p.name, "path": p.path, "pages": p.pages, "types": p.types, "added": p.added}))
+                .collect();
+            ok(json!({"directory": scan.directory, "found": found, "ignored": scan.ignored}))
+        }
+        Err(why) => refused(why),
+    }
+}
+
+fn ignore_folder(request: &Request) -> Reply {
+    full_path(request, "path").map_or_else(
+        |reply| reply,
+        |path| match folders::ignore(&path) {
+            Ok((path, removed)) => ok(json!({"ignored": path, "removed": removed})),
+            Err(why) => refused(why),
+        },
+    )
+}
+
+fn unignore_folder(request: &Request) -> Reply {
+    full_path(request, "path").map_or_else(
+        |reply| reply,
+        |path| match folders::unignore(&path) {
+            Ok(path) => ok(json!({"unignored": path})),
+            Err(why) => refused(why),
+        },
+    )
+}
+
+fn open_page(request: &Request, name: &str) -> Reply {
+    match folders::open_page(name, sent(request, "path")) {
+        Ok((file, with)) => ok(json!({"opened": file, "with": with})),
+        Err(why) => error(404, why),
+    }
+}
+
+/// What the data repo has waiting is sent to its upstream.
+fn push(root: &Path) -> Reply {
+    match git::push(root) {
+        Ok(()) => {
+            let upstream = git::upstream(root).map(|u| u.name).unwrap_or_default();
+            ok(json!({"ok": true, "message": upstream}))
+        }
+        Err(why) => ok(json!({"ok": false, "message": why})),
+    }
+}
+
+/// None if this is not a route that changes something.
+pub fn change(root: &Path, request: &Request) -> Option<Reply> {
+    let parts: Vec<&str> = request.path.strip_prefix("/api/")?.split('/').collect();
+    if parts.iter().any(|part| part.is_empty()) {
+        return None;
+    }
+    let with_bd = |reply: &dyn Fn() -> Reply| without_bd().unwrap_or_else(reply);
+    Some(match (request.method.as_str(), parts.as_slice()) {
+        ("POST", ["capture"]) => capture(root, request),
+        ("POST", ["entries"]) => create_entry(root, request),
+        ("PATCH", ["entries", id, "tags"]) => change_list(root, request, id, "tags"),
+        ("PATCH", ["entries", id, "links"]) => change_list(root, request, id, "links"),
+        ("PATCH", ["entries", id]) => change_content(root, request, id),
+        ("POST", ["inbox", id, "promote"]) => promote(root, request, id),
+        ("POST", ["inbox", id, "redirect"]) => {
+            with_item(root, id, |item| inbox::redirect(root, item))
+        }
+        ("DELETE", ["inbox", id]) => with_item(root, id, |item| inbox::discard(root, item)),
+        ("POST", ["todo"]) => with_bd(&|| create_todo(root, request)),
+        ("PATCH", ["todo", id]) => with_bd(&|| update_todo(root, request, id)),
+        ("DELETE", ["todo", id]) => with_bd(&|| delete_todo(root, request, id)),
+        ("POST", ["todo", id, "deps"]) => with_bd(&|| add_dependency(root, request, id)),
+        ("DELETE", ["todo", id, "deps", target]) => {
+            with_bd(&|| remove_dependency(root, request, id, target))
+        }
+        ("POST", ["todo", id, action]) => match *action {
+            "show" | "close" | "comment" | "reopen" | "snooze" | "unsnooze" => {
+                with_bd(&|| todo_action(root, request, id, action))
+            }
+            _ => todo_action(root, request, id, action),
+        },
+        ("POST", ["folders"]) => add_folder(request),
+        ("POST", ["folders", "scan"]) => scan_folders(request),
+        ("POST", ["folders", "ignore"]) => ignore_folder(request),
+        ("POST", ["folders", "unignore"]) => unignore_folder(request),
+        ("DELETE", ["folders", name]) => {
+            let name = web::decode(name);
+            match folders::remove(&name) {
+                Ok(()) => ok(json!({"removed": name})),
+                Err(why) => refused(why),
+            }
+        }
+        ("POST", ["folders", name, "open"]) => open_page(request, &web::decode(name)),
+        ("POST", ["push"]) => push(root),
         _ => return None,
     })
 }
