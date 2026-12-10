@@ -49,6 +49,8 @@ class KbTestCase(unittest.TestCase):
             "KB_CONFIG_DIR": os.path.join(self.home, ".config", "kb"),
             "PYTHONPATH": REPO, "EDITOR": "true", "TZ": "UTC", "LANG": "en_US.UTF-8",
             "GIT_CONFIG_NOSYSTEM": "1",
+            # no test fetches an embedding model from the internet
+            "HF_HUB_OFFLINE": "1",
             "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
         }
@@ -105,6 +107,12 @@ finally:
     def fzf_hint(self, text):
         """`text` where Python kb suggests fzf; the Rust kb has its own picker and says nothing."""
         return "" if os.environ.get("KB_BIN") else text
+
+    def without_semantic(self):
+        """Switch meaning search off, as it is for a Python kb without the extra. The Rust kb has it built
+        in, and would report the model that no test downloads."""
+        with open(os.path.join(self.root, ".pkb", "config.yml"), "w", encoding="utf-8") as f:
+            f.write("semantic:\n  enabled: false\n")
 
     def json(self, *args, cwd=None):
         """The one JSON value a successful `--json` command prints."""

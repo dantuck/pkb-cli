@@ -314,11 +314,14 @@ pub fn run(assume_yes: bool, no_install: bool) -> Result<ExitCode, String> {
     hook(&root, &mut ok, &mut todo)?;
 
     let full = !index::file(&root).exists();
-    match index::update(&root, full) {
-        Ok(_) => ok.push(format!(
-            "search index {}",
-            if full { "built" } else { "refreshed" }
-        )),
+    match index::update_fetching(&root, full) {
+        Ok(done) => {
+            if let Some(why) = done.skipped {
+                println!("semantic index skipped: {why}");
+            }
+            let how = if full { "built" } else { "refreshed" };
+            ok.push(format!("search index {how}"));
+        }
         Err(error) => {
             eprintln!("error: {error}");
             todo.push(Todo::new(
@@ -327,6 +330,8 @@ pub fn run(assume_yes: bool, no_install: bool) -> Result<ExitCode, String> {
             ));
         }
     }
+
+    health::semantic_check(&root, &mut ok, &mut todo);
 
     if tools.has("bd") {
         beads(&root, assume_yes, &mut ok, &mut todo);

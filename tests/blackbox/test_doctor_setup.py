@@ -71,6 +71,9 @@ class DoctorTest(Case):
         self.assertEqual(os.listdir(os.path.join(self.root, ".pkb")), [])
 
     def test_all_clear_after_setup(self):
+        self.without_semantic()
+        self.git("add", "-A")
+        self.git("commit", "--quiet", "-m", "config")
         self.setup_kb()
         code, out = self.doctor()
         self.assertEqual(code, 0, out)

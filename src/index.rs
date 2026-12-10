@@ -5,7 +5,7 @@ use std::path::Path;
 use rusqlite::{params, Connection, ErrorCode};
 use serde_json::Value;
 
-use crate::{git, modify, repo};
+use crate::{git, modify, repo, semantic};
 
 /// The same schema Python `kb` creates.
 const SCHEMA: &str = include_str!("../pkb_cli/templates/schema.sql");
@@ -16,6 +16,9 @@ pub struct Counts {
     pub updated: usize,
     pub pruned: usize,
     pub unchanged: usize,
+    pub embedded: usize,
+    /// why there are no vectors, when there should be
+    pub skipped: Option<String>,
 }
 
 pub fn file(root: &Path) -> std::path::PathBuf {
@@ -61,10 +64,15 @@ fn column(value: Option<&Value>) -> Option<String> {
 
 /// Bring the index in line with the files. An entry is re-read when its path or `updated` changed.
 pub fn update(root: &Path, full: bool) -> Result<Counts, String> {
-    write(root, full).map_err(|error| error.to_string())
+    write(root, full, false).map_err(|error| error.to_string())
 }
 
-fn write(root: &Path, full: bool) -> rusqlite::Result<Counts> {
+/// `update` for `kb index` and `kb setup`, which may download a missing embedding model.
+pub fn update_fetching(root: &Path, full: bool) -> Result<Counts, String> {
+    write(root, full, true).map_err(|error| error.to_string())
+}
+
+fn write(root: &Path, full: bool, fetch: bool) -> rusqlite::Result<Counts> {
     let mut db = open_or_rebuild(root)?;
     let tx = db.transaction()?;
     if full {
@@ -75,6 +83,8 @@ fn write(root: &Path, full: bool) -> rusqlite::Result<Counts> {
         .query_map([], |row| Ok((row.get(0)?, (row.get(1)?, row.get(2)?))))?
         .collect::<rusqlite::Result<_>>()?;
 
+    let model = semantic::model(root);
+    let mut wanted = Vec::new(); // id and text to embed
     let (mut counts, mut seen) = (Counts::default(), HashSet::new());
     for entry in repo::entries(root) {
         let get = |key| column(entry.fields.get(key));
@@ -82,6 +92,11 @@ fn write(root: &Path, full: bool) -> rusqlite::Result<Counts> {
             continue;
         };
         seen.insert(id.clone());
+        if model.is_some() {
+            let tags = modify::list(&entry.fields, "tags").join(" ");
+            let text = [get("title").unwrap_or_default(), tags, entry.body.clone()].join("\n");
+            wanted.push((id.clone(), text));
+        }
         let stamp = get("updated").unwrap_or_default();
         let previous = indexed.get(&id);
         if previous.is_some_and(|(path, updated)| *path == entry.path && *updated == stamp) {
@@ -117,6 +132,18 @@ fn write(root: &Path, full: bool) -> rusqlite::Result<Counts> {
         counts.pruned += 1;
     }
     tx.commit()?;
+    // the keyword index is saved: a missing model must not fail a write
+    if let Some(model) = model {
+        // fetched even with nothing to embed, so that searching works afterwards
+        let ready = match fetch {
+            true => semantic::dir(&model, true).map(drop),
+            false => Ok(()),
+        };
+        match ready.and_then(|()| semantic::sync(&mut db, &model, &wanted)) {
+            Ok(embedded) => counts.embedded = embedded,
+            Err(why) => counts.skipped = Some(why),
+        }
+    }
     Ok(counts)
 }
 
@@ -147,7 +174,8 @@ mod tests {
     fn counts_added_changed_and_removed_entries() {
         let dir = TestDir::new();
         let root = dir.path("");
-        dir.file(".pkb/config.yml", "");
+        // whatever model this machine has cached must not take part
+        dir.file(".pkb/config.yml", "semantic:\n  enabled: false\n");
         entry(&dir, "one", "1");
         entry(&dir, "two", "1");
         assert_eq!(

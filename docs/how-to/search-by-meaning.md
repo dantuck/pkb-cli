@@ -7,6 +7,11 @@ the `kb` process: no server, no daemon, and no network at search time.
 
 ## Install
 
+With the Rust `kb` (not yet released) there is nothing to install: meaning search is built in, and
+`kb index` or `kb setup` fetches the model once. It uses the same model cache and vectors as the
+Python `kb`, so nothing is downloaded or embedded again when you move. The rest of this section is
+for the Python `kb`.
+
 Needs Python 3.10+.
 
 ```bash

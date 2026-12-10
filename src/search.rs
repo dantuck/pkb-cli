@@ -6,7 +6,8 @@ use regex::Regex;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{params_from_iter, Connection};
 
-use crate::index;
+use crate::new::CORE_TYPES;
+use crate::{index, semantic};
 
 const CORE: &str = "('tutorial', 'how-to', 'reference', 'explanation')";
 const LIMIT: usize = 50;
@@ -105,6 +106,15 @@ pub struct Query<'a> {
     pub tag: Option<&'a str>,
     /// include journal, inbox and sources
     pub all: bool,
+    pub mode: Mode,
+}
+
+/// By words, by meaning, or both where meaning search can run.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mode {
+    Auto,
+    Keyword,
+    Meaning,
 }
 
 fn rows(db: &Connection, sql: &str, values: &[String]) -> rusqlite::Result<Vec<Row>> {
@@ -165,15 +175,109 @@ fn open(root: &Path) -> Result<Connection, String> {
     Ok(db)
 }
 
-/// Best matches first, or None if there is no index.
-pub fn search(root: &Path, query: &Query) -> Result<Option<Vec<Row>>, String> {
+/// The model to rank by, building any missing vectors first; None if switched off. Nothing is
+/// downloaded.
+fn meaning(
+    root: &Path,
+    db: &Connection,
+    notes: &mut Vec<String>,
+) -> Result<Option<String>, String> {
+    let Some(model) = semantic::model(root) else {
+        return Ok(None);
+    };
+    semantic::dir(&model, false)?;
+    let state = semantic::state(db, &model).map_err(|error| error.to_string())?;
+    if !state.current {
+        notes.push(format!(
+            "building the semantic index ({} entries)...",
+            state.total
+        ));
+        let built = index::update(root, false)?;
+        if let Some(why) = built.skipped {
+            return Err(why);
+        }
+    }
+    Ok(Some(model))
+}
+
+/// The rows for `ids`, in their order, taking those already `found`.
+fn rows_for(db: &Connection, ids: &[String], mut found: Vec<Row>) -> Result<Vec<Row>, String> {
+    let sql = "SELECT id, title, type, path, updated FROM files WHERE id = ?";
+    let mut out = Vec::new();
+    for id in ids {
+        match found.iter().position(|row| row.id == *id) {
+            Some(at) => out.push(found.swap_remove(at)),
+            None => out.extend(
+                rows(db, sql, std::slice::from_ref(id)).map_err(|error| error.to_string())?,
+            ),
+        }
+    }
+    Ok(out)
+}
+
+/// Best matches first, or None if there is no index. What is worth telling the person goes in
+/// `notes`.
+pub fn search(
+    root: &Path,
+    query: &Query,
+    notes: &mut Vec<String>,
+) -> Result<Option<Vec<Row>>, String> {
     if !index::file(root).exists() {
         return Ok(None);
     }
     let db = open(root)?;
-    with_literal_fallback(query.text, |expression| matching(&db, expression, query))
-        .map(Some)
-        .map_err(|error| format!("search error: {error}"))
+    let by_words =
+        || with_literal_fallback(query.text, |expression| matching(&db, expression, query));
+    let wanted = |kind: &str, tags: &str| {
+        let kind_fits = match query.kind {
+            Some(wanted) => kind == wanted,
+            None => query.all || CORE_TYPES.contains(&kind),
+        };
+        let tag = query
+            .tag
+            .map(|tag| tag.trim_matches('"'))
+            .filter(|tag| !tag.is_empty());
+        kind_fits && tag.is_none_or(|tag| has_tag(tags, tag))
+    };
+    let ranked = match query.mode {
+        Mode::Keyword => Ok(None),
+        _ => meaning(root, &db, notes).and_then(|model| match model {
+            Some(model) => semantic::rank(&db, &model, query.text, wanted, LIMIT).map(Some),
+            None if query.mode == Mode::Meaning => {
+                Err("it's switched off (`semantic.enabled: false` in .pkb/config.yml)".into())
+            }
+            None => Ok(None),
+        }),
+    };
+    let ranked = match ranked {
+        Ok(ranked) => ranked,
+        Err(why) if query.mode == Mode::Meaning => {
+            return Err(format!("semantic search unavailable: {why}"))
+        }
+        Err(why) => {
+            notes.push(format!(
+                "semantic search unavailable, using keyword only: {why}"
+            ));
+            None
+        }
+    };
+    let words_failed = |error| format!("search error: {error}");
+    let Some(mut ids) = ranked else {
+        return by_words().map(Some).map_err(words_failed);
+    };
+    let mut found = Vec::new();
+    if query.mode == Mode::Auto {
+        match by_words() {
+            Ok(rows) => found = rows,
+            // what isn't a valid keyword query can still be a fine question
+            Err(error) if ids.is_empty() => return Err(words_failed(error)),
+            Err(_) => {}
+        }
+        let words: Vec<String> = found.iter().map(|row| row.id.clone()).collect();
+        ids = semantic::fuse(&words, &ids);
+        ids.truncate(LIMIT);
+    }
+    rows_for(&db, &ids, found).map(Some)
 }
 
 /// Search with bare words as prefixes, and as plain words if that isn't valid FTS5.

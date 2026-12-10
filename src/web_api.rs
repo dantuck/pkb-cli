@@ -54,6 +54,7 @@ fn find(root: &Path, request: &Request) -> Reply {
         kind: get("type"),
         tag: get("tag"),
         all: flag(request, "all"),
+        mode: search::Mode::Auto,
     };
     let only = get("project");
     // pages from added folders have no tags
@@ -70,7 +71,7 @@ fn find(root: &Path, request: &Request) -> Reply {
     if only.is_some() {
         return Reply::Json(200, json!({"items": pages}));
     }
-    let rows = match search::search(root, &query) {
+    let rows = match search::search(root, &query, &mut Vec::new()) {
         Ok(rows) => rows,
         Err(why) => {
             let status = if why.contains("corrupt") { 503 } else { 400 };

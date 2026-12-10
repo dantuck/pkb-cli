@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-10T15:10:13.464456-07:00"
+updated: "2026-12-10T15:45:32.250004-07:00"
 tags: [pkb-cli]
 ---
 
@@ -93,6 +93,11 @@ These point at the Python install and would break when it is removed:
 - **Source checkouts** are told to build with `cargo` and run `kb migrate` themselves.
 - Decision record: [0002](../decisions/0002-rewrite-kb-in-rust-and-move-installs-through-a-python-bridge.md).
 
+- **Meaning search** is built in, on `model2vec-rs`, the library Python's `model2vec` encodes with,
+  so vectors in `.pkb/fts.db` and the model cache are shared. Without Python's optional extra there
+  is no off state: `kb index` and `kb setup` fetch the model (about 30 MB) unless
+  `semantic.enabled: false`.
+
 ## Tasks
 
 - [ ] T1: Trial binary built by CI, and run on every machine (R1) [bd:kb-b7x]
@@ -101,7 +106,7 @@ These point at the Python install and would break when it is removed:
 - [ ] T4: Port todos, specs, decision records, project docs and agent files (R2) [bd:kb-e7x]
 - [x] T5: Port sync, reminders, notifications and the Worker deploy (R2, R3) [bd:kb-wm5]
 - [x] T6: Port the web UI server, services, setup and doctor (R2) [bd:kb-vyy]
-- [ ] T7: Port semantic search (R2) [bd:kb-au6]
+- [x] T7: Port semantic search (R2) [bd:kb-au6]
 - [ ] T8: Publish binaries and checksums on release (R4) [bd:kb-kdw]
 - [ ] T9: Self-update (R8) [bd:kb-4do]
 - [ ] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
