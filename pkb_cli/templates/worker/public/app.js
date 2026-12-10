@@ -381,15 +381,21 @@ setInterval(() => { if (!document.hidden) newVersion(); }, 3600 * 1000); // for 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) newVersion(); });
 
 const reloadEl = $("reload");
+let tickTimer;
 reloadEl.addEventListener("click", async () => {
   say("");
   reloadEl.disabled = true;
+  clearTimeout(tickTimer);
+  reloadEl.classList.remove("done");
   reloadEl.classList.add("busy");
-  const turn = new Promise((done) => setTimeout(done, 600)); // long enough to see, however fast the answer
+  const turn = new Promise((done) => setTimeout(done, 900)); // long enough to see, however fast the answer
   const [changed] = await Promise.all([newVersion(), loadTodos(), turn]);
   if (changed) return location.reload();
   reloadEl.classList.remove("busy");
   reloadEl.disabled = false;
+  if (offline || msg.className === "error") return; // no tick for a list that didn't load
+  reloadEl.classList.add("done");
+  tickTimer = setTimeout(() => reloadEl.classList.remove("done"), 1000);
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTodos(); });
 
