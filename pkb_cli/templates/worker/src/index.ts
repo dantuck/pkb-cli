@@ -16,7 +16,7 @@ const MAX_TAG_CHARS = 50;
 const MAX_PENDING_ACTIONS = 200;
 // What the phone may ask for a snooze: a fixed length in seconds, or its own "until" time
 // ("tomorrow 9am" is worked out there, so the Worker needs no idea of the user's time zone).
-const SNOOZE_SECONDS: Record<string, number> = { "1h": 3600, "3h": 3 * 3600, "1d": 86400, "1w": 7 * 86400 };
+const SNOOZE_SECONDS: Record<string, number> = { "1h": 3600, "3h": 3 * 3600, "1w": 7 * 86400 };
 const MAX_SNOOZE_SECONDS = 8 * 86400;
 
 // Subscribers hand us a URL we will POST to, so only accept the real push services.
@@ -128,26 +128,29 @@ async function count(db: D1Database, table: "reminders" | "subscriptions"): Prom
   return row?.n ?? 0;
 }
 
-// Replace the whole set in one transaction: anything the Mac no longer lists (closed,
-// deleted) is dropped, and a TODO whose due time is unchanged keeps
-// its last_sent so a sync never re-triggers a push that already went out.
+// Make the stored set match what the Mac lists, in one transaction. Anything no longer
+// listed is dropped, and only new or changed rows are written (D1 bills every row written,
+// and this runs every few minutes). A TODO whose due time is unchanged keeps its
+// last_sent, so a sync never re-triggers a push that already went out. `gen` is no longer
+// read; it is still filled in so that an older Worker can be deployed over this database.
 async function syncReminders(env: Env, reminders: Reminder[]): Promise<void> {
-  const gen = Date.now();
+  const list = JSON.stringify(reminders);
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO reminders (id, due_at, priority, title, labels, gen)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.due_at'), json_extract(value, '$.priority'),
-              json_extract(value, '$.title'), json_extract(value, '$.labels'), ?1
-       FROM json_each(?2) WHERE true
+              json_extract(value, '$.title'), json_extract(value, '$.labels'), 0
+       FROM json_each(?1) WHERE true
        ON CONFLICT (id) DO UPDATE SET
          due_at = excluded.due_at,
          priority = excluded.priority,
          title = excluded.title,
          labels = excluded.labels,
-         gen = excluded.gen,
-         last_sent = CASE WHEN reminders.due_at = excluded.due_at THEN reminders.last_sent ELSE NULL END`,
-    ).bind(gen, JSON.stringify(reminders)),
-    env.DB.prepare("DELETE FROM reminders WHERE gen <> ?1").bind(gen),
+         last_sent = CASE WHEN reminders.due_at IS excluded.due_at THEN reminders.last_sent ELSE NULL END
+       WHERE reminders.due_at IS NOT excluded.due_at OR reminders.priority IS NOT excluded.priority
+          OR reminders.title IS NOT excluded.title OR reminders.labels IS NOT excluded.labels`,
+    ).bind(list),
+    env.DB.prepare("DELETE FROM reminders WHERE id NOT IN (SELECT json_extract(value, '$.id') FROM json_each(?1))").bind(list),
   ]);
 }
 
@@ -204,20 +207,17 @@ async function pushToAll(
   return out;
 }
 
-// One summary push per run, not one per TODO. The body lists titles (falling back to the id
-// for an untitled one); Web Push is encrypted end to end, so the relay can't read them, but
-// they are visible on the phone's lock screen.
+// One summary push, sent when any overdue TODO hasn't been announced lately. It lists
+// everything overdue, because it replaces the notification before it. Titles fall back to
+// the id; Web Push is encrypted end to end, so the relay can't read them, but they are
+// visible on the phone's lock screen.
 async function sendDue(env: Env): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   const { results: due } = await env.DB
-    .prepare(
-      `SELECT id, title, priority FROM reminders
-       WHERE due_at <= ?1 AND (last_sent IS NULL OR last_sent <= ?2)
-       ORDER BY priority, due_at LIMIT 50`,
-    )
-    .bind(now, now - REPEAT_SECONDS)
-    .all<{ id: string; title: string | null; priority: number }>();
-  if (due.length === 0) return;
+    .prepare("SELECT id, title, priority, last_sent FROM reminders WHERE due_at <= ?1 ORDER BY priority, due_at")
+    .bind(now)
+    .all<{ id: string; title: string | null; priority: number; last_sent: number | null }>();
+  if (!due.some((r) => r.last_sent === null || r.last_sent <= now - REPEAT_SECONDS)) return;
 
   const shown = due.slice(0, MAX_TITLES_IN_BODY).map((r) => r.title || r.id).join("\n");
   const more = due.length > MAX_TITLES_IN_BODY ? `\n+${due.length - MAX_TITLES_IN_BODY} more` : "";
@@ -233,8 +233,8 @@ async function sendDue(env: Env): Promise<void> {
   // push service outage) they stay pending and go out as soon as one can.
   if (result.delivered > 0) {
     await env.DB
-      .prepare(`UPDATE reminders SET last_sent = ?1 WHERE id IN (${due.map((_, i) => `?${i + 2}`).join(",")})`)
-      .bind(now, ...due.map((r) => r.id))
+      .prepare("UPDATE reminders SET last_sent = ?1 WHERE id IN (SELECT value FROM json_each(?2))")
+      .bind(now, JSON.stringify(due.map((r) => r.id)))
       .run();
   }
 }
