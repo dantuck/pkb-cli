@@ -14,9 +14,13 @@ mod projdocs;
 mod project_cmd;
 mod repo;
 mod report;
+mod runlog;
 mod search;
+mod settings;
 mod spec_cmd;
 mod specs;
+mod sync;
+mod sync_cmd;
 #[cfg(test)]
 mod testdir;
 mod todos;
@@ -169,6 +173,13 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         "project" | "docs" | "agents" => project_cmd::FLAGS,
         _ => &[],
     };
+    // what `kb sync` runs for each source
+    if let ("__sync", [source]) = (command, rest) {
+        let source = sync::SOURCES.iter().find(|known| *known == source)?;
+        return Some(with_root(false, |root| {
+            sync::run(root, source).map(|()| ExitCode::SUCCESS)
+        }));
+    }
     let args = Args::parse(rest, known)?;
     // these work without a data repo
     match (command, args.words.as_slice()) {
@@ -220,6 +231,14 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             cmd_recent
         }
         ("tags", []) => cmd_tags,
+        ("sync", words) if !args.json && words.len() <= 1 => {
+            let source = words.first().copied().unwrap_or("all");
+            if source != "all" && !sync::SOURCES.contains(&source) {
+                return None;
+            }
+            return Some(with_root(false, |root| sync_cmd::run(root, source)));
+        }
+        ("push", []) if !args.json => return Some(with_root(false, sync_cmd::push)),
         ("journal", [] | [_] | [_, _])
             if args
                 .flag("--limit")
