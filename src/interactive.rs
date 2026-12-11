@@ -234,7 +234,8 @@ pub fn todo(root: &Path, args: &Args, issues: &[Value]) -> Result<std::process::
             ))?;
             if !when.is_empty() {
                 let verb = if action == "snooze" { "snooze" } else { "due" };
-                crate::todo_verb(root, &args.with(vec![verb, &id, &when]));
+                // it reports a failure itself; the picker still leaves with success, as Python's does
+                let _ = crate::todo_verb(root, &args.with(vec![verb, &id, &when]));
             }
         }
         Some("comment") => {
