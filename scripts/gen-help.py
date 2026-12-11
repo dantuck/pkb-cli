@@ -13,6 +13,19 @@ os.environ["COLUMNS"] = "80"
 from pkb_cli import cli  # noqa: E402
 
 
+# Where the binary differs: it has meaning search and the picker built in. Each must still match
+# something, so that a reworded page cannot slip past.
+RUST_WORDING = [
+    ("when the optional `semantic` extra is installed", "when the search model is available"),
+    ("(needs the `semantic` extra)", "(needs the search model)"),
+    ("if fzf is installed and you're in a real terminal", "in a real terminal"),
+    ("when fzf is installed and you're in a real terminal", "in a real terminal"),
+    ("an fzf picker", "a picker"),
+    ("fzf + a terminal make", "a terminal would make"),
+    ("rg, fzf, sops", "rg, sops"),
+]
+
+
 def pages(parser, path=()):
     """(name, parser) for the parser and every command under it; aliases get a page each."""
     yield "-".join(path) or "kb", parser
@@ -49,8 +62,13 @@ def main():
         # the heading Python 3.10 and later use, whichever Python runs this
         text = parser.format_help().replace("\noptional arguments:\n", "\noptions:\n")
         out.append(f"=== {name}\n{text}")
+    text = "".join(out)
+    for python, rust in RUST_WORDING:
+        if python not in text:
+            sys.exit(f"no help page says {python!r} any more -- update RUST_WORDING")
+        text = text.replace(python, rust)
     with open(os.path.join(ROOT, "src", "help.txt"), "w", encoding="utf-8") as f:
-        f.write("".join(out))
+        f.write(text)
     with open(os.path.join(ROOT, "src", "args.json"), "w", encoding="utf-8") as f:
         json.dump(takes, f, indent=1)
         f.write("\n")

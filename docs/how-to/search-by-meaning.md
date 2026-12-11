@@ -1,27 +1,18 @@
 # How to search by meaning
 
-`kb search` normally matches words. With the optional `semantic` extra it also
-matches *meaning* — "remote access to my home network" finds the Tailscale
-note even if it never uses those words. It runs a small embedding model inside
-the `kb` process: no server, no daemon, and no network at search time.
+`kb search` matches words and also *meaning* -- "remote access to my home network" finds the
+Tailscale note even if it never uses those words. It runs a small embedding model inside the `kb`
+process: no server, no daemon, and no network at search time.
 
-## Install
+## Get the model
 
-With the Rust `kb` (not yet released) there is nothing to install: meaning search is built in, and
-`kb index` or `kb setup` fetches the model once. It uses the same model cache and vectors as the
-Python `kb`, so nothing is downloaded or embedded again when you move. The rest of this section is
-for the Python `kb`.
-
-Needs Python 3.10+.
+There is nothing to install. The model (about 30 MB) is fetched once, by:
 
 ```bash
-uv tool install 'pkb-cli[semantic] @ git+https://github.com/dantuck/pkb-cli'
-# or, with the installer: PKB_CLI_SEMANTIC=1 curl -fsSL .../install.sh | bash
-kb index     # fetches the model once (~30 MB), then embeds every entry
+kb index     # fetches the model if it's missing, then embeds every entry
 ```
 
-`kb setup` does the same `kb index` step. Afterwards, plain `kb search "..."`
-combines keyword and semantic matches; there is nothing else to switch on.
+`kb setup` does the same. Afterwards, plain `kb search "..."` combines keyword and meaning matches.
 
 ## Use
 

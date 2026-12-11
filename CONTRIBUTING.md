@@ -2,16 +2,16 @@
 
 ## Setup
 
-No runtime dependencies beyond `python3` (3.9+). Clone, then:
+`kb` is the Rust program in `src/`. The Python one in `pkb_cli/` is kept to move existing installs
+(spec 0004) and as the reference the black-box tests compare against. You need `cargo`, and
+`python3` (3.9+) with `ruff` for the tests and lint. Clone, then:
 
 ```bash
-python3 -m pip install -e '.[dev]'          # puts `kb` on PATH, backed by your checkout (+ ruff)
-python3 -m unittest discover -s tests -v   # the whole suite, ~25s
-ruff check .                                # lint (config in pyproject.toml)
+cargo build --release    # target/release/kb
+scripts/check.sh         # lint, Python tests, cargo fmt/clippy/test, black-box tests on the binary
 ```
 
-On the `rust-port` branch, `scripts/check.sh` runs all of that plus the Rust checks (needs `cargo`)
-and the black-box tests the Rust `kb` already passes.
+Write Rust test-first. The black-box tests in `tests/blackbox/` drive whichever `kb` `KB_BIN` names.
 CI runs `cargo test` on macOS, Linux and Windows, and those black-box tests on macOS and Linux.
 The Rust `kb` prints Python's help pages from `src/help.txt`: after changing a command's help, run
 `scripts/gen-help.py`.
@@ -20,6 +20,8 @@ CI runs both on every push and PR, plus a type-check of the Worker
 (`pnpm --dir pkb_cli/templates/worker check`) and `node --check` on the front-end JS.
 
 ## Code map
+
+The Rust modules in `src/` are named after the Python ones below.
 
 | File | Role |
 |---|---|

@@ -37,6 +37,25 @@ class HelpTest(KbTestCase):
             release = re.search(r'^version = "([^"]+)"', f.read(), re.M).group(1)
         self.assertEqual(self.ok("--version"), f"kb {release}\n")
 
+    @unittest.skipUnless(os.environ.get("KB_BIN"), "Python kb's meaning search is an extra")
+    def test_the_binary_does_not_talk_of_an_extra(self):
+        page = self.ok("search", "-h")
+        self.assertIn("--semantic", page)
+        self.assertNotIn("extra", page)
+        # nor of fzf, which the built-in picker replaced
+        for command in ("search", "journal", "inbox", "tag", "link", "todo", "setup"):
+            self.assertNotIn("fzf", self.ok(command, "-h"), command)
+
+    @unittest.skipUnless(os.environ.get("KB_BIN"), "Python kb is put on PATH by its installer")
+    def test_setup_says_which_folder_to_put_on_path(self):
+        self.env["PATH"] = os.pathsep.join(
+            part for part in self.env["PATH"].split(os.pathsep) if not os.path.exists(os.path.join(part, "kb")))
+        out = self.ok("setup", "--yes", "--no-install")
+        folder = os.path.dirname(os.path.realpath(os.path.join(REPO, os.environ["KB_BIN"])))
+        self.assertIn("`kb` isn't on your PATH", out)
+        self.assertIn(folder.replace(os.path.realpath(self.home), "~"), out)
+        self.assertNotIn("pipx", out)
+
     def test_a_mistyped_command(self):
         for word, hint in (("serch", " -- did you mean 'search'?"), ("zzzzzz", "")):
             result = self.kb(word)

@@ -1,21 +1,11 @@
 # How to work behind a TLS-inspecting proxy
 
-Use this when `kb update`, memos sync or phone reminders fail with `CERTIFICATE_VERIFY_FAILED` on a
-network that inspects HTTPS traffic, such as one using Zscaler.
+Use this when `kb update`, memos sync or phone reminders fail with a certificate error on a network
+that inspects HTTPS traffic, such as one using Zscaler.
 
-The `system-certs` extra has your operating system verify certificates, so `kb` accepts what the rest
-of the machine accepts. It needs Python 3.10 or later, and the proxy's root certificate must already
-be trusted by the system (IT usually installs it).
-
-## Install the extra
-
-`kb update` cannot fetch it while the check is failing, so install it with the installer:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | PKB_CLI_SYSTEM_CERTS=1 bash
-```
-
-If you also use [search by meaning](search-by-meaning.md), add `PKB_CLI_SEMANTIC=1` so it is kept.
+There is nothing to switch on: `kb` has your operating system verify certificates, so it accepts what
+the rest of the machine accepts. The proxy's root certificate must be trusted by the system (IT
+usually installs it).
 
 ## Check it
 
@@ -23,4 +13,12 @@ If you also use [search by meaning](search-by-meaning.md), add `PKB_CLI_SEMANTIC
 kb update --check
 ```
 
-Later updates keep the extra.
+If that reports a certificate error, check that the system itself trusts the proxy:
+
+```bash
+curl -sSI https://api.github.com
+```
+
+If `curl` fails too, the root certificate is missing from the system's trust store; ask IT for it.
+
+`kb` also honours `HTTPS_PROXY`, if your network needs an explicit proxy.
