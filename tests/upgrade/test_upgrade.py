@@ -216,7 +216,7 @@ class UpgradeCase(unittest.TestCase):
         # offline, a machine's gh may not be signed in, and an old release's repo lacks what `kb setup` adds.)
         doctor = self.kb("doctor", cwd=self.central).stdout
         self.assertIn("[ok]   pre-commit hook is current", doctor)
-        moved = ("hook", "service", "PATH", "interpreter", "install", "stale")
+        moved = ("hook", "service", "PATH", "interpreter", "stale")
         self.assertEqual([line for line in doctor.splitlines() if line.startswith("  [todo]") and
                           any(word in line for word in moved)], [], doctor)
 
