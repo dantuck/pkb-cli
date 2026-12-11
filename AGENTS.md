@@ -1,8 +1,8 @@
 # pkb-cli
 
-`kb`, a CLI for a Diataxis-based personal knowledge base, in Python with no runtime dependencies.
-Test with `python3 -m unittest discover -s tests -v`, lint with `ruff check .`. `CONTRIBUTING.md`
-has the setup and code map.
+`kb`, a CLI for a Diataxis-based personal knowledge base: one Rust binary (`src/`), with the Python
+original (`pkb_cli/`) kept to move existing installs (spec 0004). `scripts/check.sh` runs lint and
+all the tests. `CONTRIBUTING.md` has the setup and code map.
 
 ## Rust port
 

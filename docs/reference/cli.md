@@ -97,15 +97,14 @@ kb health [--json]                service state, last run and last success of ea
                                   from the last 7 days (grouped, secrets removed) and what `kb doctor`
                                   would report; only reads, and works offline
 kb doctor                       # diagnose issues -- read-only, never writes anything
-kb update [--check]             # reinstall the latest release (via uv/pipx, keeping the semantic extra), refresh installed services, or git pull
-                                 # for a source checkout; --check reports without upgrading
+kb update [--check]             # replace kb with the latest release's binary and refresh installed services;
+                                 # --check reports without upgrading
 ```
 
 ## Interactive picker
 
 `kb search`, `journal`, `inbox`, `todo`, `tag` and `link` offer a list to pick from when run at a
-terminal. `--plain` and `--json` turn it off. The Python `kb` needs `fzf` for it; the Rust `kb`
-(not yet released) has its own, with these keys:
+terminal. `--plain` and `--json` turn it off. Its keys:
 
 | Key | Does |
 |---|---|
@@ -160,10 +159,8 @@ stays local. `kb push` is what sends that history to a remote — but if
 commands (`kb new`, `kb journal`, `kb tag`, ...) pushes too, so "fully
 offline" no longer holds once that's turned on.
 
-Implementation: a thin Python wrapper (`pkb_cli/cli.py`) dispatching to helper
-scripts and modules alongside it (e.g. `kb_web.py` for `kb web`). No
-daemon/server process for any other command — every invocation but `kb web`
-is a one-shot script run.
+Implementation: one native binary. No daemon/server process for any command but
+`kb web` — every other invocation runs and exits.
 
 `kb service` generates and loads a per-user launchd LaunchAgent (macOS) or
 systemd `--user` unit (Linux) that runs `kb web --no-open` at login, so the
@@ -173,11 +170,11 @@ platforms. `kb service refresh` repoints any installed `kb service` / `kb sync-s
 unit at the current install (keeping its repo, port, and interval) and restarts it; `kb update`
 runs it after a successful reinstall so a long-running `kb web` picks up the new code.
 
-The Rust `kb` updates itself instead of going through `uv` or `pipx`. It downloads this platform's
-binary from the latest release, and replaces itself only after the checksum matches and the new
-program reports that version; otherwise nothing changes. It then rewrites the Claude Code skill if
-it had installed it, refreshes services and offers the Worker deploy. A `kb` built in a checkout
-says to rebuild there. `PKB_CLI_REPO` picks the repository, `PKB_CLI_API` the GitHub API address.
+`kb update` downloads this platform's binary from the latest release, and replaces itself only after
+the checksum matches and the new program reports that version; otherwise nothing changes. It then
+rewrites the Claude Code skill if it had installed it, refreshes services and offers the Worker
+deploy. A `kb` built in a checkout says to rebuild there. `PKB_CLI_REPO` picks the repository,
+`PKB_CLI_API` the GitHub API address.
 
 On macOS the background jobs log to `~/Library/Logs/kb-{web,sync,remind}.log` and `.err.log`. Each line
 starts with the time, and a log that reaches 1 MB starts again, its last 1 MB kept as `<name>.1`.

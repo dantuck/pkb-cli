@@ -70,7 +70,7 @@ usage: kb search [-h] [--type {tutorial,how-to,reference,explanation}]
                  [--keyword | --semantic]
                  query
 
-Search indexed content. By default keyword (FTS5) and semantic matches are combined when the optional `semantic` extra is installed; otherwise keyword only.
+Search indexed content. By default keyword (FTS5) and semantic matches are combined when the search model is available; otherwise keyword only.
 
 positional arguments:
   query                 search terms (bare words match as prefixes; FTS5 match
@@ -85,15 +85,15 @@ options:
                         only)
   --project NAME        search only this added folder's pages (see `kb folders
                         list`)
-  --plain               force the plain list even if fzf + a terminal make
+  --plain               force the plain list even if a terminal would make
                         interactive mode available
   --json                machine-readable output; implies --plain
   --keyword             FTS5 keyword match only (exact words/prefixes, FTS5
                         syntax)
-  --semantic            rank by meaning only (needs the `semantic` extra);
+  --semantic            rank by meaning only (needs the search model);
                         errors if unavailable
 
-if fzf is installed and you're in a real terminal, this opens an interactive picker by default: select a result (with a live file preview), then an action (view/edit/links). --plain always skips it.
+in a real terminal, this opens an interactive picker by default: select a result (with a live file preview), then an action (view/edit/links). --plain always skips it.
 === new
 usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
               {tutorial,how-to,reference,explanation} title
@@ -139,7 +139,7 @@ options:
   --before DATE         with `list`: only entries older than this YYYY-MM-DD
   --limit LIMIT         with `list`: how many entries (default 20)
 
-with no DATE (the default), and if fzf is installed and you're in a real terminal, this opens an interactive picker over past entries (today included, created on selection if it doesn't exist yet), with on-this-day entries (1 week/month/year+ ago) pinned to the top. --plain always skips it and opens/creates today's entry directly, printing on-this-day and nearby entries for context.
+with no DATE (the default), and in a real terminal, this opens an interactive picker over past entries (today included, created on selection if it doesn't exist yet), with on-this-day entries (1 week/month/year+ ago) pinned to the top. --plain always skips it and opens/creates today's entry directly, printing on-this-day and nearby entries for context.
 
 -m/--add TEXT appends a timestamped line instead of opening the entry -- no frontmatter to deal with, works whether it exists yet or not:
   kb journal -m "fixed the flaky test"
@@ -173,12 +173,12 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --plain               force the plain list even if fzf + a terminal make
+  --plain               force the plain list even if a terminal would make
                         interactive mode available
   --json                machine-readable output: the item list, or the result
                         of promote/redirect/discard
 
-with no arguments, and if fzf is installed and you're in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then promote (to a Diataxis type), redirect (into that day's journal entry), or discard -- resolving it, not just reporting on it. --plain always skips it, falling back to a plain list.
+with no arguments, and in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then promote (to a Diataxis type), redirect (into that day's journal entry), or discard -- resolving it, not just reporting on it. --plain always skips it, falling back to a plain list.
 
 for scripted/non-interactive use (no picker available), resolve one item directly by id instead:
   kb inbox <id> promote how-to     move into core content as that type
@@ -249,12 +249,12 @@ options:
 === tag
 usage: kb tag [-h] [--json] [id] [{add,rm}] [TAG ...]
 
-View, add, or remove tags on an entry -- the sanctioned way to change `tags` (never hand-edit frontmatter). Anything left out (the id, or which tags to add/remove) opens an fzf picker instead, when fzf is installed and you're in a real terminal.
+View, add, or remove tags on an entry -- the sanctioned way to change `tags` (never hand-edit frontmatter). Anything left out (the id, or which tags to add/remove) opens a picker instead, in a real terminal.
 
 positional arguments:
-  id          entry id, e.g. 2026-08-31-1423 (omit for an fzf picker)
+  id          entry id, e.g. 2026-08-31-1423 (omit for a picker)
   {add,rm}
-  TAG         tag(s) to add/remove (omit for an fzf picker)
+  TAG         tag(s) to add/remove (omit for a picker)
 
 options:
   -h, --help  show this help message and exit
@@ -270,12 +270,12 @@ options:
 === link
 usage: kb link [-h] [--json] [id] [{add,rm}] [TARGET_ID ...]
 
-View, add, or remove links on an entry -- the sanctioned way to change `links` (never hand-edit frontmatter). With no action, same as `kb links` (forward links + backlinks). Anything left out (the id, or which entries to link/unlink) opens an fzf picker instead, when fzf is installed and you're in a real terminal.
+View, add, or remove links on an entry -- the sanctioned way to change `links` (never hand-edit frontmatter). With no action, same as `kb links` (forward links + backlinks). Anything left out (the id, or which entries to link/unlink) opens a picker instead, in a real terminal.
 
 positional arguments:
-  id          entry id, e.g. 2026-08-31-1423 (omit for an fzf picker)
+  id          entry id, e.g. 2026-08-31-1423 (omit for a picker)
   {add,rm}
-  TARGET_ID   id(s) to link/unlink (omit for an fzf picker)
+  TARGET_ID   id(s) to link/unlink (omit for a picker)
 
 options:
   -h, --help  show this help message and exit
@@ -360,7 +360,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --all                 include closed issues
-  --plain               force the plain list even if fzf + a terminal make
+  --plain               force the plain list even if a terminal would make
                         interactive mode available
   --json                machine-readable output (bd's own issue JSON); implies
                         --plain; also the result of -a/--add and
@@ -379,7 +379,7 @@ options:
   --due WHEN            due date to be reminded at, for -a/--add (30m, 2h, 3d,
                         tomorrow, friday, 5pm, 2026-11-02)
 
-if fzf is installed and you're in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then an action (show/close/comment). --plain always skips it; --json prints bd's own issue JSON instead (implies --plain).
+in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then an action (show/close/comment). --plain always skips it; --json prints bd's own issue JSON instead (implies --plain).
 
 otherwise (or with --plain/--json), act on one with `kb bd`, which points any bd command at the resolved data repo the same way this command does:
   kb bd show <id>              full details
@@ -453,7 +453,7 @@ usage: kb setup [-h] [-y] [--no-install]
 
 Guided onboarding. Bootstraps a central kb at ~/.pkb if no data repo is found,
 then walks through installing kb onto PATH, the Claude Code skill, and any
-missing optional CLI deps (bd/beads, glab, gh, rg, fzf, sops) via brew --
+missing optional CLI deps (bd/beads, glab, gh, rg, sops) via brew --
 asking before each -- before wiring up the pre-commit hook, search index, and
 local bd store. Safe to re-run any time; every step is idempotent.
 

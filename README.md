@@ -20,34 +20,30 @@ notes, which live in a separate (typically private) data repo containing
 
 ## Install
 
-Requires Python 3.9+ and [uv](https://docs.astral.sh/uv/) or
-[pipx](https://pipx.pypa.io/):
-
-```bash
-uv tool install git+https://github.com/dantuck/pkb-cli     # or: pipx install git+https://github.com/dantuck/pkb-cli
-kb setup
-```
-
-Without a terminal, `kb setup` takes each prompt's default, which includes
-installing missing optional tools with Homebrew. A script or app that
-shouldn't do that can run `kb setup --no-install`.
-
-or, in one step (installs the latest release, then runs `kb setup --yes`):
+`kb` is a single program with nothing else to install. This downloads the latest release, checks it
+and runs `kb setup`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | bash
 ```
 
-`kb` has no Python dependencies. Update with `kb update` (it checks the latest
-GitHub release and runs `uv tool upgrade` / `pipx upgrade` for you). To hack on
-it, `git clone` the repo and `pip install -e .`; `kb update` then does a
-`git pull` instead.
+Releases carry binaries for macOS on Apple silicon, Linux on x86_64 and Windows. By hand: take the
+one for your machine and its `.sha256` from the
+[releases page](https://github.com/dantuck/pkb-cli/releases/latest), check it, name it `kb`, put it
+on your `PATH` and run `kb setup`.
+
+Without a terminal, `kb setup` takes each prompt's default, which includes
+installing missing optional tools with Homebrew. A script or app that
+shouldn't do that can run `kb setup --no-install`.
+
+Update with `kb update`. To build it yourself, `git clone` the repo and run
+`cargo build --release`; the binary is `target/release/kb`.
 
 Next: point it at a data repo — see [how-to: use a data
 repo](docs/how-to/use-a-data-repo.md), or walk through the full
 [getting started tutorial](docs/tutorials/getting-started.md).
 
-Behind a proxy such as Zscaler and seeing certificate errors? See
+On a network that inspects HTTPS, such as Zscaler? See
 [how-to: work behind an inspecting proxy](docs/how-to/work-behind-an-inspecting-proxy.md).
 
 ## Jotlet: `kb` in your Mac's menu bar
@@ -63,7 +59,9 @@ to install.
 
 ```
 pkb-cli/
-  pkb_cli/              the installable package (the `kb` command)
+  src/                  the `kb` binary (Rust)
+  pkb_cli/              the Python original, kept to move existing installs; its templates
+                        and skill are built into the binary
     cli.py              argparse wiring and command handlers
     sync_*.py, ...      ingestion, indexing, validation, `kb web` server
     skills/kb/          Claude Code skill (SKILL.md), `kb setup` offers to install it
@@ -82,11 +80,12 @@ the data repo's own expected layout.
 
 ## Development
 
-No external dependencies to install -- the test suite runs on the stdlib
-`unittest` runner:
+`kb` needs `cargo` to build; the tests also need Python 3.9+ (standard library only):
 
 ```bash
-python3 -m unittest discover -s tests -v
+cargo test                                  # the Rust unit tests
+python3 -m unittest discover -s tests -v    # black-box tests and the Python original
+scripts/check.sh                            # both, plus lint and the black-box tests on the binary
 ```
 
 CI ([.github/workflows/test.yml](.github/workflows/test.yml)) runs the same

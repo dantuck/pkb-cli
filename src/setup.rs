@@ -318,10 +318,14 @@ pub fn run(assume_yes: bool, no_install: bool) -> Result<ExitCode, String> {
     };
     match editor::find("kb") {
         Some(kb) => ok.push(format!("kb on PATH ({})", tilde(&kb))),
-        None => todo.push(Todo::new(
-            "`kb` isn't on your PATH -- if installed with pipx, run this and open a new shell",
-            Some("pipx ensurepath"),
-        )),
+        None => {
+            let exe = crate::update::exe().unwrap_or_default();
+            let folder = exe.parent().map(tilde).unwrap_or_default();
+            todo.push(Todo::new(
+                format!("`kb` isn't on your PATH -- add {folder} to PATH and open a new shell"),
+                None,
+            ))
+        }
     }
     skill(assume_yes, &mut ok, &mut todo)?;
 
