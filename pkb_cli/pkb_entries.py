@@ -283,7 +283,14 @@ def entry_delete(root, entry_id, force=False):
             bfm, bbody = pc.read_entry(p)
             bfm["links"] = [l for l in (bfm.get("links") or []) if l != entry_id]
             bfm["updated"] = pc.now_iso()
-            pc.write_entry(p, bfm, bbody)
+            # a synced stub is left read-only; open it for this one write, then close it again
+            mode = os.stat(p).st_mode & 0o7777
+            if not mode & 0o200:
+                os.chmod(p, mode | 0o200)
+            try:
+                pc.write_entry(p, bfm, bbody)
+            finally:
+                os.chmod(p, mode)
 
     with pc.entry_lock(path):
         os.remove(path)

@@ -62,6 +62,16 @@ class DeleteTest(ModifyTestCase):
         self.assertIn("links: []\n", self.read("how-to/a.md"))
         self.ok("validate")
 
+    def test_force_cleans_the_links_of_a_read_only_stub(self):
+        # a synced inbox stub is left read-only, and it can link to the entry (kb-4bt)
+        self.write("inbox/stub.md", id="2026-01-03-0900", type="inbox", extension="inbox", links=f"[{B}]")
+        stub = os.path.join(self.root, "inbox", "stub.md")
+        os.chmod(stub, 0o444)
+        self.assertEqual(self.json("rm", B, "--force")["backlinks_cleared"], 1)
+        self.assertFalse(self.exists("reference/b.md"))
+        self.assertIn("links: []\n", self.read("inbox/stub.md"))
+        self.assertEqual(os.stat(stub).st_mode & 0o777, 0o444)
+
     def test_missing_entry(self):
         self.assertEqual(self.fails("rm", MISSING), f"no entry with id '{MISSING}'")
 
