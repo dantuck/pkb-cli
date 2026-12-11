@@ -517,7 +517,7 @@ pub fn checks(root: Option<&Path>, check_auth: bool) -> (Vec<String>, Vec<Todo>)
             );
         }
     }
-    let version = env!("CARGO_PKG_VERSION");
+    let version = env!("KB_VERSION");
     ok.push(format!(
         "pkb-cli {version} (run `kb update` to check for a newer release)"
     ));

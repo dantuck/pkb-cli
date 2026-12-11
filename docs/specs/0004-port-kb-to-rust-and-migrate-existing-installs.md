@@ -80,6 +80,11 @@ These point at the Python install and would break when it is removed:
   draws them. Previews are read by `kb` itself, except a todo's, which is `bd show`. `fzf` is not
   used even when installed, so its settings do not apply. Decision record:
   [0003](../decisions/0003-build-the-picker-into-kb-instead-of-calling-fzf.md).
+- **Release assets.** Each release carries `kb-aarch64-apple-darwin`,
+  `kb-x86_64-unknown-linux-musl` and `kb-x86_64-pc-windows-msvc.exe`, each the program itself
+  (nothing to unpack) with a `<name>.sha256` beside it in `sha256sum` format. They are attached a
+  few minutes after the release appears, so an updater must treat a missing one as "not yet".
+  The version is the one in `pyproject.toml`. Intel Macs are not built; Linux on ARM is not yet.
 - **Port, then cut over once.** Rust is built beside `pkb_cli/` on the `rust-port` branch. Nothing
   ships to users until R2 passes.
 - **Bridge release.** The cutover release is still a Python package that `uv` can install, holding

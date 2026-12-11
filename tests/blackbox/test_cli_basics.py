@@ -1,10 +1,11 @@
 """Help, version, a mistyped command, and `kb config`, `secrets` and `health`."""
 import json
 import os
+import re
 import unittest
 from datetime import datetime, timedelta
 
-from .harness import KbTestCase
+from .harness import REPO, KbTestCase
 
 
 class HelpTest(KbTestCase):
@@ -28,6 +29,13 @@ class HelpTest(KbTestCase):
 
     def test_version(self):
         self.assertRegex(self.ok("--version"), r"\Akb \d+\.\d+\.\d+\S*\n\Z")
+
+    @unittest.skipUnless(os.environ.get("KB_BIN"), "an uninstalled Python kb doesn't know its version")
+    def test_the_binary_says_the_release_it_is(self):
+        # release-please bumps pyproject.toml, and tags the release with the same number
+        with open(os.path.join(REPO, "pyproject.toml"), encoding="utf-8") as f:
+            release = re.search(r'^version = "([^"]+)"', f.read(), re.M).group(1)
+        self.assertEqual(self.ok("--version"), f"kb {release}\n")
 
     def test_a_mistyped_command(self):
         for word, hint in (("serch", " -- did you mean 'search'?"), ("zzzzzz", "")):

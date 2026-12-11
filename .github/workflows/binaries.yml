@@ -1,0 +1,88 @@
+name: binaries
+
+# Spec 0004, R4: the kb binary and its checksum for each platform. The release workflow calls this
+# and attaches the files; pushes to rust-port run it so it is proven before the first release.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: what to build
+        required: true
+        type: string
+  push:
+    branches: [rust-port]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin, exe: '' }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, exe: '', container: 'rust:1-alpine' }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+    runs-on: ${{ matrix.os }}
+    # Linux builds on Alpine, whose C++ compiler targets musl: the model library has C++ in it.
+    container: ${{ matrix.container || '' }}
+    steps:
+      - if: matrix.container
+        run: apk add --no-cache build-base bash
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked --bin kb --target ${{ matrix.target }}
+      - name: Name the binary for its platform and write its checksum
+        shell: bash
+        run: |
+          name=kb-${{ matrix.target }}${{ matrix.exe }}
+          mkdir dist
+          cp target/${{ matrix.target }}/release/kb${{ matrix.exe }} "dist/$name"
+          cd dist
+          if command -v sha256sum >/dev/null; then sha256sum "$name"; else shasum -a 256 "$name"; fi > "$name.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kb-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  # What a user would download runs on a plain runner, outside whatever built it.
+  check:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin, exe: '' }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, exe: '' }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          sparse-checkout: pyproject.toml
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kb-${{ matrix.target }}
+          path: dist
+      - name: Checksum matches, and it runs and reports this version
+        shell: bash
+        run: |
+          name=kb-${{ matrix.target }}${{ matrix.exe }}
+          want="kb $(sed -n 's/^version = "\([^"]*\)".*/\1/p' pyproject.toml)"
+          cd dist
+          if command -v sha256sum >/dev/null; then sha256sum -c "$name.sha256"; else shasum -a 256 -c "$name.sha256"; fi
+          chmod +x "$name"
+          got=$("./$name" --version | tr -d '\r')
+          echo "$got"
+          test "$got" = "$want"
+      - if: runner.os == 'Linux'
+        name: Needs no shared libraries
+        run: |
+          file dist/kb-${{ matrix.target }}
+          file dist/kb-${{ matrix.target }} | grep -Eq 'statically linked|static-pie linked'
