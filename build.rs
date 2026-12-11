@@ -1,4 +1,5 @@
-//! Puts the phone-reminder Worker's source into the binary, for `kb remind push init`.
+//! Puts the phone-reminder Worker's source into the binary, for `kb remind push init`, and the
+//! release's version number.
 use std::fmt::Write;
 use std::path::Path;
 
@@ -41,8 +42,21 @@ fn walk(root: &Path, dir: &Path, out: &mut String) {
     }
 }
 
+/// release-please bumps this number in pyproject.toml and tags the release with it.
+fn version(manifest: &Path) {
+    let path = manifest.join("pyproject.toml");
+    println!("cargo:rerun-if-changed={}", path.display());
+    let text = std::fs::read_to_string(&path).expect("pyproject.toml");
+    let version = text
+        .lines()
+        .find_map(|line| line.strip_prefix("version = \"")?.split('"').next())
+        .expect("a version in pyproject.toml");
+    println!("cargo:rustc-env=KB_VERSION={version}");
+}
+
 fn main() {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("set by cargo");
+    version(Path::new(&manifest));
     let source = Path::new(&manifest).join("pkb_cli/templates/worker");
     let mut out = String::from("pub const WORKER: &[(&str, &[u8])] = &[\n");
     walk(&source, &source, &mut out);

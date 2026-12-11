@@ -85,7 +85,7 @@ pub fn run(root: &Path, as_json: bool) -> ExitCode {
         let ok: Vec<String> = ok.iter().map(|line| runlog::redact(line)).collect();
         println!(
             "{}",
-            json!({"version": env!("CARGO_PKG_VERSION"), "services": service::info(), "jobs": jobs, "errors": errors,
+            json!({"version": env!("KB_VERSION"), "services": service::info(), "jobs": jobs, "errors": errors,
                    "doctor": {"ok": ok, "todo": todo}})
         );
         return ExitCode::SUCCESS;

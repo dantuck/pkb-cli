@@ -80,7 +80,7 @@ fn status(root: &Path) -> Reply {
             "ahead": upstream.as_ref().map(|u| u.ahead),
             "behind": upstream.as_ref().map(|u| u.behind),
         },
-        "version": env!("CARGO_PKG_VERSION"),
+        "version": env!("KB_VERSION"),
         "root": root.to_string_lossy(),
         "sources": sync::SOURCES,
         "busy": BUSY.load(Ordering::SeqCst),

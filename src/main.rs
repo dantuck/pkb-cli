@@ -169,7 +169,7 @@ fn main() -> ExitCode {
     match *command {
         "help" | "-h" | "--help" if rest.is_empty() => return show(help::page("kb", &[])),
         "--version" => {
-            println!("kb {}", env!("CARGO_PKG_VERSION"));
+            println!("kb {}", env!("KB_VERSION"));
             return ExitCode::SUCCESS;
         }
         _ => {}
