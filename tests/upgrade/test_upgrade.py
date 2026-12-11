@@ -212,13 +212,13 @@ class UpgradeCase(unittest.TestCase):
         self.assertIn(self.commit_in(self.other, "after the move"), ("allowed",))
         refused = self.commit_in(self.other, "bad", valid=False)
         self.assertEqual(refused, "refused")
-        # doctor has no complaint about what moved. It does about the search model, which can't be fetched
-        # offline, and about what an old release's repo lacks, which `kb setup` adds
+        # doctor has no complaint about what moved. (It may have others: the search model can't be fetched
+        # offline, a machine's gh may not be signed in, and an old release's repo lacks what `kb setup` adds.)
         doctor = self.kb("doctor", cwd=self.central).stdout
         self.assertIn("[ok]   pre-commit hook is current", doctor)
-        left = [line for line in doctor.splitlines() if line.startswith("  [todo]")]
-        self.assertEqual([line for line in left if "model" not in line and "auto-commit excludes" not in line],
-                         [], doctor)
+        moved = ("hook", "service", "PATH", "interpreter", "install", "stale")
+        self.assertEqual([line for line in doctor.splitlines() if line.startswith("  [todo]") and
+                          any(word in line for word in moved)], [], doctor)
 
     def commit_in(self, repo, title, valid=True):
         """"allowed" if the repo's pre-commit hook let a commit through, else "refused"."""
