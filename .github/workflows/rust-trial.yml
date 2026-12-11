@@ -15,15 +15,19 @@ jobs:
       matrix:
         include:
           - { os: macos-15, target: aarch64-apple-darwin }
-          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, container: 'rust:1-alpine' }
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
+    # Linux builds on Alpine, whose C++ compiler targets musl: the model library has C++ in it.
+    container: ${{ matrix.container || '' }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup target add ${{ matrix.target }}
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
+        run: apk add --no-cache build-base
+      - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --bin kb-trial --target ${{ matrix.target }}
+      # kb too: only it links the model library, so only it proves the static build
+      - run: cargo build --release --locked --bin kb --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: kb-trial-${{ matrix.target }}
