@@ -173,6 +173,12 @@ platforms. `kb service refresh` repoints any installed `kb service` / `kb sync-s
 unit at the current install (keeping its repo, port, and interval) and restarts it; `kb update`
 runs it after a successful reinstall so a long-running `kb web` picks up the new code.
 
+The Rust `kb` updates itself instead of going through `uv` or `pipx`. It downloads this platform's
+binary from the latest release, and replaces itself only after the checksum matches and the new
+program reports that version; otherwise nothing changes. It then rewrites the Claude Code skill if
+it had installed it, refreshes services and offers the Worker deploy. A `kb` built in a checkout
+says to rebuild there. `PKB_CLI_REPO` picks the repository, `PKB_CLI_API` the GitHub API address.
+
 On macOS the background jobs log to `~/Library/Logs/kb-{web,sync,remind}.log` and `.err.log`. Each line
 starts with the time, and a log that reaches 1 MB starts again, its last 1 MB kept as `<name>.1`.
 

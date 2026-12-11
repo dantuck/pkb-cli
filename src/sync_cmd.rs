@@ -15,7 +15,7 @@ pub fn run(root: &Path, source: &str) -> Result<ExitCode, String> {
     };
     let secrets = root.join(".pkb/secrets.enc.env");
     let use_sops = editor::which("sops") && secrets.exists();
-    let kb = std::env::current_exe().map_err(|error| error.to_string())?;
+    let kb = crate::update::exe().map_err(|error| error.to_string())?;
     let mut failed = false;
     for target in &targets {
         println!("--- sync: {target} ---");

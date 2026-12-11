@@ -54,11 +54,11 @@ class WebCase(KbTestCase):
         return self.write(path, ENTRY.format(id=id, title=title, type=type, tags=tags, created=created,
                                              source=source, links=links, body=body))
 
-    def serve(self):
+    def serve(self, argv=None):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
-        server = subprocess.Popen([*kb_argv(), "web", "--port", str(self.port), "--no-open"], cwd=self.root,
+        server = subprocess.Popen([*(argv or kb_argv()), "web", "--port", str(self.port), "--no-open"], cwd=self.root,
                                   env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(server.wait, 10)
         self.addCleanup(server.terminate)

@@ -41,6 +41,7 @@ mod sync_cmd;
 mod testdir;
 mod todos;
 mod triage;
+mod update;
 mod validate;
 mod web;
 mod web_api;
@@ -161,6 +162,8 @@ impl<'a> Args<'a> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    // asked before an update can replace the file
+    let _ = update::exe();
     // held to the end, so that everything printed reaches a job's log
     let _logs = servicelog::attach();
     let Some((command, rest)) = args.split_first() else {
@@ -249,6 +252,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ],
         "folders" => &["--name", "--depth", "--add"],
         "remind" => remind_cmd::FLAGS,
+        "update" => &["--check"],
         "setup" => &["--yes", "--no-install"],
         "web" => &["--port", "--no-open"],
         "service" | "sync-service" => service_cmd::flags(command),
@@ -282,6 +286,21 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             return Some(with_root(false, |root| Ok(web::serve(root, port, open))));
         }
         ("doctor", []) if !args.json => return Some(health::doctor()),
+        ("update", []) if !args.json => {
+            let check = args.switches.contains(&"--check");
+            return Some(ExitCode::from(update::run(check, false)));
+        }
+        // run by `kb update` and `kb web`, not by people
+        ("__update-deferred", []) => return Some(ExitCode::from(update::run(false, true))),
+        ("__after-update", []) => {
+            return Some(match update::after() {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(why) => {
+                    eprintln!("warning: {why}");
+                    ExitCode::FAILURE
+                }
+            })
+        }
         ("health", []) => {
             return Some(with_root(args.json, |root| {
                 Ok(healthreport::run(root, args.json))
