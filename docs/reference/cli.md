@@ -99,6 +99,7 @@ kb health [--json]                service state, last run and last success of ea
 kb doctor                       # diagnose issues -- read-only, never writes anything
 kb update [--check]             # replace kb with the latest release's binary and refresh installed services;
                                  # --check reports without upgrading
+kb migrate                       # point services, pre-commit hooks and the skill at this kb
 ```
 
 ## Interactive picker
@@ -169,6 +170,13 @@ web UI is always reachable without running `kb web` by hand. It still binds
 platforms. `kb service refresh` repoints any installed `kb service` / `kb sync-service`
 unit at the current install (keeping its repo, port, and interval) and restarts it; `kb update`
 runs it after a successful reinstall so a long-running `kb web` picks up the new code.
+
+`kb migrate` points the background jobs, the pre-commit hook of every repo kb knows (the central
+one, the current one, and those the jobs work in) and the Claude Code skill at this `kb`. The Python
+`kb` of the bridge release (the last Python one, which `kb update` installs once) runs the same command from the binary
+it has just downloaded, and then removes itself; it leaves a stand-in at its old interpreter's path,
+so that hooks in repos kb doesn't know about keep validating. `PKB_CLI_NO_MIGRATE=1` stops that move
+from happening during `kb service refresh`.
 
 `kb update` downloads this platform's binary from the latest release, and replaces itself only after
 the checksum matches and the new program reports that version; otherwise nothing changes. It then

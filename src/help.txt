@@ -47,6 +47,8 @@ commands:
     health      whether sync, reminders and the web UI have been working
                 (read-only)
     update      check for and pull kb tool updates
+    migrate     move this install to the kb binary (what `kb update` does for
+                you)
     help        show this help message
     project     scaffold and inspect a project's Diataxis docs
     spec        manage specs in docs/specs/
@@ -547,6 +549,11 @@ usage: kb update [-h] [--check]
 options:
   -h, --help  show this help message and exit
   --check     only check, don't pull even if behind
+=== migrate
+usage: kb migrate [-h]
+
+options:
+  -h, --help  show this help message and exit
 === help
 usage: kb help [-h]
 

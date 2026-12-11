@@ -184,6 +184,9 @@ def cmd_service(args):
     if args.action == "uninstall":
         return _service_uninstall(kind, "web")
     if args.action == "refresh":
+        from . import migrate  # a bridge release moves to the binary here, as old updates end by running this
+        if migrate.attempt():
+            return 0
         return _service_refresh(kind)
     return _service_status(kind, "web")
 

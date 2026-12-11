@@ -57,16 +57,46 @@ fn skill_dir() -> PathBuf {
         .join("pkb-cli/skills/kb")
 }
 
-/// Rewrite the skill, if this kb ever wrote it: an update brings a new one.
-pub fn refresh_skill() -> Result<(), String> {
+/// Bring an installed skill up to date: rewrite it if this kb wrote it, and point Claude's link at
+/// it if the link was made by a Python install. What it did, if it changed a link.
+pub fn refresh_skill() -> Result<Option<String>, String> {
     #[cfg(unix)]
     {
-        let file = skill_dir().join("SKILL.md");
+        let io = |error: std::io::Error| error.to_string();
+        let (source, link) = (skill_dir(), config::home().join(".claude/skills/kb"));
+        let file = source.join("SKILL.md");
+        let theirs = std::fs::read_link(&link)
+            .ok()
+            .filter(|target| *target != source && target.ends_with("skills/kb"));
+        if theirs.is_some() {
+            std::fs::create_dir_all(&source).map_err(io)?;
+            std::fs::write(&file, SKILL).map_err(io)?;
+            std::fs::remove_file(&link).map_err(io)?;
+            std::os::unix::fs::symlink(&source, &link).map_err(io)?;
+            return Ok(Some(format!("repointed kb skill -> {}", source.display())));
+        }
         if file.is_file() {
-            std::fs::write(file, SKILL).map_err(|error| error.to_string())?;
+            std::fs::write(file, SKILL).map_err(io)?;
         }
     }
-    Ok(())
+    Ok(None)
+}
+
+/// Point the pre-commit hook of the repo at `root` at this kb, if it is one kb wrote and points
+/// elsewhere. Whether it changed.
+pub fn repoint_hook(root: &Path) -> Result<bool, String> {
+    let wanted = health::hook_content()?;
+    let (path, existing) = health::read_hook(root);
+    match existing {
+        Some(text) if text.contains(HOOK_MARKER) && text != wanted => {
+            std::fs::write(&path, wanted).map_err(|error| error.to_string())?;
+            #[cfg(unix)]
+            std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+                .map_err(|error| error.to_string())?;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
 }
 
 /// The Claude Code skill: written where it stays across upgrades, and linked to from Claude's

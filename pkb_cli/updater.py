@@ -255,6 +255,10 @@ class _UpdateOpts(typing.NamedTuple):
 
 
 def cmd_update(args):
+    if not args.check:
+        from . import migrate  # a bridge release moves to the binary instead of updating Python
+        if migrate.attempt():
+            return 0
     return apply_update(check=args.check)[0]
 
 

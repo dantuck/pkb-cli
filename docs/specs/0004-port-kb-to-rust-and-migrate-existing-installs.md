@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-11T10:21:10.960646-07:00"
+updated: "2026-12-11T10:25:29.851019-07:00"
 tags: [pkb-cli]
 ---
 
@@ -98,6 +98,16 @@ These point at the Python install and would break when it is removed:
   the whole Python `kb` plus a `migrate` step. `kb service refresh`, which old updates already run,
   starts it. It downloads the binary, checks it, repoints everything, then uninstalls the Python
   tool. If any step fails, the Python `kb` stays.
+- **The move, in order.** The bridge's `kb migrate` (run by `kb service refresh`, and by hand)
+  1. downloads this version's binary and checksum with `curl` and checks both, and that it starts;
+  2. swaps the binary in for the `uv`/`pipx` link on `PATH`, keeping the link's target;
+  3. runs the binary's `kb migrate`, which repoints the services, the skill, and the pre-commit
+     hook of every repo it knows (the central one, the current one, those named by service units);
+  4. on any failure puts the link back, so the Python `kb` is as it was;
+  5. otherwise uninstalls the Python tool, puts the binary back where the uninstall removed it,
+     and leaves a shim at the old interpreter's path that runs `kb validate`.
+  The shim is what keeps hooks in repos nobody knew of working: they `exec` that interpreter. The
+  binary's own `kb migrate` does step 3 alone, for source builds, and never removes anything.
 - **After the bridge**, the root `pyproject.toml` stays installable as a small downloader, for
   installs that skipped the bridge. It cannot be removed while old installs may exist.
 - **Downloads in the bridge** must work behind Zscaler without `system-certs`, so they use the
@@ -113,9 +123,9 @@ These point at the Python install and would break when it is removed:
 ## Tasks
 
 - [ ] T1: Trial binary built by CI, and run on every machine (R1) [bd:kb-b7x]
-- [ ] T2: Black-box test suite that passes against the Python `kb` (R2) [bd:kb-vz3]
-- [ ] T3: Port the data repo core: entries, frontmatter, ids, links, validation, index, search (R2) [bd:kb-l53]
-- [ ] T4: Port todos, specs, decision records, project docs and agent files (R2) [bd:kb-e7x]
+- [x] T2: Black-box test suite that passes against the Python `kb` (R2) [bd:kb-vz3]
+- [x] T3: Port the data repo core: entries, frontmatter, ids, links, validation, index, search (R2) [bd:kb-l53]
+- [x] T4: Port todos, specs, decision records, project docs and agent files (R2) [bd:kb-e7x]
 - [x] T5: Port sync, reminders, notifications and the Worker deploy (R2, R3) [bd:kb-wm5]
 - [x] T6: Port the web UI server, services, setup and doctor (R2) [bd:kb-vyy]
 - [x] T7: Port semantic search (R2) [bd:kb-au6]
@@ -130,8 +140,10 @@ These point at the Python install and would break when it is removed:
 
 - Which platforms? Intel Macs are not needed. What is the work computer, and is Windows needed?
 - Will the work computer run an unsigned binary? On a Mac, is an Apple developer signature needed?
-- Can hooks in data repos that `kb` does not know about be found? If not, how long should the Python
-  environment be kept for them?
+- ~~Can hooks in data repos that `kb` does not know about be found?~~ Not all of them, so the move
+  leaves a shim at the old interpreter's path that runs `kb validate` (see The move, in order). It
+  is tried against real `uv` and a repo kb had not been told about. `uv tool list` then warns about
+  a "malformed tool" there, which is the price.
 - What is the oldest version still installed anywhere?
 - Spec 0003 (`system-certs`) is not yet confirmed at work. Ship it first, so the work computer can
   update at all?
