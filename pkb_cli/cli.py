@@ -36,6 +36,7 @@ from . import reminders
 from . import runlog
 from . import sources
 from . import todos
+from . import migrate
 from . import updater
 from . import worker_deploy
 from . import search
@@ -1747,6 +1748,9 @@ def build_parser():
     p = sub.add_parser("update", help="check for and pull kb tool updates")
     p.add_argument("--check", action="store_true", help="only check, don't pull even if behind")
     p.set_defaults(func=updater.cmd_update)
+
+    p = sub.add_parser("migrate", help="move this install to the kb binary (what `kb update` does for you)")
+    p.set_defaults(func=migrate.cmd_migrate)
 
     p = sub.add_parser("help", help="show this help message")
     p.set_defaults(func=lambda args: parser.print_help() or 0)

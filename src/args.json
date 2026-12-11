@@ -37,6 +37,7 @@
     "doctor",
     "health",
     "update",
+    "migrate",
     "help",
     "project",
     "spec",
@@ -1119,6 +1120,11 @@
     "group": null
    }
   ],
+  "positionals": [],
+  "sub": null
+ },
+ "migrate": {
+  "options": [],
   "positionals": [],
   "sub": null
  },

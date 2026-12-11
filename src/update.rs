@@ -294,7 +294,7 @@ fn follow_up(exe: &Path, unattended: bool) {
 
 /// Run by the new program straight after it has replaced the old one.
 pub fn after() -> Result<(), String> {
-    setup::refresh_skill()
+    setup::refresh_skill().map(|_| ())
 }
 
 /// The exit code of `kb update`.

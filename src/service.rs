@@ -273,6 +273,29 @@ fn enable(unit: &str) -> Result<(), String> {
     Err(format!("systemctl enable --now failed: {why}"))
 }
 
+/// The data repos the installed jobs work in.
+pub fn repos(kind: Kind) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for job in [&WEB, &SYNC, &REMIND] {
+        let dir = match kind {
+            Kind::Launchd => plist::Value::from_file(agent(job)).ok().and_then(|plist| {
+                let dir = plist.as_dictionary()?.get("WorkingDirectory")?;
+                dir.as_string().map(String::from)
+            }),
+            Kind::Systemd => std::fs::read_to_string(units().join(job.unit))
+                .ok()
+                .and_then(|text| {
+                    let dir = text
+                        .lines()
+                        .find_map(|l| l.strip_prefix("WorkingDirectory="));
+                    dir.map(String::from)
+                }),
+        };
+        found.extend(dir.map(PathBuf::from));
+    }
+    found
+}
+
 /// Point each installed job at this kb and restart it, keeping what it was told to do. Run after
 /// an update, so that jobs written by another install work and `kb web` picks up the new code.
 pub fn refresh(kind: Kind) -> Result<(), String> {

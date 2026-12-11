@@ -264,6 +264,7 @@ kb doctor                         read-only health check
 kb config editor [<cmd>]          view/set the editor kb spawns when $EDITOR isn't set
 kb setup [--yes] [--no-install]   guided onboarding, asks before each optional step
 kb update [--check]               upgrade kb (--check: only look)
+kb migrate                        point services, hooks and the skill at this kb (a Python install moves to the binary)
 kb project init|status [--json]   scaffold/inspect a project's docs/ tree
 kb spec new "<title>" [--problem TEXT] | list [--status S] [--all] | show <id> | status <id> [<status>] [--by ID] [--force] [--expect-sha256 HASH]
         | task <id> <T-id> [--undo] | resume [--quiet] | todos <id>      (all take --json)

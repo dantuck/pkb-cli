@@ -15,6 +15,7 @@ mod index;
 mod interactive;
 mod journal;
 mod manage;
+mod migrate;
 mod modify;
 mod new;
 mod notifier;
@@ -290,6 +291,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             let check = args.switches.contains(&"--check");
             return Some(ExitCode::from(update::run(check, false)));
         }
+        ("migrate", []) if !args.json => return Some(migrate::run()),
         // run by `kb update` and `kb web`, not by people
         ("__update-deferred", []) => return Some(ExitCode::from(update::run(false, true))),
         ("__after-update", []) => {
