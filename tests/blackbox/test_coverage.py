@@ -8,7 +8,7 @@ from .harness import KbTestCase
 
 # Commands whose behaviour is meant to change, so there is nothing to compare against.
 EXEMPT = {
-    "update": "the binary updates itself (R8); covered by the upgrade tests (T11)",
+    "update": "the binary updates itself (R8), so there is nothing to compare: see test_update",
 }
 
 

@@ -47,17 +47,34 @@ fn central() -> Result<PathBuf, String> {
     Ok(central)
 }
 
+/// Where kb keeps the skill's text.
+#[cfg(unix)]
+fn skill_dir() -> PathBuf {
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    data.unwrap_or_else(|| config::home().join(".local/share"))
+        .join("pkb-cli/skills/kb")
+}
+
+/// Rewrite the skill, if this kb ever wrote it: an update brings a new one.
+pub fn refresh_skill() -> Result<(), String> {
+    #[cfg(unix)]
+    {
+        let file = skill_dir().join("SKILL.md");
+        if file.is_file() {
+            std::fs::write(file, SKILL).map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(())
+}
+
 /// The Claude Code skill: written where it stays across upgrades, and linked to from Claude's
 /// folder if it already was or the user says yes.
 #[cfg(unix)]
 fn skill(assume_yes: bool, ok: &mut Vec<String>, todo: &mut Vec<Todo>) -> Result<(), String> {
     let io = |error: std::io::Error| error.to_string();
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from);
-    let source = data
-        .unwrap_or_else(|| config::home().join(".local/share"))
-        .join("pkb-cli/skills/kb");
+    let source = skill_dir();
     let link = config::home().join(".claude/skills/kb");
     let points_at = std::fs::read_link(&link).ok();
     let write = || {

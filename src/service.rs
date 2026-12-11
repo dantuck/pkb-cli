@@ -514,7 +514,7 @@ fn kb_args(argv: &[String]) -> &[String] {
 
 /// The path of this kb, for a job to run.
 fn this_kb() -> Result<String, String> {
-    let kb = std::env::current_exe().map_err(|error| error.to_string())?;
+    let kb = crate::update::exe().map_err(|error| error.to_string())?;
     Ok(kb.to_string_lossy().into_owned())
 }
 

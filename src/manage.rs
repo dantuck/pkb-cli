@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde_json::{json, Value};
 
 use crate::web::{error, Reply, Request};
-use crate::{config, editor, git, health, inbox, journal, notifier, service, sync, todos};
+use crate::{config, editor, git, health, inbox, journal, notifier, service, sync, todos, update};
 
 /// Tasks share the index, git and the machine's jobs, so one runs at a time.
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -38,7 +38,7 @@ fn task(
         );
     }
     let turn = Turn;
-    let done = std::env::current_exe().and_then(|kb| {
+    let done = crate::update::exe().and_then(|kb| {
         Command::new(kb)
             .args(args)
             .current_dir(root)
@@ -126,6 +126,25 @@ fn journal_months(root: &Path) -> Reply {
     ok(json!({ "months": months }))
 }
 
+/// `kb update`, leaving the services alone: restarting the one this runs under would cut off the
+/// request, so that happens as a job of its own once the answer is out.
+fn apply_update(root: &Path) -> Reply {
+    task(root, &["__update-deferred"], || {
+        let says = update::exe()
+            .and_then(|kb| Command::new(kb).arg("--version").output())
+            .ok()?;
+        let updated =
+            String::from_utf8_lossy(&says.stdout).trim() != concat!("kb ", env!("KB_VERSION"));
+        let installed = |kind| {
+            service::state(kind, &service::WEB).installed
+                || service::state(kind, &service::SYNC).installed
+        };
+        let restart = updated && service::kind().is_some_and(installed);
+        let restart = restart && schedule(&["service", "refresh"]).is_ok();
+        Some(("restart_scheduled", restart.into()))
+    })
+}
+
 /// `kb journal rollup [MONTH]`; no month means last month.
 fn rollup(root: &Path, request: &Request) -> Reply {
     let month = request.body["month"].as_str().unwrap_or_default().trim();
@@ -166,7 +185,7 @@ fn minutes(request: &Request, default: u64) -> Result<String, Reply> {
 /// Run `kb <args>` in a second's time as a job of its own: restarting or removing the service kb web runs under
 /// would take a child process down with it.
 fn schedule(args: &[&str]) -> std::io::Result<()> {
-    let kb = std::env::current_exe()?;
+    let kb = crate::update::exe()?;
     let argv: Vec<&OsStr> = std::iter::once(kb.as_os_str())
         .chain(args.iter().map(OsStr::new))
         .collect();
@@ -345,9 +364,9 @@ pub fn answer(root: &Path, request: &Request) -> Option<Reply> {
         ("GET", ["admin", "journal-months"]) => journal_months(root),
         ("POST", ["admin", "rollup"]) => rollup(root, request),
         ("POST", ["admin", "setup"]) => task(root, &["setup", "--yes"], || None),
-        ("GET" | "POST", ["admin", "update"]) => {
-            error(501, "updating isn't ported to the Rust kb yet")
-        }
+        // the one admin read that touches the network, so it's only called on demand
+        ("GET", ["admin", "update"]) => ok(update::info()),
+        ("POST", ["admin", "update"]) => apply_update(root),
         ("GET", ["admin", "services"]) => ok(service::info()),
         ("POST", ["admin", "services", name, action]) => {
             service_action(root, request, name, action)

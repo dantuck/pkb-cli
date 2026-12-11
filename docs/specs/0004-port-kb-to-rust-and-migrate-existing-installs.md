@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-10T15:45:32.250004-07:00"
+updated: "2026-12-11T10:11:17.062219-07:00"
 tags: [pkb-cli]
 ---
 
@@ -85,6 +85,13 @@ These point at the Python install and would break when it is removed:
   (nothing to unpack) with a `<name>.sha256` beside it in `sha256sum` format. They are attached a
   few minutes after the release appears, so an updater must treat a missing one as "not yet".
   The version is the one in `pyproject.toml`. Intel Macs are not built; Linux on ARM is not yet.
+- **Self-update.** `kb update` reads the latest release from GitHub's API and takes this
+  platform's asset and checksum from it. The download goes beside the running program; it replaces
+  it only after the checksum matches and `<new> --version` reports that release. Anything else
+  leaves the old program in place. The new program then rewrites the Claude Code skill if it was
+  installed, refreshes the services and offers the Worker deploy, as `kb update` does now. A `kb`
+  built in a checkout is told to rebuild instead. `PKB_CLI_REPO` picks the repository and
+  `PKB_CLI_API` the API address.
 - **Port, then cut over once.** Rust is built beside `pkb_cli/` on the `rust-port` branch. Nothing
   ships to users until R2 passes.
 - **Bridge release.** The cutover release is still a Python package that `uv` can install, holding
@@ -112,8 +119,8 @@ These point at the Python install and would break when it is removed:
 - [x] T5: Port sync, reminders, notifications and the Worker deploy (R2, R3) [bd:kb-wm5]
 - [x] T6: Port the web UI server, services, setup and doctor (R2) [bd:kb-vyy]
 - [x] T7: Port semantic search (R2) [bd:kb-au6]
-- [ ] T8: Publish binaries and checksums on release (R4) [bd:kb-kdw]
-- [ ] T9: Self-update (R8) [bd:kb-4do]
+- [x] T8: Publish binaries and checksums on release (R4) [bd:kb-kdw]
+- [x] T9: Self-update (R8) [bd:kb-4do]
 - [ ] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
 - [ ] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [ ] T12: Update the install script and docs [bd:kb-ili]
