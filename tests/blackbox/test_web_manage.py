@@ -27,6 +27,17 @@ class TriageTest(KbTestCase):
         self.assertEqual((report["threshold_days"], [i["title"] for i in report["items"]]), (14, ["Old", "New"]))
         self.assertEqual([i["overdue"] for i in report["items"]], [True, False])
 
+    def test_a_time_with_no_zone_counts_as_utc(self):
+        # `kb validate` accepts it, so a hand-written inbox item can have one (kb-ysy)
+        self.entry("inbox/naive.md", "2026-01-01-0003", "Naive", type="inbox", created="2020-01-01T00:00:00")
+        report = json.loads(self.kb("triage", "--json").stdout)
+        [item] = report["items"]
+        self.assertEqual((item["title"], item["overdue"]), ("Naive", True))
+        self.assertGreater(item["age_days"], 2000)
+        listed = self.kb("inbox", "--plain")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertRegex(listed.stdout, r"\d{4}d  naive\.md")
+
 
 class ManageTest(ChangeCase):
     def setUp(self):

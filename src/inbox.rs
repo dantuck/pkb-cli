@@ -15,9 +15,19 @@ pub struct Item {
     pub age_days: Option<i64>,
 }
 
-/// Whole days since `created`, or None if it is not a timestamp with a time zone.
+/// When `created` says, or None if it is not a timestamp. One with no time zone, which `kb validate`
+/// accepts, is taken to be UTC.
+pub fn created_at(created: &str) -> Option<DateTime<Utc>> {
+    if let Ok(time) = DateTime::parse_from_rfc3339(created) {
+        return Some(time.with_timezone(&Utc));
+    }
+    let naive = created.parse::<chrono::NaiveDateTime>().ok()?;
+    Some(naive.and_utc())
+}
+
+/// Whole days since `created`, or None if it is not a timestamp.
 fn age_days(created: &str, now: DateTime<Utc>) -> Option<i64> {
-    let then = DateTime::parse_from_rfc3339(created).ok()?;
+    let then = created_at(created)?;
     Some(
         now.signed_duration_since(then)
             .num_seconds()
@@ -174,7 +184,9 @@ mod tests {
         let now = "2026-01-10T00:00:00Z".parse().unwrap();
         assert_eq!(age_days("2026-01-08T12:00:00.5+00:00", now), Some(1));
         assert_eq!(age_days("2026-01-10T12:00:00Z", now), Some(-1));
-        assert_eq!(age_days("2026-01-08T12:00:00", now), None); // kb-ysy: Python crashes on this
+        // no time zone: UTC (kb-ysy, where Python crashed)
+        assert_eq!(age_days("2026-01-08T12:00:00", now), Some(1));
+        assert_eq!(age_days("2026-01-08T12:00:00.25", now), Some(1));
         assert_eq!(age_days("soon", now), None);
     }
 

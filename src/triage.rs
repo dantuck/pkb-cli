@@ -3,10 +3,10 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::SystemTime;
 
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use serde_json::{json, Value};
 
-use crate::{modify, repo, settings};
+use crate::{inbox, modify, repo, settings};
 
 /// Exit 1 when something has waited longer than `inbox_triage_days`.
 pub fn run(root: &Path, as_json: bool) -> ExitCode {
@@ -28,12 +28,10 @@ pub fn run(root: &Path, as_json: bool) -> ExitCode {
                     .unwrap_or_default()
                     .to_string()
             };
-            let created = DateTime::parse_from_rfc3339(&text("created"))
-                .map(|time| time.with_timezone(&Utc))
-                .unwrap_or_else(|_| {
-                    let changed = file.metadata().and_then(|meta| meta.modified());
-                    changed.unwrap_or_else(|_| SystemTime::now()).into()
-                });
+            let created = inbox::created_at(&text("created")).unwrap_or_else(|| {
+                let changed = file.metadata().and_then(|meta| meta.modified());
+                changed.unwrap_or_else(|_| SystemTime::now()).into()
+            });
             let age = now
                 .signed_duration_since(created)
                 .num_seconds()

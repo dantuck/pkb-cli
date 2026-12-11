@@ -158,6 +158,34 @@ pub fn edit(
 }
 
 /// Delete an entry. Returns its path and how many entries had their link to it removed.
+/// `write`, for a file that may be read-only (a synced stub): open it for this one write, then
+/// put its permissions back.
+fn write_through_read_only(
+    path: &Path,
+    fields: &Map<String, Value>,
+    body: &str,
+) -> Result<(), String> {
+    let saved = path.metadata().map_err(|e| e.to_string())?.permissions();
+    if !saved.readonly() {
+        return write(path, fields, body);
+    }
+    let mut open = saved.clone();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        open.set_mode(saved.mode() | 0o200);
+    }
+    #[cfg(not(unix))]
+    {
+        #[allow(clippy::permissions_set_readonly_false)]
+        open.set_readonly(false);
+    }
+    std::fs::set_permissions(path, open).map_err(|e| e.to_string())?;
+    let done = write(path, fields, body);
+    std::fs::set_permissions(path, saved).map_err(|e| e.to_string())?;
+    done
+}
+
 pub fn delete(root: &Path, id: &str, force: bool) -> Result<(String, usize), String> {
     let (mut target, mut linking) = (None, Vec::new());
     for entry in repo::entries(root) {
@@ -193,7 +221,7 @@ pub fn delete(root: &Path, id: &str, force: bool) -> Result<(String, usize), Str
         links.retain(|link| link != id);
         fields.insert("links".into(), links.into());
         touch(&mut fields);
-        write(&path, &fields, &body)?;
+        write_through_read_only(&path, &fields, &body)?;
     }
     let path = root.join(&target);
     let _lock = lock(&path)?;

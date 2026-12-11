@@ -15,7 +15,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 CORE_TYPES = ("tutorial", "how-to", "reference", "explanation")
 EXTENSION_TYPES = ("journal", "inbox", "source")
@@ -376,12 +376,15 @@ def now_iso():
 
 
 def parse_iso(ts):
+    """An ISO 8601 timestamp as an aware datetime, or None. One written without a time zone (which
+    `kb validate` accepts) is taken to be UTC, so that it can be compared with the others."""
     if not ts:
         return None
     try:
-        return datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
     except ValueError:
         return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def cursor_lookback(ts, seconds=2):
