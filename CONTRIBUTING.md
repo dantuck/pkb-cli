@@ -11,6 +11,10 @@ cargo build --release    # target/release/kb
 scripts/check.sh         # lint, Python tests, cargo fmt/clippy/test, black-box tests on the binary
 ```
 
+`tests/upgrade/` moves real old releases to the binary with their own `kb update`, with `uv` and `pipx`
+(slow, and needs the network): `PKB_UPGRADE_TESTS=1 python3 -m unittest discover -s tests/upgrade -v`.
+CI runs it on every push to `rust-port`.
+
 Write Rust test-first. The black-box tests in `tests/blackbox/` drive whichever `kb` `KB_BIN` names.
 CI runs `cargo test` on macOS, Linux and Windows, and those black-box tests on macOS and Linux.
 The Rust `kb` prints Python's help pages from `src/help.txt`: after changing a command's help, run
