@@ -120,6 +120,15 @@ These point at the Python install and would break when it is removed:
   is no off state: `kb index` and `kb setup` fetch the model (about 30 MB) unless
   `semantic.enabled: false`.
 
+### How parity is measured (T14)
+
+Passing the suite shows the behaviours someone wrote a test for, so `scripts/parity-coverage.sh`
+runs the black-box suite against the Python `kb` under coverage and lists the Python code it never
+reaches. Each gap is closed by a test that passes on both, or named as a difference on purpose with
+its reason, such as the fzf pickers (R10), `migrate`, `update` and meaning search. Behaviour that
+only runs on one OS is checked on that OS in CI. The gap list is reported by file, and the aim is
+an empty list apart from the named differences.
+
 ## Tasks
 
 - [ ] T1: Trial binary built by CI, and run on every machine (R1) [bd:kb-b7x]
@@ -135,6 +144,7 @@ These point at the Python install and would break when it is removed:
 - [x] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [x] T12: Update the install script and docs [bd:kb-ili]
 - [x] T13: Build the picker into `kb` and drop `fzf` (R10) [bd:kb-x1r]
+- [ ] T14: Close the black-box coverage gaps, so every behaviour of the Python `kb` is compared (R2)
 
 ## Open questions
 
