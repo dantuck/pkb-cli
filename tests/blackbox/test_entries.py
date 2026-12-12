@@ -18,6 +18,21 @@ class EntryTest(KbTestCase):
         self.assertIn("use the vault", self.read(entry["path"]))
         self.assertEqual(self.git("status", "--porcelain", "--", entry["path"]), "")
 
+    def test_a_file_with_no_type_does_not_stop_the_index(self):
+        # it is `kb validate`'s to report, as a file with no id already is
+        entry = self.new("how-to", "Rotate keys")
+        with open(os.path.join(self.root, "how-to", "typeless.md"), "w", encoding="utf-8") as f:
+            f.write("---\nid: 2026-01-02-0900\ntitle: No type\n---\nbody\n")
+        self.assertEqual(self.kb("index").returncode, 0)
+        self.assertEqual(self.ok("tag", entry["id"], "add", "ops"), f"tags for {entry['id']}: ops\n")
+        self.assertEqual(self.json("search", "No type"), [])
+        self.assertIn("typeless.md: missing required field 'type'", self.kb("validate").stdout)
+
+    def test_a_date_that_is_not_one(self):
+        result = self.kb("journal", "2026-13-45")
+        self.assertEqual((result.returncode, result.stdout, result.stderr),
+                         (1, "", "error: invalid date '2026-13-45' -- expected YYYY-MM-DD\n"))
+
     def test_show_returns_frontmatter_and_body(self):
         entry = self.new("reference", "Ports", "--body", "4173 is the web UI")
         shown = self.json("show", entry["id"])

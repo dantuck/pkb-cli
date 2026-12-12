@@ -82,7 +82,7 @@ def index_repo(root, full=False, quiet=False, allow_download=False, err=None):
         except ValueError:
             continue
         entry_id = fm.get("id")
-        if not entry_id:
+        if not entry_id or not fm.get("type"):  # `kb validate` reports what is missing
             continue
         seen_ids.add(entry_id)
         if model_ref:

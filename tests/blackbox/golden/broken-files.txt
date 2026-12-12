@@ -1,0 +1,214 @@
+$ kb validate  # exit 1
+validate: 46 error(s) found
+
+  tutorials/empty.md: malformed frontmatter: missing frontmatter delimiter
+  how-to/bad-links.md: missing required field 'created'
+  how-to/bad-links.md: missing required field 'updated'
+  how-to/bad-links.md: missing required field 'extension'
+  how-to/bad-links.md: missing required field 'source'
+  how-to/bad-links.md: missing required field 'source_id' (use null for manual entries)
+  how-to/bad-links.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  how-to/no-delimiter.md: malformed frontmatter: missing frontmatter delimiter
+  reference/backslash.md: missing required field 'created'
+  reference/backslash.md: missing required field 'updated'
+  reference/backslash.md: missing required field 'extension'
+  reference/backslash.md: missing required field 'source'
+  reference/backslash.md: missing required field 'tags'
+  reference/backslash.md: missing required field 'links'
+  reference/backslash.md: missing required field 'source_id' (use null for manual entries)
+  reference/backslash.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  reference/half.md: malformed frontmatter: unterminated frontmatter block
+  explanation/not-a-mapping.md: missing required field 'id'
+  explanation/not-a-mapping.md: missing required field 'created'
+  explanation/not-a-mapping.md: missing required field 'updated'
+  explanation/not-a-mapping.md: missing required field 'type'
+  explanation/not-a-mapping.md: missing required field 'extension'
+  explanation/not-a-mapping.md: missing required field 'source'
+  explanation/not-a-mapping.md: missing required field 'tags'
+  explanation/not-a-mapping.md: missing required field 'links'
+  explanation/not-a-mapping.md: missing required field 'title'
+  explanation/not-a-mapping.md: missing required field 'source_id' (use null for manual entries)
+  explanation/not-a-mapping.md: invalid type 'None', must be one of ('tutorial', 'how-to', 'reference', 'explanation', 'journal', 'inbox', 'source')
+  explanation/not-a-mapping.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  explanation/not-a-mapping.md: id 'None' does not match pattern YYYY-MM-DD-HHMM[-n]
+  inbox/broken.md: missing required field 'created'
+  inbox/broken.md: missing required field 'updated'
+  inbox/broken.md: missing required field 'type'
+  inbox/broken.md: missing required field 'extension'
+  inbox/broken.md: missing required field 'source'
+  inbox/broken.md: missing required field 'tags'
+  inbox/broken.md: missing required field 'links'
+  inbox/broken.md: missing required field 'title'
+  inbox/broken.md: missing required field 'source_id' (use null for manual entries)
+  inbox/broken.md: invalid type 'None', must be one of ('tutorial', 'how-to', 'reference', 'explanation', 'journal', 'inbox', 'source')
+  inbox/broken.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  inbox/broken.md: id '[unclosed' does not match pattern YYYY-MM-DD-HHMM[-n]
+  how-to/bad-links.md: broken link: 'n' does not resolve to any entry id
+  how-to/bad-links.md: broken link: 'o' does not resolve to any entry id
+  how-to/bad-links.md: broken link: 'p' does not resolve to any entry id
+  how-to/bad-links.md: broken link: 'e' does not resolve to any entry id
+
+$ kb validate --json  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: error: unrecognized arguments: --json
+
+$ kb tags  # exit 0
+3
+
+$ kb recent  # exit 1
+--stderr--
+error: no index found -- run `kb index` first
+
+$ kb recent --json  # exit 1
+--stderr--
+{"error": "no index found -- run `kb index` first"}
+
+$ kb search good  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'good' tutorials how-to reference explanation
+
+$ kb search text --all  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'text' tutorials how-to reference explanation
+
+$ kb index  # exit 0
+index: 3 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb index --full  # exit 0
+index: 3 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb search good  # exit 0
+[how-to     ] 2026-01-02-0900  A good one
+    how-to/good.md
+
+$ kb inbox  # exit 0
+   ?d  broken.md                      broken.md
+
+$ kb inbox --json  # exit 0
+[{"age_days": null, "created": null, "id": "[unclosed", "name": "broken.md", "title": "broken.md"}]
+
+$ kb triage  # exit 0
+triage: 1 item(s) in inbox, 0 overdue (> 14d)
+
+  [ok     ]    0d  [unclosed          inbox/broken.md
+
+$ kb triage --json  # exit 0
+{"items": [{"age_days": 0, "id": "[unclosed", "overdue": false, "path": "inbox/broken.md", "title": ""}], "threshold_days": 14}
+
+$ kb show 2026-01-02-0900  # exit 0
+---
+id: 2026-01-02-0900
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "A good one"
+---
+
+body
+
+$ kb links 2026-01-02-0900  # exit 0
+2026-01-02-0900  (how-to/good.md)
+
+forward links (0):
+
+backlinks (0):
+
+$ kb tag 2026-01-02-0900 add x  # exit 0
+tags for 2026-01-02-0900: x
+
+$ kb link 2026-01-02-0900 add 2026-01-02-0903  # exit 0
+links for 2026-01-02-0900: 2026-01-02-0903
+
+$ kb rm 2026-01-02-0903 --force  # exit 0
+deleted how-to/bad-links.md (1 backlink(s) cleaned up)
+
+$ kb mv 2026-01-02-0900 --type reference  # exit 0
+-> reference/2026-01-02-0900-a-good-one.md
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   data repo is clean (auto-commit is keeping up)
+  [ok]   cursors.json looks sane
+  [ok]   config.yml looks sane
+  [ok]   pkb-cli 0.29.2 (run `kb update` to check for a newer release)
+  [todo] frontmatter validation is failing
+           kb validate
+  [todo] no pre-commit hook installed
+           kb setup
+  [todo] search index is stale (2 indexed vs 7 files on disk)
+           kb index
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+3 items need attention.
+
+=== files ===
+
+### explanation/not-a-mapping.md
+---
+- a
+- b
+---
+body
+
+### how-to/bad-links.md.lock
+
+### how-to/good.md.lock
+
+### how-to/no-delimiter.md
+just some text
+no frontmatter at all
+
+### inbox/broken.md
+---
+id: [unclosed
+---
+body
+
+### reference/2026-01-02-0900-a-good-one.md
+---
+id: 2026-01-02-0900
+created: "<TIME>"
+updated: "<TIME>"
+type: reference
+extension: null
+source: manual
+source_id: null
+tags: [x]
+links: []
+title: "A good one"
+---
+
+body
+
+### reference/backslash.md
+---
+id: 2026-01-02-0902
+title: "a \q b"
+type: reference
+---
+body
+
+### reference/half.md
+---
+id: 2026-01-02-0901
+title: never closed
+
+### tutorials/empty.md

@@ -1,0 +1,230 @@
+$ kb folders list  # exit 0
+no folders added -- try `kb folders scan <dir>`
+
+$ kb folders list --json  # exit 0
+[]
+
+$ kb folders add <TMP>/code/alpha  # exit 0
+added 'alpha' (1 pages) -> <TMP>/code/alpha
+
+$ kb folders add <TMP>/code/alpha  # exit 1
+--stderr--
+error: already added as 'alpha'
+
+$ kb folders add <TMP>/code/alpha --name second  # exit 1
+--stderr--
+error: already added as 'alpha'
+
+$ kb folders add <TMP>/code/beta --name alpha  # exit 1
+--stderr--
+error: a folder named 'alpha' already exists: pick another with --name
+
+$ kb folders add <TMP>/code/beta --name b b  # exit 1
+--stderr--
+error: 'b b' is not a usable name: use letters, digits, '.', '_' or '-'
+
+$ kb folders add /nonexistent  # exit 1
+--stderr--
+error: not a directory: /nonexistent
+
+$ kb folders add <TMP>/code/alpha/docs/how-to/page.md  # exit 1
+--stderr--
+error: not a directory: <TMP>/code/alpha/docs/how-to/page.md
+
+$ kb folders add <TMP>/code/notes  # exit 0
+added 'notes' (3 pages) -> <TMP>/code/notes
+
+$ kb folders add <TMP>/code/notes/sub  # exit 0
+added 'sub' (1 pages) -> <TMP>/code/notes/sub
+
+$ kb folders list  # exit 0
+alpha                   1 pages  <TMP>/code/alpha
+notes                   3 pages  <TMP>/code/notes
+sub                     1 pages  <TMP>/code/notes/sub
+
+$ kb folders list --json  # exit 0
+[{"missing": false, "name": "alpha", "pages": 1, "path": "<TMP>/code/alpha"}, {"missing": false, "name": "notes", "pages": 3, "path": "<TMP>/code/notes"}, {"missing": false, "name": "sub", "pages": 1, "path": "<TMP>/code/notes/sub"}]
+
+$ kb folders pages alpha  # exit 0
+alpha:how-to/page                            page
+
+$ kb folders pages alpha --json  # exit 0
+{"name": "alpha", "pages": [{"area": "how-to", "file": "<TMP>/code/alpha/docs/how-to/page.md", "id": "alpha:how-to/page", "path": "how-to/page.md", "project": "alpha", "title": "page", "type": "how-to"}], "path": "<TMP>/code/alpha"}
+
+$ kb folders pages nothing  # exit 1
+--stderr--
+error: no folder named 'nothing'
+
+$ kb folders pages notes  # exit 0
+notes:binary                                 binary
+notes:one                                    one
+notes:sub/two                                two
+
+$ kb folders pages  # exit 2
+--stderr--
+usage: kb folders pages [-h] [--json] name
+kb folders pages: error: the following arguments are required: name
+
+$ kb folders scan <TMP>/code  # exit 0
+added  alpha                   1 pages  <TMP>/code/alpha
+       beta                    1 pages  <TMP>/code/beta
+       gamma                   1 pages  <TMP>/code/nested/gamma
+       plain                   1 pages  <TMP>/code/plain
+
+add one with `kb folders add <path> [--name NAME]`, or all with `--add`;
+leave one out of future scans with `kb folders ignore <path>`
+
+$ kb folders scan <TMP>/code --json  # exit 0
+{"directory": "<TMP>/code", "found": [{"added": true, "name": "alpha", "pages": 1, "path": "<TMP>/code/alpha", "types": ["how-to"]}, {"added": false, "name": "beta", "pages": 1, "path": "<TMP>/code/beta", "types": ["how-to"]}, {"added": false, "name": "gamma", "pages": 1, "path": "<TMP>/code/nested/gamma", "types": ["how-to"]}, {"added": false, "name": "plain", "pages": 1, "path": "<TMP>/code/plain", "types": ["how-to"]}], "ignored": []}
+
+$ kb folders scan <TMP>/code --depth 1  # exit 0
+added  alpha                   1 pages  <TMP>/code/alpha
+       beta                    1 pages  <TMP>/code/beta
+       plain                   1 pages  <TMP>/code/plain
+
+add one with `kb folders add <path> [--name NAME]`, or all with `--add`;
+leave one out of future scans with `kb folders ignore <path>`
+
+$ kb folders scan <TMP>/code --depth 0  # exit 0
+no docs/ folders with markdown under <TMP>/code
+
+$ kb folders scan /nonexistent  # exit 1
+--stderr--
+error: not a directory: /nonexistent
+
+$ kb folders scan <TMP>/code/alpha/docs/how-to/page.md  # exit 1
+--stderr--
+error: not a directory: <TMP>/code/alpha/docs/how-to/page.md
+
+$ kb folders scan <TMP>/code --add  # exit 0
+added  alpha                   1 pages  <TMP>/code/alpha
+new    beta                    1 pages  <TMP>/code/beta
+new    gamma                   1 pages  <TMP>/code/nested/gamma
+new    plain                   1 pages  <TMP>/code/plain
+
+$ kb folders scan <TMP>/code --add --json  # exit 0
+{"directory": "<TMP>/code", "found": [{"added": true, "name": "alpha", "new": false, "pages": 1, "path": "<TMP>/code/alpha", "types": ["how-to"]}, {"added": true, "name": "beta", "new": false, "pages": 1, "path": "<TMP>/code/beta", "types": ["how-to"]}, {"added": true, "name": "gamma", "new": false, "pages": 1, "path": "<TMP>/code/nested/gamma", "types": ["how-to"]}, {"added": true, "name": "plain", "new": false, "pages": 1, "path": "<TMP>/code/plain", "types": ["how-to"]}], "ignored": []}
+
+$ kb folders list  # exit 0
+alpha                   1 pages  <TMP>/code/alpha
+beta                    1 pages  <TMP>/code/beta
+gamma                   1 pages  <TMP>/code/nested/gamma
+notes                   3 pages  <TMP>/code/notes
+plain                   1 pages  <TMP>/code/plain
+sub                     1 pages  <TMP>/code/notes/sub
+
+$ kb folders ignore  # exit 0
+nothing ignored
+
+$ kb folders ignore --json  # exit 0
+[]
+
+$ kb folders ignore <TMP>/code/nested  # exit 0
+ignoring <TMP>/code/nested
+
+$ kb folders ignore nothing  # exit 1
+--stderr--
+error: no added folder or directory 'nothing'
+
+$ kb folders ignore alpha  # exit 0
+ignoring <TMP>/code/alpha (removed 'alpha'; its files are untouched)
+
+$ kb folders ignore  # exit 0
+<TMP>/code/alpha
+<TMP>/code/nested
+
+$ kb folders scan <TMP>/code  # exit 0
+added  beta                    1 pages  <TMP>/code/beta
+added  plain                   1 pages  <TMP>/code/plain
+
+skipped 2 ignored -- see `kb folders ignore`
+
+$ kb folders list  # exit 0
+beta                    1 pages  <TMP>/code/beta
+gamma                   1 pages  <TMP>/code/nested/gamma
+notes                   3 pages  <TMP>/code/notes
+plain                   1 pages  <TMP>/code/plain
+sub                     1 pages  <TMP>/code/notes/sub
+
+$ kb folders unignore <TMP>/code/nested  # exit 0
+no longer ignoring <TMP>/code/nested
+
+$ kb folders unignore nothing  # exit 1
+--stderr--
+error: not ignored: <TMP>/data/nothing
+
+$ kb folders unignore  # exit 2
+--stderr--
+usage: kb folders unignore [-h] [--json] path
+kb folders unignore: error: the following arguments are required: path
+
+$ kb folders ignore  # exit 0
+<TMP>/code/alpha
+
+$ kb folders rm alpha  # exit 1
+--stderr--
+error: no folder named 'alpha'
+
+$ kb folders rm alpha  # exit 1
+--stderr--
+error: no folder named 'alpha'
+
+$ kb folders rm  # exit 2
+--stderr--
+usage: kb folders rm [-h] [--json] name
+kb folders rm: error: the following arguments are required: name
+
+$ kb folders list  # exit 0
+beta                    1 pages  <TMP>/code/beta
+gamma                   1 pages  <TMP>/code/nested/gamma
+notes                   3 pages  <TMP>/code/notes
+plain                   1 pages  <TMP>/code/plain
+sub                     1 pages  <TMP>/code/notes/sub
+
+$ kb folders scan <TMP>/code --depth x  # exit 2
+--stderr--
+usage: kb folders scan [-h] [--depth DEPTH] [--add] [--json] directory
+kb folders scan: error: argument --depth: invalid int value: 'x'
+
+$ kb folders scan <TMP>/code --add  # exit 0
+added  beta                    1 pages  <TMP>/code/beta
+added  gamma                   1 pages  <TMP>/code/nested/gamma
+added  plain                   1 pages  <TMP>/code/plain
+
+skipped 1 ignored -- see `kb folders ignore`
+
+$ kb search hello  # exit 0
+[how-to     ] beta:how-to/page  page
+    <TMP>/code/beta/docs/how-to/page.md
+[how-to     ] plain:how-to/page  page
+    <TMP>/code/plain/docs/how-to/page.md
+[how-to     ] gamma:how-to/page  page
+    <TMP>/code/nested/gamma/docs/how-to/page.md
+--stderr--
+no note index (run `kb index`) -- showing added folders' pages only
+
+$ kb search hello --project beta  # exit 0
+[how-to     ] beta:how-to/page  page
+    <TMP>/code/beta/docs/how-to/page.md
+
+$ kb search hello --project zzz  # exit 1
+--stderr--
+error: no folder named 'zzz' -- see `kb folders list`
+
+$ kb search notes  # exit 0
+[doc        ] notes:one  one
+    <TMP>/code/notes/one.md
+--stderr--
+no note index (run `kb index`) -- showing added folders' pages only
+
+$ kb show 2026-01-05-0001  # exit 1
+--stderr--
+error: no entry with id '2026-01-05-0001'
+
+$ kb show 2026-01-04-0001 --json  # exit 1
+--stderr--
+error: no entry with id '2026-01-04-0001'
+
+$ kb show beta:page  # exit 1
+--stderr--
+error: no page 'page.md' in 'beta'

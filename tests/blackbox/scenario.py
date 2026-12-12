@@ -1,0 +1,103 @@
+"""Scenarios: run a list of commands and compare everything they print and write with a recording.
+
+The recordings in `golden/` come from the Python kb (spec 0004, T14), so a scenario fails on the Rust
+kb wherever it differs. To record or re-record, run with the Python kb and `KB_GOLDEN=update`, then
+read the diff: a recording is only as right as the kb that made it.
+"""
+import difflib
+import json
+import os
+import re
+import subprocess
+from datetime import datetime, timedelta, timezone
+
+from .harness import KbTestCase, kb_argv
+
+GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden")
+
+
+class Scenario(KbTestCase):
+    def setUp(self):
+        super().setUp()
+        self.log = []
+        self.began = datetime.now(timezone.utc)
+
+    def put(self, path, text, root=None):
+        """Write a file the way a person or another tool would, without asking kb."""
+        full = os.path.join(root or self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+
+    def entry(self, path, id, title="A note", type="how-to", extra="", body="\nbody\n", root=None):
+        self.put(path, f'---\nid: {id}\ncreated: "2026-01-01T00:00:00+00:00"\nupdated: "2026-01-01T00:00:00+00:00"\n'
+                       f'type: {type}\nextension: null\nsource: manual\nsource_id: null\ntags: []\nlinks: []\n'
+                       f'title: "{title}"\n{extra}---\n{body}', root)
+
+    def step(self, *args, cwd=None, stdin=None, env=None):
+        result = subprocess.run([*kb_argv(), *args], cwd=cwd or self.root, env={**self.env, **(env or {})},
+                                capture_output=True, text=True, timeout=120,
+                                stdin=subprocess.DEVNULL if stdin is None else None, input=stdin)
+        self.log.append(f"$ kb {' '.join(args)}  # exit {result.returncode}\n{self.canonical(result.stdout)}"
+                        + (f"--stderr--\n{self.canonical(result.stderr)}" if result.stderr else ""))
+        return result
+
+    @staticmethod
+    def canonical(text):
+        """JSON read by content: spacing, and the order of keys, are not what a script depends on. The Python
+        kb's hint to install fzf is left out, as the Rust kb has its own picker, and so are trailing blank lines."""
+        text = "\n".join(line for line in text.split("\n") if not line.startswith("(install fzf for an interactive picker"))
+        text = text.rstrip("\n") + "\n" if text.strip() else text
+        def one(chunk):
+            try:
+                return json.dumps(json.loads(chunk), sort_keys=True, ensure_ascii=False)
+            except ValueError:
+                return chunk
+        return one(text) + "\n" if text.strip().startswith(("{", "[")) and one(text) != text else "\n".join(
+            one(line) if line.startswith("{") else line for line in text.split("\n"))
+
+    def note(self, text):
+        self.log.append(f"# {text}\n")
+
+    def tree(self, root=None, skip=(".git", ".pkb")):
+        """Every file under the repo, with its text, as the end of a recording."""
+        base = root or self.root
+        self.log.append("=== files ===\n")
+        for folder, dirs, files in os.walk(base):
+            dirs[:] = sorted(d for d in dirs if d not in skip)
+            for name in sorted(files):
+                path = os.path.join(folder, name)
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    self.log.append(f"### {os.path.relpath(path, base)}\n{f.read()}")
+
+    def normalised(self):
+        text = "\n".join(self.log)
+        text = text.replace(self.tmp, "<TMP>")
+        text = text.replace("rg/fzf not found", "rg not found").replace("brew install ripgrep fzf", "brew install ripgrep")
+        text = text.replace(" (install fzf and run from a terminal for a picker)", " (run from a terminal for a picker)")
+        text = re.sub(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(\+00:00|Z)?", "<TIME>", text)
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        text = text.replace(today, "<TODAY>")
+        text = re.sub(r"<TODAY>-\d{4}(-\d+)?", "<NEWID>", text)
+        text = re.sub(r"(?<![\d:])\d{2}:\d{2}(?![\d:])", "<HM>", text)
+        text = re.sub(r"\b[0-9a-f]{40}\b", "<SHA>", text)
+        text = text.replace("optional arguments:", "options:")
+        # an id made now ends in the minute it was made, which is not the same on every run
+        minutes = {(self.began + timedelta(minutes=n)).strftime("%H%M") for n in range(-1, 2 + int((datetime.now(timezone.utc) - self.began).total_seconds() // 60))}
+        text = re.sub(r"(\d{4}-\d{2}-\d{2}-)(" + "|".join(sorted(minutes)) + r")\b", r"\1<MIN>", text)
+        return text
+
+    def check(self, name):
+        path = os.path.join(GOLDEN, name + ".txt")
+        got = self.normalised()
+        if os.environ.get("KB_GOLDEN") == "update":
+            self.assertFalse(os.environ.get("KB_BIN"), "record with the Python kb")
+            os.makedirs(GOLDEN, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(got)
+            return
+        with open(path, encoding="utf-8") as f:
+            want = f.read()
+        if got != want:
+            diff = "\n".join(difflib.unified_diff(want.split("\n"), got.split("\n"), "python", "this kb", lineterm="", n=2))
+            self.fail(f"{name} differs from the recording:\n{diff[:6000]}")

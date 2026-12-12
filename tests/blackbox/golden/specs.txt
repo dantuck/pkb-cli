@@ -1,0 +1,564 @@
+$ kb spec new Add the thing --problem It is missing  # exit 0
+docs/specs/0001-add-the-thing.md
+
+$ kb spec new Second one --tags x,y  # exit 0
+docs/specs/0002-second-one.md
+
+$ kb spec new Add the thing  # exit 0
+docs/specs/0003-add-the-thing.md
+
+$ kb spec new  # exit 2
+--stderr--
+usage: kb spec new [-h] [--dir DIR] [--json] [--tags TAG,TAG] [--problem TEXT]
+                   title
+kb spec new: error: the following arguments are required: title
+
+$ kb spec list  # exit 0
+0001  draft        Add the thing  [0/0]
+0002  draft        Second one  [0/0]
+0003  draft        Add the thing  [0/0]
+
+$ kb spec list --json  # exit 0
+[{"id": "0001", "path": "docs/specs/0001-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}, {"id": "0002", "path": "docs/specs/0002-second-one.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Second one"}, {"id": "0003", "path": "docs/specs/0003-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}]
+
+$ kb spec list --status draft  # exit 0
+0001  draft        Add the thing  [0/0]
+0002  draft        Second one  [0/0]
+0003  draft        Add the thing  [0/0]
+
+$ kb spec list --status bogus  # exit 0
+no specs
+
+$ kb spec show 1  # exit 0
+---
+id: 0001
+title: "Add the thing"
+status: draft
+created: "<TIME>"
+updated: "<TIME>"
+tags: []
+---
+
+# Add the thing
+
+## Problem
+
+It is missing
+
+## Goals
+
+-
+
+## Non-goals
+
+-
+
+## Requirements
+
+Each requirement is testable. State how you will know it is met.
+
+- R1:
+  - Accept:
+
+## Design
+
+The approach, and what you rejected. Record big choices as ADRs (`kb adr new`).
+
+## Tasks
+
+Small, ordered, each finishable in one sitting. `kb spec task <id> T1` ticks one off; ids (T1, T2, ...) are assigned on first use and never change.
+
+- [ ]
+
+## Open questions
+
+-
+
+$ kb spec show 0002  # exit 0
+---
+id: 0002
+title: "Second one"
+status: draft
+created: "<TIME>"
+updated: "<TIME>"
+tags: [x, y]
+---
+
+# Second one
+
+## Problem
+
+What is wrong or missing today, and for whom? Link the explanation/ page if one exists.
+
+## Goals
+
+-
+
+## Non-goals
+
+-
+
+## Requirements
+
+Each requirement is testable. State how you will know it is met.
+
+- R1:
+  - Accept:
+
+## Design
+
+The approach, and what you rejected. Record big choices as ADRs (`kb adr new`).
+
+## Tasks
+
+Small, ordered, each finishable in one sitting. `kb spec task <id> T1` ticks one off; ids (T1, T2, ...) are assigned on first use and never change.
+
+- [ ]
+
+## Open questions
+
+-
+
+$ kb spec show second  # exit 0
+---
+id: 0002
+title: "Second one"
+status: draft
+created: "<TIME>"
+updated: "<TIME>"
+tags: [x, y]
+---
+
+# Second one
+
+## Problem
+
+What is wrong or missing today, and for whom? Link the explanation/ page if one exists.
+
+## Goals
+
+-
+
+## Non-goals
+
+-
+
+## Requirements
+
+Each requirement is testable. State how you will know it is met.
+
+- R1:
+  - Accept:
+
+## Design
+
+The approach, and what you rejected. Record big choices as ADRs (`kb adr new`).
+
+## Tasks
+
+Small, ordered, each finishable in one sitting. `kb spec task <id> T1` ticks one off; ids (T1, T2, ...) are assigned on first use and never change.
+
+- [ ]
+
+## Open questions
+
+-
+
+$ kb spec show thing  # exit 1
+--stderr--
+error: 'thing' is ambiguous: 0001-add-the-thing.md, 0003-add-the-thing.md (use a longer slug fragment)
+
+$ kb spec show 99  # exit 1
+--stderr--
+error: no spec matches '99'
+
+$ kb spec show nothing-like-it  # exit 1
+--stderr--
+error: no spec matches 'nothing-like-it'
+
+$ kb spec status 1  # exit 0
+0001  draft        Add the thing  [0/0]
+
+$ kb spec status 1 --json  # exit 0
+{"id": "0001", "path": "docs/specs/0001-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}
+
+$ kb spec status 1 approved  # exit 1
+--stderr--
+error: spec is not ready: Requirements has no filled-in 'R<n>: ...' item; Tasks has no checkbox items (--force to override)
+
+$ kb spec status 1 bogus  # exit 1
+--stderr--
+error: invalid spec status 'bogus' (choose: draft, approved, implementing, done, superseded, abandoned)
+
+$ kb spec status 2 implementing  # exit 1
+--stderr--
+error: cannot go draft -> implementing; next step is 'approved' (--force to override)
+
+$ kb spec status 2 done  # exit 1
+--stderr--
+error: cannot go draft -> done; next step is 'approved' (--force to override)
+
+$ kb spec status 2 approved --force  # exit 0
+0002: draft -> approved
+
+$ kb spec status 2 superseded  # exit 0
+0002: approved -> superseded
+
+$ kb spec status 2 superseded --by 99  # exit 1
+--stderr--
+error: no spec matches '99'
+
+$ kb spec status 2 superseded --by 1  # exit 0
+0002: superseded -> superseded
+
+$ kb spec status 1 done --expect-sha256 abc  # exit 1
+--stderr--
+error: the file changed since it was read; read it again
+
+$ kb spec task 1 T1  # exit 1
+--stderr--
+error: no task T1 in spec 0001 (have: none)
+
+$ kb spec task 1 T9  # exit 1
+--stderr--
+error: no task T9 in spec 0001 (have: none)
+
+$ kb spec task 99 T1  # exit 1
+--stderr--
+error: no spec matches '99'
+
+$ kb spec resume  # exit 0
+no active specs; `kb spec new "<title>"` to start one
+
+$ kb spec resume --json  # exit 0
+[]
+
+$ kb spec list  # exit 0
+0001  draft        Add the thing  [0/0]
+0002  superseded   Second one  [0/0]
+0003  draft        Add the thing  [0/0]
+0003  draft        Hand written  [1/3]
+
+$ kb spec task 3 T1  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec task 3 1  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec task 3 T1 --undo  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec task 3 T1 --undo  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec task 3 T3  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec task 3 T9  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec task 3 x  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec status 3 approved  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec status 3 implementing  # exit 1
+--stderr--
+error: '3' is ambiguous: 0003-add-the-thing.md, 0003-hand-written.md (use a longer slug fragment, or `renumber` to fix duplicate ids)
+
+$ kb spec resume  # exit 0
+no active specs; `kb spec new "<title>"` to start one
+
+$ kb spec resume --json  # exit 0
+[]
+
+$ kb spec list --json  # exit 0
+[{"id": "0001", "path": "docs/specs/0001-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}, {"id": "0002", "path": "docs/specs/0002-second-one.md", "status": "superseded", "tasks": {"done": 0, "total": 0}, "title": "Second one"}, {"id": "0003", "path": "docs/specs/0003-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}, {"id": "0003", "path": "docs/specs/0003-hand-written.md", "status": "draft", "tasks": {"done": 1, "total": 3}, "title": "Hand written"}]
+
+$ kb spec list  # exit 0
+0001  draft        Add the thing  [0/0]
+0002  superseded   Second one  [0/0]
+0003  draft        Add the thing  [0/0]
+0003  draft        Duplicate id  [1/3]
+0003  draft        Hand written  [1/3]
+0004  draft        No accept  [1/3]
+
+$ kb spec renumber duplicate  # exit 0
+0003 -> 0005: docs/specs/0005-duplicate-id.md (update any references to 0003)
+
+$ kb spec renumber 1  # exit 0
+0001 -> 0006: docs/specs/0006-add-the-thing.md (update any references to 0001)
+
+$ kb spec renumber 99  # exit 1
+--stderr--
+error: no spec matches '99'
+
+$ kb spec list  # exit 0
+0002  superseded   Second one  [0/0]
+0003  draft        Add the thing  [0/0]
+0003  draft        Hand written  [1/3]
+0004  draft        No accept  [1/3]
+0005  draft        Duplicate id  [1/3]
+0006  draft        Add the thing  [0/0]
+
+$ kb spec status 4 approved  # exit 0
+0004: draft -> approved
+
+$ kb spec list  # exit 0
+0002  superseded   Second one  [0/0]
+0003  draft        Add the thing  [0/0]
+0003  draft        Hand written  [1/3]
+0004  approved     No accept  [1/3]
+0005  draft        Duplicate id  [1/3]
+0006  draft        Add the thing  [0/0]
+[               
+
+$ kb spec list --json  # exit 0
+[{"id": "0002", "path": "docs/specs/0002-second-one.md", "status": "superseded", "tasks": {"done": 0, "total": 0}, "title": "Second one"}, {"id": "0003", "path": "docs/specs/0003-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}, {"id": "0003", "path": "docs/specs/0003-hand-written.md", "status": "draft", "tasks": {"done": 1, "total": 3}, "title": "Hand written"}, {"id": "0004", "path": "docs/specs/0004-no-accept.md", "status": "approved", "tasks": {"done": 1, "total": 3}, "title": "No accept"}, {"id": "0005", "path": "docs/specs/0005-duplicate-id.md", "status": "draft", "tasks": {"done": 1, "total": 3}, "title": "Duplicate id"}, {"id": "0006", "path": "docs/specs/0006-add-the-thing.md", "status": "draft", "tasks": {"done": 0, "total": 0}, "title": "Add the thing"}, {"id": "[", "path": "docs/specs/0009-broken.md", "status": "", "title": ""}]
+
+$ kb docs check  # exit 0
+kb docs check
+
+  [todo] docs/tutorials: missing Diataxis directory
+  [todo] docs/how-to: missing Diataxis directory
+  [todo] docs/reference: missing Diataxis directory
+  [todo] docs/explanation: missing Diataxis directory
+  [todo] docs/specs/not-a-spec.md: no NNNN- prefix, so kb spec/adr cannot see it
+  [todo] docs/specs/0003-add-the-thing.md: duplicate spec id 0003 (also docs/specs/0003-hand-written.md)
+           kb spec renumber <slug>
+
+6 items need attention.
+
+=== files ===
+
+### docs/specs/0002-second-one.md
+---
+id: 0002
+title: "Second one"
+status: superseded
+created: "<TIME>"
+updated: "<TIME>"
+tags: [x, y]
+superseded_by: 0001
+---
+
+# Second one
+
+## Problem
+
+What is wrong or missing today, and for whom? Link the explanation/ page if one exists.
+
+## Goals
+
+-
+
+## Non-goals
+
+-
+
+## Requirements
+
+Each requirement is testable. State how you will know it is met.
+
+- R1:
+  - Accept:
+
+## Design
+
+The approach, and what you rejected. Record big choices as ADRs (`kb adr new`).
+
+## Tasks
+
+Small, ordered, each finishable in one sitting. `kb spec task <id> T1` ticks one off; ids (T1, T2, ...) are assigned on first use and never change.
+
+- [ ]
+
+## Open questions
+
+-
+
+### docs/specs/0003-add-the-thing.md
+---
+id: 0003
+title: "Add the thing"
+status: draft
+created: "<TIME>"
+updated: "<TIME>"
+tags: []
+---
+
+# Add the thing
+
+## Problem
+
+What is wrong or missing today, and for whom? Link the explanation/ page if one exists.
+
+## Goals
+
+-
+
+## Non-goals
+
+-
+
+## Requirements
+
+Each requirement is testable. State how you will know it is met.
+
+- R1:
+  - Accept:
+
+## Design
+
+The approach, and what you rejected. Record big choices as ADRs (`kb adr new`).
+
+## Tasks
+
+Small, ordered, each finishable in one sitting. `kb spec task <id> T1` ticks one off; ids (T1, T2, ...) are assigned on first use and never change.
+
+- [ ]
+
+## Open questions
+
+-
+
+### docs/specs/0003-hand-written.md
+---
+id: "0003"
+title: "Hand written"
+status: draft
+created: "2026-01-01"
+updated: "2026-01-01"
+tags: []
+---
+
+# Hand written
+
+## Problem
+
+Something.
+
+## Requirements
+
+- R1: It works.
+
+## Tasks
+
+- [ ] T1: First thing (R1)
+- [ ] T2: Second thing
+- [x] T3: Done thing
+
+### docs/specs/0004-no-accept.md
+---
+id: 0004
+title: "No accept"
+status: approved
+created: 2026-01-01
+updated: "<TIME>"
+tags: []
+---
+
+# No accept
+
+## Problem
+
+Something.
+
+## Requirements
+
+- R1: It works.
+- Accept: nothing
+
+## Tasks
+
+- [ ] T1: First thing (R1)
+- [ ] T2: Second thing
+- [x] T3: Done thing
+
+### docs/specs/0005-duplicate-id.md
+---
+id: 0005
+title: "Duplicate id"
+status: draft
+created: 2026-01-01
+updated: "<TIME>"
+tags: []
+---
+
+# Duplicate id
+
+## Problem
+
+Something.
+
+## Requirements
+
+- R1: It works.
+
+## Tasks
+
+- [ ] T1: First thing (R1)
+- [ ] T2: Second thing
+- [x] T3: Done thing
+
+### docs/specs/0006-add-the-thing.md
+---
+id: 0006
+title: "Add the thing"
+status: draft
+created: "<TIME>"
+updated: "<TIME>"
+tags: []
+---
+
+# Add the thing
+
+## Problem
+
+It is missing
+
+## Goals
+
+-
+
+## Non-goals
+
+-
+
+## Requirements
+
+Each requirement is testable. State how you will know it is met.
+
+- R1:
+  - Accept:
+
+## Design
+
+The approach, and what you rejected. Record big choices as ADRs (`kb adr new`).
+
+## Tasks
+
+Small, ordered, each finishable in one sitting. `kb spec task <id> T1` ticks one off; ids (T1, T2, ...) are assigned on first use and never change.
+
+- [ ]
+
+## Open questions
+
+-
+
+### docs/specs/0009-broken.md
+---
+id: [
+---
+
+### docs/specs/not-a-spec.md
+no frontmatter here

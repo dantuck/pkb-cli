@@ -1,0 +1,124 @@
+$ kb search anything  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'anything' tutorials how-to reference explanation
+
+$ kb search anything --json  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'anything' tutorials how-to reference explanation
+
+$ kb recent  # exit 1
+--stderr--
+error: no index found -- run `kb index` first
+
+$ kb recent --json  # exit 1
+--stderr--
+{"error": "no index found -- run `kb index` first"}
+
+$ kb inbox  # exit 0
+inbox is empty
+
+$ kb inbox --json  # exit 0
+[]
+
+$ kb triage  # exit 0
+triage: inbox is empty
+
+$ kb triage --json  # exit 0
+{"items": [], "threshold_days": 14}
+
+$ kb tags  # exit 0
+
+$ kb tags --json  # exit 0
+[]
+
+$ kb validate  # exit 0
+validate: OK — all frontmatter valid
+
+$ kb index  # exit 0
+index: 0 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb journal list  # exit 0
+
+$ kb journal list --json  # exit 0
+[]
+
+$ kb show 1999-01-01-0000  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb links 1999-01-01-0000  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb tag 1999-01-01-0000 add x  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb link 1999-01-01-0000 add 2000-01-01-0000  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb rm 1999-01-01-0000  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb edit 1999-01-01-0000 --body x  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb mv 1999-01-01-0000 --title x  # exit 1
+--stderr--
+error: no entry with id '1999-01-01-0000'
+
+$ kb tag  # exit 1
+--stderr--
+error: `kb tag` needs an entry id (run from a terminal for a picker)
+
+$ kb link  # exit 1
+--stderr--
+error: `kb link` needs an entry id (run from a terminal for a picker)
+
+$ kb show  # exit 2
+--stderr--
+usage: kb show [-h] [--json] id
+kb show: error: the following arguments are required: id
+
+$ kb new  # exit 2
+--stderr--
+usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
+              {tutorial,how-to,reference,explanation} title
+kb new: error: the following arguments are required: type, title
+
+$ kb new how-to  # exit 2
+--stderr--
+usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
+              {tutorial,how-to,reference,explanation} title
+kb new: error: the following arguments are required: title
+
+$ kb new poem x  # exit 2
+--stderr--
+usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
+              {tutorial,how-to,reference,explanation} title
+kb new: error: argument type: invalid choice: 'poem' (choose from 'tutorial', 'how-to', 'reference', 'explanation')
+
+$ kb inbox 1999-01-01-0000 discard  # exit 1
+--stderr--
+error: no inbox item with id '1999-01-01-0000'
+
+$ kb inbox 1999-01-01-0000 promote  # exit 1
+--stderr--
+error: no inbox item with id '1999-01-01-0000'
+
+$ kb journal rollup  # exit 1
+--stderr--
+error: no journal entries found for 2026-11
+
+$ kb journal rollup 2026-01  # exit 1
+--stderr--
+error: no journal entries found for 2026-01
+
+$ kb journal 2026-13-45  # exit 1
+--stderr--
+error: invalid date '2026-13-45' -- expected YYYY-MM-DD
+
+=== files ===

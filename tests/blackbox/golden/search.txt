@@ -1,0 +1,241 @@
+$ kb search rotate  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'rotate' tutorials how-to reference explanation
+
+$ kb search rotate --json  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'rotate' tutorials how-to reference explanation
+
+$ kb index  # exit 0
+index: 4 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb search rotate  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate --type tutorial  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+
+$ kb search rotate --tag ops  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate --tag nothing  # exit 0
+no results
+
+$ kb search rotate --all  # exit 0
+[inbox      ] 2026-01-01-0004  Rotate idea
+    inbox/idea.md
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate --all --type how-to  # exit 0
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate --keyword  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate --plain  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate --json  # exit 0
+[{"excerpt": "rotate your first key it's easy", "id": "2026-01-01-0003", "path": "tutorials/start.md", "title": "Getting started", "type": "tutorial"}, {"excerpt": "rotate the tokens monthly with c++ tooling", "id": "2026-01-01-0002", "path": "how-to/vault.md", "title": "Vault tokens", "type": "how-to"}]
+
+$ kb search rotate --project nothing  # exit 1
+--stderr--
+error: no folder named 'nothing' -- see `kb folders list`
+
+$ kb search rot*  # exit 0
+[how-to     ] 2026-01-01-0001  SSH keys rotation
+    how-to/ssh.md
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search rotate keys  # exit 0
+no results
+
+$ kb search rotate OR vault  # exit 0
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+
+$ kb search "rotate the"  # exit 0
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search "unterminated  # exit 0
+no results
+
+$ kb search AND  # exit 0
+no results
+
+$ kb search NOT  # exit 0
+no results
+
+$ kb search foo:bar  # exit 0
+no results
+
+$ kb search c++  # exit 0
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search it's  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+
+$ kb search -x  # exit 2
+--stderr--
+usage: kb search [-h] [--type {tutorial,how-to,reference,explanation}]
+                 [--tag TAG] [--all] [--project NAME] [--plain] [--json]
+                 [--keyword | --semantic]
+                 query
+kb search: error: the following arguments are required: query
+
+$ kb search *  # exit 1
+--stderr--
+error: search error: unknown special query: 
+
+$ kb search (  # exit 1
+--stderr--
+error: search error: fts5: syntax error near ""
+
+$ kb search a b c d e f g  # exit 0
+no results
+
+$ kb search ROTATE  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+$ kb search ünïcode  # exit 0
+no results
+
+$ kb search rotate --type bogus  # exit 2
+--stderr--
+usage: kb search [-h] [--type {tutorial,how-to,reference,explanation}]
+                 [--tag TAG] [--all] [--project NAME] [--plain] [--json]
+                 [--keyword | --semantic]
+                 query
+kb search: error: argument --type: invalid choice: 'bogus' (choose from 'tutorial', 'how-to', 'reference', 'explanation')
+
+$ kb search   # exit 1
+--stderr--
+error: search error: fts5: syntax error near ""
+
+$ kb search      # exit 1
+--stderr--
+error: search error: fts5: syntax error near ""
+
+$ kb search rotate --limit 1  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: error: unrecognized arguments: --limit 1
+
+$ kb search --json rotate --tag ops --type tutorial  # exit 0
+[{"excerpt": "rotate your first key it's easy", "id": "2026-01-01-0003", "path": "tutorials/start.md", "title": "Getting started", "type": "tutorial"}]
+
+$ kb search rotate  # exit 1
+no FTS index found. Run `kb index` first, or use ripgrep directly:
+  rg --heading -n 'rotate' tutorials how-to reference explanation
+
+$ kb search rotate  # exit 1
+--stderr--
+error: the search index is corrupt (file is not a database) -- run `kb index` to rebuild it
+
+$ kb recent  # exit 1
+--stderr--
+error: the search index is corrupt (file is not a database) -- run `kb index` to rebuild it
+
+$ kb index  # exit 0
+warning: the search index was corrupt (file is not a database); rebuilding it
+index: 4 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb search rotate  # exit 0
+[tutorial   ] 2026-01-01-0003  Getting started
+    tutorials/start.md
+[how-to     ] 2026-01-01-0002  Vault tokens
+    how-to/vault.md
+
+=== files ===
+
+### how-to/ssh.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "SSH keys rotation"
+---
+
+body
+
+### how-to/vault.md
+---
+id: 2026-01-01-0002
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: [ops, vault]
+links: []
+title: "Vault tokens"
+---
+
+rotate the tokens monthly with c++ tooling
+
+### inbox/idea.md
+---
+id: 2026-01-01-0004
+created: "<TIME>"
+updated: "<TIME>"
+type: inbox
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "Rotate idea"
+---
+
+body
+
+### tutorials/start.md
+---
+id: 2026-01-01-0003
+created: "<TIME>"
+updated: "<TIME>"
+type: tutorial
+extension: null
+source: manual
+source_id: null
+tags: [ops]
+links: []
+title: "Getting started"
+---
+
+rotate your first key it's easy

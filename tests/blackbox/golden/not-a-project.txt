@@ -1,0 +1,145 @@
+$ kb spec list  # exit 0
+no specs
+
+$ kb spec new x  # exit 0
+docs/specs/0001-x.md
+
+$ kb adr list  # exit 0
+no adrs
+
+$ kb docs check  # exit 0
+kb docs check
+
+  [todo] docs/tutorials: missing Diataxis directory
+  [todo] docs/how-to: missing Diataxis directory
+  [todo] docs/reference: missing Diataxis directory
+  [todo] docs/explanation: missing Diataxis directory
+
+4 items need attention.
+
+$ kb project status  # exit 0
+project: <TMP>/elsewhere
+  docs/tutorials: missing
+  docs/how-to: missing
+  docs/reference: missing
+  docs/explanation: missing
+  specs: 1 draft
+  decisions: 0
+  ! no AGENTS.md -> kb agents init
+  ! no SessionStart hook, so sessions only resume specs if the agent remembers to run `kb spec resume` -> kb agents init --hook
+  ! an agent can approve its own spec; nothing asks you first -> kb agents init --guard
+
+$ kb project status --dir <TMP>/elsewhere  # exit 0
+project: <TMP>/elsewhere
+  docs/tutorials: missing
+  docs/how-to: missing
+  docs/reference: missing
+  docs/explanation: missing
+  specs: 1 draft
+  decisions: 0
+  ! no AGENTS.md -> kb agents init
+  ! no SessionStart hook, so sessions only resume specs if the agent remembers to run `kb spec resume` -> kb agents init --hook
+  ! an agent can approve its own spec; nothing asks you first -> kb agents init --guard
+
+$ kb project  # exit 2
+--stderr--
+usage: kb project [-h] [--dir DIR] [--json] {init,status}
+kb project: error: the following arguments are required: action
+
+$ kb agents check  # exit 0
+kb agents check
+
+  [todo] no AGENTS.md
+           kb agents init
+  [todo] no SessionStart hook, so sessions only resume specs if the agent remembers to run `kb spec resume`
+           kb agents init --hook
+  [todo] an agent can approve its own spec; nothing asks you first
+           kb agents init --guard
+
+3 items need attention.
+
+$ kb agents init  # exit 0
+created AGENTS.md
+created CLAUDE.md importing @AGENTS.md
+
+$ kb spec list --dir /nonexistent/path  # exit 0
+no specs
+
+$ kb spec  # exit 2
+--stderr--
+usage: kb spec [-h] <action> ...
+
+Create and track specs. They are plain markdown committed with the project, so
+they survive sessions.
+
+positional arguments:
+  <action>
+    new       create a spec
+    list      list specs
+    show      print a spec
+    status    show or change a spec's status
+    renumber  give a spec the next free id (after a merge duplicated one)
+    task      tick (or untick) a task
+    resume    active specs and their next open task
+    todos     create a bd issue for every open task
+
+options:
+  -h, --help  show this help message and exit
+
+statuses: draft, approved, implementing, done, superseded, abandoned
+
+$ kb adr  # exit 2
+--stderr--
+usage: kb adr [-h] <action> ...
+
+Create and track decision records. They are plain markdown committed with the
+project, so they survive sessions.
+
+positional arguments:
+  <action>
+    new       create a decision record
+    list      list decision records
+    show      print a decision record
+    status    show or change a decision record's status
+    renumber  give a decision record the next free id (after a merge
+              duplicated one)
+
+options:
+  -h, --help  show this help message and exit
+
+statuses: proposed, accepted, deprecated, superseded
+
+$ kb docs  # exit 2
+--stderr--
+usage: kb docs [-h] <action> ...
+
+Work with a code project's Diataxis pages (plain markdown under docs/).
+
+positional arguments:
+  <action>
+    new       add a page from a skeleton
+    check     misfiled, unlinked or step-heavy pages, broken links, duplicate
+              ids
+    search    AND-search docs/ pages, best match first
+
+options:
+  -h, --help  show this help message and exit
+
+  kb docs new how-to "Deploy to staging"
+  kb docs check
+  kb docs search "rate limit"
+
+$ kb agents  # exit 2
+--stderr--
+usage: kb agents [-h] <action> ...
+
+AGENTS.md holds shared agent instructions plus a managed kb workflow block;
+CLAUDE.md imports it with @AGENTS.md.
+
+positional arguments:
+  <action>
+    init      create or refresh AGENTS.md and CLAUDE.md
+    check     report AGENTS.md / CLAUDE.md problems (read-only)
+
+options:
+  -h, --help  show this help message and exit

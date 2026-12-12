@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-11T12:25:38.946074-07:00"
+updated: "2026-12-12T11:28:00.615566-07:00"
 tags: [pkb-cli]
 ---
 
@@ -144,7 +144,7 @@ an empty list apart from the named differences.
 - [x] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [x] T12: Update the install script and docs [bd:kb-ili]
 - [x] T13: Build the picker into `kb` and drop `fzf` (R10) [bd:kb-x1r]
-- [ ] T14: Close the black-box coverage gaps, so every behaviour of the Python `kb` is compared (R2)
+- [ ] T14: Close the black-box coverage gaps, so every behaviour of the Python `kb` is compared (R2) [bd:kb-2d0]
 
 ## Open questions
 

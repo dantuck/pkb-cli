@@ -118,7 +118,8 @@ def install_hook(root):
     (shared, committed project settings), upgrading an older hook that lacks --quiet.
     Returns (changed, message); never overwrites invalid JSON."""
     data, err = _load_settings(root)
-    if err or _section(data, "hooks", dict) is None:
+    hooks = None if err else _section(data, "hooks", dict)
+    if err or hooks is None or not isinstance(hooks.get("SessionStart", []), list):
         return False, f"{err or '.claude/settings.json has an unexpected shape'}; add the SessionStart hook by hand"
     existing = _resume_hooks(data)
     if not existing:
