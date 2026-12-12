@@ -27,6 +27,12 @@ class HelpTest(KbTestCase):
         self.assertIn("usage: kb new ", self.ok("new", "how-to", "A title", "-h"))
         self.assertFalse(os.path.exists(os.path.join(self.root, "how-to", "a-title.md")) or any("a-title" in name for name in os.listdir(os.path.join(self.root, "how-to"))))
 
+    def test_bd_shows_its_own_help_only_when_asked_first(self):
+        # everything after `bd` goes to bd, except a help flag straight after it
+        for flag in ("-h", "--help"):
+            self.assertIn("usage: kb bd ", self.ok("bd", flag))
+        self.assertEqual(self.ok("bd", "-h"), self.ok("bd", "--help"))
+
     def test_version(self):
         self.assertRegex(self.ok("--version"), r"\Akb \d+\.\d+\.\d+\S*\n\Z")
 
