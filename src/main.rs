@@ -213,6 +213,11 @@ fn show(page: Option<&str>) -> ExitCode {
 }
 
 fn not_ported(args: &[&str]) -> ExitCode {
+    // a command that needs an action, given none: say what the actions are
+    if let (&[_], Some(page)) = (args, args.first().and_then(|c| help::page(c, &[]))) {
+        eprint!("{page}");
+        return ExitCode::from(2);
+    }
     eprintln!(
         "error: `kb {}` isn't ported to the Rust kb yet, or its arguments are wrong",
         args.join(" ")

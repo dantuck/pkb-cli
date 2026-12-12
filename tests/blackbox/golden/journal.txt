@@ -1,0 +1,263 @@
+$ kb journal 2026-01-15 -m first note  # exit 0
+added -> journal/2026/01/2026-01-15.md
+
+$ kb journal 2026-01-15 -m second note --tag work  # exit 0
+no journal entries tagged 'work'
+
+$ kb journal 2026-01-20 -m later --tag work --tag home  # exit 0
+no journal entries tagged 'home'
+
+$ kb journal 2026-02-03 -m feb note  # exit 0
+added -> journal/2026/02/2026-02-03.md
+
+$ kb journal 2025-12-31 -m old note  # exit 0
+added -> journal/2025/12/2025-12-31.md
+
+$ kb journal 2026-01-15 -m  # exit 0
+empty -- nothing added
+
+$ kb journal 2026-01-16 --json  # exit 0
+null
+
+$ kb journal 2026-01-15 --json  # exit 0
+{"body": "\n# 2026-01-15\n\n- <HM>  first note\n", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "2026-01-15-<MIN>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "2026-01-15", "type": "journal", "updated": "<TIME>"}, "id": "2026-01-15-<MIN>", "path": "journal/2026/01/2026-01-15.md"}
+
+$ kb journal list  # exit 0
+2026-02-03
+2026-01-15
+2025-12-31
+
+$ kb journal list --json  # exit 0
+[{"body": "\n# 2026-02-03\n\n- <HM>  feb note\n", "date": "2026-02-03", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "2026-02-03-<MIN>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "2026-02-03", "type": "journal", "updated": "<TIME>"}, "id": "2026-02-03-<MIN>", "path": "journal/2026/02/2026-02-03.md"}, {"body": "\n# 2026-01-15\n\n- <HM>  first note\n", "date": "2026-01-15", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "2026-01-15-<MIN>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "2026-01-15", "type": "journal", "updated": "<TIME>"}, "id": "2026-01-15-<MIN>", "path": "journal/2026/01/2026-01-15.md"}, {"body": "\n# 2025-12-31\n\n- <HM>  old note\n", "date": "2025-12-31", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "2025-12-31-<MIN>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "2025-12-31", "type": "journal", "updated": "<TIME>"}, "id": "2025-12-31-<MIN>", "path": "journal/2025/12/2025-12-31.md"}]
+
+$ kb journal list --limit 2  # exit 0
+2026-02-03
+2026-01-15
+
+$ kb journal list --before 2026-02-01  # exit 0
+2026-01-15
+2025-12-31
+
+$ kb journal list --before 2026-02-01 --json  # exit 0
+[{"body": "\n# 2026-01-15\n\n- <HM>  first note\n", "date": "2026-01-15", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "2026-01-15-<MIN>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "2026-01-15", "type": "journal", "updated": "<TIME>"}, "id": "2026-01-15-<MIN>", "path": "journal/2026/01/2026-01-15.md"}, {"body": "\n# 2025-12-31\n\n- <HM>  old note\n", "date": "2025-12-31", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "2025-12-31-<MIN>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "2025-12-31", "type": "journal", "updated": "<TIME>"}, "id": "2025-12-31-<MIN>", "path": "journal/2025/12/2025-12-31.md"}]
+
+$ kb journal list --before nonsense  # exit 0
+2026-02-03
+2026-01-15
+2025-12-31
+
+$ kb journal list --limit x  # exit 2
+--stderr--
+usage: kb journal [-h] [-m [TEXT]] [--tag TAG] [--plain] [--json]
+                  [--before DATE] [--limit LIMIT]
+                  [DATE] [MONTH]
+kb journal: error: argument --limit: invalid int value: 'x'
+
+$ kb journal --tag work  # exit 0
+no journal entries tagged 'work'
+
+$ kb journal --tag nothing  # exit 0
+no journal entries tagged 'nothing'
+
+$ kb journal 2026-01-15  # exit 0
+
+$ kb journal today -m now  # exit 0
+added -> journal/2026/12/<TODAY>.md
+
+$ kb journal -m bare  # exit 0
+added -> journal/2026/12/<TODAY>.md
+
+$ kb journal 2026-01-15 -m unicode café ünïcode ✓  # exit 0
+added -> journal/2026/01/2026-01-15.md
+
+$ kb journal 2026-13-01  # exit 1
+--stderr--
+error: invalid date '2026-13-01' -- expected YYYY-MM-DD
+
+$ kb journal 2026-02-30 -m x  # exit 1
+--stderr--
+error: invalid date '2026-02-30' -- expected YYYY-MM-DD
+
+$ kb journal rollup 2026-01  # exit 0
+<TMP>/data/journal/summaries/2026-01.md
+
+$ kb journal rollup 2026-01  # exit 0
+<TMP>/data/journal/summaries/2026-01.md
+
+$ kb journal rollup 2026-01 --json  # exit 0
+{"entries": 1, "id": "2026-01-01-0000", "month": "2026-01", "path": "<TMP>/data/journal/summaries/2026-01.md"}
+
+$ kb journal rollup 2026-03  # exit 1
+--stderr--
+error: no journal entries found for 2026-03
+
+$ kb journal rollup 2026-03 --json  # exit 1
+--stderr--
+{"error": "no journal entries found for 2026-03"}
+
+$ kb journal rollup nonsense  # exit 1
+--stderr--
+error: invalid month 'nonsense' -- expected YYYY-MM
+
+$ kb journal rollup 2026-13  # exit 1
+--stderr--
+error: invalid month '2026-13' -- expected YYYY-MM
+
+$ kb journal rollup 2026-1  # exit 0
+<TMP>/data/journal/summaries/2026-01.md
+
+$ kb journal rollup 2026-02  # exit 0
+<TMP>/data/journal/summaries/2026-02.md
+
+$ kb journal rollup 2024-05  # exit 1
+--stderr--
+error: no journal entries found for 2024-05
+
+$ kb journal rollup 2024-05 --json  # exit 1
+--stderr--
+{"error": "no journal entries found for 2024-05"}
+
+$ kb validate  # exit 0
+validate: OK — all frontmatter valid
+
+$ kb search note --all  # exit 0
+[journal    ] 2026-02-03-<MIN>  2026-02-03
+    journal/2026/02/2026-02-03.md
+[journal    ] 2025-12-31-<MIN>  2025-12-31
+    journal/2025/12/2025-12-31.md
+[journal    ] 2026-01-15-<MIN>  2026-01-15
+    journal/2026/01/2026-01-15.md
+[journal    ] 2026-02-28-0001  Journal summary: 2026-02
+    journal/summaries/2026-02.md
+[journal    ] 2026-01-01-0000  Journal summary: 2026-01
+    journal/summaries/2026-01.md
+
+=== files ===
+
+### journal/2024/05/notes.txt
+not an entry
+### journal/2025/12/2025-12-31.md
+---
+id: 2025-12-31-<MIN>
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: []
+links: []
+title: "2025-12-31"
+---
+
+# 2025-12-31
+
+- <HM>  old note
+
+### journal/2026/01/2026-01-15.md
+---
+id: 2026-01-15-<MIN>
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: []
+links: []
+title: "2026-01-15"
+---
+
+# 2026-01-15
+
+- <HM>  first note
+
+- <HM>  unicode café ünïcode ✓
+
+### journal/2026/02/2026-02-03.md
+---
+id: 2026-02-03-<MIN>
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: []
+links: []
+title: "2026-02-03"
+---
+
+# 2026-02-03
+
+- <HM>  feb note
+
+### journal/2026/12/<TODAY>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: []
+links: []
+title: "<TODAY>"
+---
+
+# <TODAY>
+
+- <HM>  now
+
+- <HM>  bare
+
+### journal/summaries/2026-01.md
+---
+id: 2026-01-01-0000
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: [journal-summary]
+links: [2026-01-15-<MIN>]
+title: "Journal summary: 2026-01"
+---
+
+# Journal summary: 2026-01
+
+1 entries.
+
+---
+
+## 2026-01-15
+
+- <HM>  first note
+
+- <HM>  unicode café ünïcode ✓
+
+### journal/summaries/2026-02.md
+---
+id: 2026-02-28-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: [journal-summary]
+links: [2026-02-03-<MIN>]
+title: "Journal summary: 2026-02"
+---
+
+# Journal summary: 2026-02
+
+1 entries.
+
+---
+
+## 2026-02-03
+
+- <HM>  feb note

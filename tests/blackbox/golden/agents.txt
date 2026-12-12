@@ -1,0 +1,240 @@
+$ kb agents check  # exit 0
+kb agents check
+
+  [todo] no AGENTS.md
+           kb agents init
+
+1 item needs attention.
+
+$ kb agents check --json  # exit 0
+{"agents_md": false, "claude_md": false, "findings": [{"fix": "kb agents init", "issue": "no AGENTS.md"}]}
+
+$ kb agents init  # exit 0
+created AGENTS.md
+created CLAUDE.md importing @AGENTS.md
+
+$ kb agents init  # exit 0
+already up to date
+
+$ kb agents init --json  # exit 0
+{"actions": [], "root": "<TMP>/my-app"}
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents check --json  # exit 0
+{"agents_md": true, "claude_md": true, "findings": []}
+
+$ kb agents check  # exit 0
+kb agents check
+
+  [todo] CLAUDE.md does not import AGENTS.md, so the two can drift apart
+           kb agents init --link
+
+1 item needs attention.
+
+$ kb agents init  # exit 0
+CLAUDE.md exists without an @AGENTS.md import; rerun with --link to add one
+
+$ kb agents init --link  # exit 0
+added @AGENTS.md import to CLAUDE.md
+
+$ kb agents init --link  # exit 0
+already up to date
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+added SessionStart hook (kb spec resume) to .claude/settings.json
+
+$ kb agents init --hook  # exit 0
+already up to date
+
+$ kb agents init --guard  # exit 0
+added permission prompts for `kb spec ... approved` and `--force` to .claude/settings.json
+
+$ kb agents init --guard --hook --json  # exit 0
+{"actions": [], "root": "<TMP>/my-app"}
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+.claude/settings.json is not valid JSON; add the SessionStart hook by hand
+
+$ kb agents init --guard  # exit 0
+.claude/settings.json is not valid JSON; add the permission rules by hand
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+.claude/settings.json has an unexpected shape; add the SessionStart hook by hand
+
+$ kb agents init --guard  # exit 0
+.claude/settings.json has an unexpected shape; add the permission rules by hand
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+.claude/settings.json has an unexpected shape; add the SessionStart hook by hand
+
+$ kb agents init --guard  # exit 0
+added permission prompts for `kb spec ... approved` and `--force` to .claude/settings.json
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+.claude/settings.json has an unexpected shape; add the SessionStart hook by hand
+
+$ kb agents init --guard  # exit 0
+added permission prompts for `kb spec ... approved` and `--force` to .claude/settings.json
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+added SessionStart hook (kb spec resume) to .claude/settings.json
+
+$ kb agents init --guard  # exit 0
+.claude/settings.json has an unexpected shape; add the permission rules by hand
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+added SessionStart hook (kb spec resume) to .claude/settings.json
+
+$ kb agents init --guard  # exit 0
+.claude/settings.json has an unexpected shape; add the permission rules by hand
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+added SessionStart hook (kb spec resume) to .claude/settings.json
+
+$ kb agents init --guard  # exit 0
+added permission prompts for `kb spec ... approved` and `--force` to .claude/settings.json
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents init --hook  # exit 0
+added SessionStart hook (kb spec resume) to .claude/settings.json
+
+$ kb agents init --guard  # exit 0
+added permission prompts for `kb spec ... approved` and `--force` to .claude/settings.json
+
+$ kb agents check  # exit 0
+kb agents check
+
+All clear.
+
+$ kb agents check  # exit 0
+kb agents check
+
+  [todo] AGENTS.md has no kb workflow block
+           kb agents init
+
+1 item needs attention.
+
+$ kb agents init  # exit 0
+updated kb block in AGENTS.md
+
+$ kb agents check  # exit 0
+kb agents check
+
+  [todo] no CLAUDE.md: recent Claude Code reads AGENTS.md as a fallback, older versions and some sessions do not
+           kb agents init
+
+1 item needs attention.
+
+$ kb agents check --json  # exit 0
+{"agents_md": true, "claude_md": false, "findings": [{"fix": "kb agents init", "issue": "no CLAUDE.md: recent Claude Code reads AGENTS.md as a fallback, older versions and some sessions do not"}]}
+
+=== files ===
+
+### AGENTS.md
+# Mine
+
+no managed block
+
+<!-- kb:begin (managed by `kb agents init`; edit outside this block) -->
+## Docs and specs (Diataxis + spec-driven)
+
+Project docs live in `docs/`, organised by [Diataxis](https://diataxis.fr/):
+`tutorials/` (learning), `how-to/` (tasks), `reference/` (facts), `explanation/` (why).
+Put new docs in the quadrant that matches the reader's need; do not mix them.
+
+- Specs: `docs/specs/NNNN-slug.md`. Decisions: `docs/decisions/NNNN-slug.md`.
+- **Start of every session:** run `kb spec resume` and continue the active spec.
+- **Before non-trivial work:** find a spec (`kb spec list`) or write one (`kb spec new "<title>"`).
+  Get it approved by the user before implementing. Never start from an unapproved spec.
+- Move it forward with `kb spec status <id> approved|implementing|done`. Tick finished work
+  with `kb spec task <id> <T-id>` as you go, not at the end.
+- Record a significant choice with `kb adr new "<title>"`, and link it from the spec.
+- Change behaviour: update the spec first, then the code. Update `reference/` and `how-to/`
+  docs in the same change. `kb docs search "<q>"` finds existing pages, `kb docs new <type> "<title>"`
+  adds one in the right quadrant, `kb docs check` flags misfiled or unlinked pages.
+- Add `--json` to `kb` commands and parse the result.
+
+## Tasks and status
+
+The spec holds the plan; TODOs hold the work and its status. Use both.
+
+- Once a spec is approved, run `kb spec todos <id>`. The issues go in this project's own beads
+  store if it has one (use `bd` for them), otherwise in kb's shared list (use `kb bd`), labelled
+  `my-app`.
+- Starting a task: `kb bd update <bd-id> --claim`. Note progress and blockers with
+  `kb bd comment <bd-id> "..."`.
+- Finishing a task: `kb spec task <spec-id> <T-id>`, which ticks the spec and closes its issue.
+  Do not close a spec's issue by hand.
+- Work too small for a spec still gets a TODO: `kb todo -a "title" -l my-app`.
+- At the start of a session, check `kb todo --json` for open `my-app` issues too.
+<!-- kb:end -->
+
+### .claude/settings.json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v kb >/dev/null 2>&1 && kb spec resume --quiet || true"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "ask": [
+      "Bash(kb spec status * approved*)",
+      "Bash(kb spec * --force*)"
+    ]
+  }
+}

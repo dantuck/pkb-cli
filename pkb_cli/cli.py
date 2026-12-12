@@ -321,8 +321,12 @@ def cmd_journal(args):
         return _journal_by_tag(root, args.tag)
 
     explicit_date = args.date not in (None, "today")
-    target = (datetime.now().date() if args.date in (None, "today")
-              else datetime.strptime(args.date, "%Y-%m-%d").date())
+    try:
+        target = (datetime.now().date() if args.date in (None, "today")
+                  else datetime.strptime(args.date, "%Y-%m-%d").date())
+    except ValueError:
+        print(f"error: invalid date '{args.date}' -- expected YYYY-MM-DD", file=sys.stderr)
+        return 1
 
     if args.json and args.add is None:
         return _journal_show(root, target)

@@ -88,7 +88,11 @@ fn write(root: &Path, full: bool, fetch: bool) -> rusqlite::Result<Counts> {
     let (mut counts, mut seen) = (Counts::default(), HashSet::new());
     for entry in repo::entries(root) {
         let get = |key| column(entry.fields.get(key));
-        let Some(id) = get("id").filter(|id| !id.is_empty()) else {
+        // `kb validate` reports what is missing
+        let (Some(id), Some(_)) = (
+            get("id").filter(|id| !id.is_empty()),
+            get("type").filter(|kind| !kind.is_empty()),
+        ) else {
             continue;
         };
         seen.insert(id.clone());

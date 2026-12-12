@@ -1,0 +1,288 @@
+$ kb adr new Use a queue  # exit 0
+docs/decisions/0001-use-a-queue.md
+
+$ kb adr new Use a queue --tags a  # exit 0
+docs/decisions/0002-use-a-queue.md
+
+$ kb adr list  # exit 0
+0001  proposed     Use a queue
+0002  proposed     Use a queue
+
+$ kb adr list --json  # exit 0
+[{"id": "0001", "path": "docs/decisions/0001-use-a-queue.md", "status": "proposed", "title": "Use a queue"}, {"id": "0002", "path": "docs/decisions/0002-use-a-queue.md", "status": "proposed", "title": "Use a queue"}]
+
+$ kb adr status 1 accepted  # exit 0
+0001: proposed -> accepted
+
+$ kb adr status 1 superseded --by 2  # exit 0
+0001: accepted -> superseded
+
+$ kb adr status 2  # exit 0
+0002  proposed     Use a queue
+
+$ kb adr show 1  # exit 0
+---
+id: 0001
+title: "Use a queue"
+status: superseded
+created: "<TIME>"
+updated: "<TIME>"
+tags: []
+superseded_by: 0002
+---
+
+# Use a queue
+
+## Context
+
+What forces are at play? What is the decision about?
+
+## Decision
+
+What we will do.
+
+## Consequences
+
+What gets easier, what gets harder, what we now owe.
+
+## Alternatives considered
+
+-
+
+$ kb adr show 9  # exit 1
+--stderr--
+error: no adr matches '9'
+
+$ kb adr renumber 2  # exit 0
+0002 -> 0003: docs/decisions/0003-use-a-queue.md (update any references to 0002)
+
+$ kb adr task 1 T1  # exit 2
+--stderr--
+usage: kb adr [-h] <action> ...
+kb adr: error: argument <action>: invalid choice: 'task' (choose from 'new', 'list', 'show', 'status', 'renumber')
+
+$ kb docs new how-to Rotate keys  # exit 0
+docs/how-to/rotate-keys.md
+
+$ kb docs new how-to Rotate keys  # exit 1
+--stderr--
+error: docs/how-to/rotate-keys.md already exists
+
+$ kb docs new poem x  # exit 2
+--stderr--
+usage: kb docs new [-h] [--dir DIR] [--json]
+                   {tutorial,how-to,reference,explanation} title
+kb docs new: error: argument type: invalid choice: 'poem' (choose from 'tutorial', 'how-to', 'reference', 'explanation')
+
+$ kb docs new tutorial  # exit 2
+--stderr--
+usage: kb docs new [-h] [--dir DIR] [--json]
+                   {tutorial,how-to,reference,explanation} title
+kb docs new: error: the following arguments are required: title
+
+$ kb docs search rotate  # exit 0
+docs/how-to/rotate-keys.md:1  Rotate keys
+    # Rotate keys
+
+$ kb docs search rotate --json  # exit 0
+[{"line": 1, "path": "docs/how-to/rotate-keys.md", "score": 6, "snippet": "# Rotate keys", "title": "Rotate keys"}]
+
+$ kb docs search nothingmatches  # exit 0
+no matches
+
+$ kb docs search rotate --limit 1  # exit 0
+docs/how-to/rotate-keys.md:1  Rotate keys
+    # Rotate keys
+
+$ kb docs search  # exit 2
+--stderr--
+usage: kb docs search [-h] [--limit LIMIT] [--dir DIR] [--json]
+                      query [query ...]
+kb docs search: error: the following arguments are required: query
+
+$ kb docs check  # exit 0
+kb docs check
+
+  [todo] docs/tutorials: missing Diataxis directory
+  [todo] docs/reference: missing Diataxis directory
+  [todo] docs/explanation: missing Diataxis directory
+  [todo] docs/how-to/rotate-keys.md: not linked from any README index
+
+4 items need attention.
+
+$ kb docs check --json  # exit 0
+[{"issue": "missing Diataxis directory", "path": "docs/tutorials"}, {"issue": "missing Diataxis directory", "path": "docs/reference"}, {"issue": "missing Diataxis directory", "path": "docs/explanation"}, {"issue": "not linked from any README index", "path": "docs/how-to/rotate-keys.md"}]
+
+$ kb project status  # exit 0
+project: <TMP>/my-app
+  docs/tutorials: missing
+  docs/how-to: 1 page(s)
+  docs/reference: missing
+  docs/explanation: missing
+  specs: none
+  decisions: 2
+  ! no AGENTS.md -> kb agents init
+
+$ kb project init  # exit 0
+created docs/tutorials/.gitkeep
+created docs/how-to/.gitkeep
+created docs/reference/.gitkeep
+created docs/explanation/.gitkeep
+created docs/specs/README.md
+created docs/decisions/README.md
+created docs/README.md
+
+$ kb project init  # exit 0
+docs tree already in place
+
+$ kb project status --json  # exit 0
+{"agents": {"agents_md": false, "claude_md": false, "findings": [{"fix": "kb agents init", "issue": "no AGENTS.md"}, {"fix": "kb agents init --hook", "issue": "no SessionStart hook, so sessions only resume specs if the agent remembers to run `kb spec resume`"}, {"fix": "kb agents init --guard", "issue": "an agent can approve its own spec; nothing asks you first"}]}, "decisions": 2, "duplicate_ids": {}, "quadrants": {"explanation": 0, "how-to": 1, "reference": 0, "tutorials": 0}, "root": "<TMP>/my-app", "specs": {}}
+
+$ kb project bogus  # exit 2
+--stderr--
+usage: kb project [-h] [--dir DIR] [--json] {init,status}
+kb project: error: argument action: invalid choice: 'bogus' (choose from 'init', 'status')
+
+$ kb docs check  # exit 0
+kb docs check
+
+  [todo] docs/how-to/orphan.md: not linked from any README index
+  [todo] docs/how-to/rotate-keys.md: not linked from any README index
+  [todo] docs/reference/dup.md: not linked from any README index
+  [todo] docs/reference/dup.md: broken link: missing.md
+
+4 items need attention.
+
+$ kb docs check --json  # exit 0
+[{"issue": "not linked from any README index", "path": "docs/how-to/orphan.md"}, {"issue": "not linked from any README index", "path": "docs/how-to/rotate-keys.md"}, {"issue": "not linked from any README index", "path": "docs/reference/dup.md"}, {"issue": "broken link: missing.md", "path": "docs/reference/dup.md"}]
+
+$ kb project status --json  # exit 0
+{"agents": {"agents_md": false, "claude_md": false, "findings": [{"fix": "kb agents init", "issue": "no AGENTS.md"}, {"fix": "kb agents init --hook", "issue": "no SessionStart hook, so sessions only resume specs if the agent remembers to run `kb spec resume`"}, {"fix": "kb agents init --guard", "issue": "an agent can approve its own spec; nothing asks you first"}]}, "decisions": 2, "duplicate_ids": {}, "quadrants": {"explanation": 0, "how-to": 2, "reference": 1, "tutorials": 0}, "root": "<TMP>/my-app", "specs": {}}
+
+=== files ===
+
+### docs/README.md
+# Documentation
+
+Organised by [Diataxis](https://diataxis.fr/):
+
+- [tutorials/](tutorials/): learning-oriented lessons
+- [how-to/](how-to/): goal-oriented task guides
+- [reference/](reference/): facts to look up
+- [explanation/](explanation/): background and rationale
+- [specs/](specs/): what we are building next, and its progress
+- [decisions/](decisions/): why we chose what we chose
+
+### docs/decisions/0001-use-a-queue.md
+---
+id: 0001
+title: "Use a queue"
+status: superseded
+created: "<TIME>"
+updated: "<TIME>"
+tags: []
+superseded_by: 0002
+---
+
+# Use a queue
+
+## Context
+
+What forces are at play? What is the decision about?
+
+## Decision
+
+What we will do.
+
+## Consequences
+
+What gets easier, what gets harder, what we now owe.
+
+## Alternatives considered
+
+-
+
+### docs/decisions/0003-use-a-queue.md
+---
+id: 0003
+title: "Use a queue"
+status: proposed
+created: "<TIME>"
+updated: "<TIME>"
+tags: [a]
+---
+
+# Use a queue
+
+## Context
+
+What forces are at play? What is the decision about?
+
+## Decision
+
+What we will do.
+
+## Consequences
+
+What gets easier, what gets harder, what we now owe.
+
+## Alternatives considered
+
+-
+
+### docs/decisions/README.md
+# Decisions
+
+Architecture decision records: one file per significant choice, kept after it is made. Manage with `kb adr`.
+
+### docs/explanation/.gitkeep
+
+### docs/how-to/.gitkeep
+
+### docs/how-to/orphan.md
+---
+id: 2026-01-01-0001
+title: Orphan
+---
+
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+1. step
+
+### docs/how-to/rotate-keys.md
+# Rotate keys
+
+Use this guide to ...
+
+## Prerequisites
+
+## Steps
+
+1. 
+
+## Troubleshooting
+
+### docs/reference/.gitkeep
+
+### docs/reference/dup.md
+---
+id: 2026-01-01-0001
+title: Dup
+---
+see [gone](missing.md)
+
+### docs/specs/README.md
+# Specs
+
+One file per change, written before the code. Lifecycle: draft, approved, implementing, done. Manage with `kb spec`; start a session with `kb spec resume`.
+
+### docs/tutorials/.gitkeep
