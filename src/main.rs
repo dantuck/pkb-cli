@@ -178,12 +178,15 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
-    // what follows `--` is an argument, and what follows `bd` is bd's
-    let asks_help = *command != "bd"
-        && rest
-            .iter()
+    // what follows `--` is an argument, and what follows `bd` is bd's, except a help flag right
+    // after it
+    let asks_help = if *command == "bd" {
+        matches!(rest.first(), Some(&"-h" | &"--help"))
+    } else {
+        rest.iter()
             .take_while(|word| **word != "--")
-            .any(|word| matches!(*word, "-h" | "--help"));
+            .any(|word| matches!(*word, "-h" | "--help"))
+    };
     if let (true, Some(page)) = (asks_help, help::page(command, rest)) {
         return show(Some(page));
     }
