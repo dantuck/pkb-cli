@@ -58,6 +58,7 @@ class Scenario(KbTestCase):
         """JSON read by content: spacing, and the order of keys, are not what a script depends on. The Python
         kb's hint to install fzf is left out, as the Rust kb has its own picker, and so are trailing blank lines."""
         text = "\n".join(line for line in text.split("\n") if not line.startswith("(install fzf for an interactive picker"))
+        text = text.replace("  (install fzf for an interactive picker)", "")
         text = text.rstrip("\n") + "\n" if text.strip() else text
         def one(chunk):
             try:

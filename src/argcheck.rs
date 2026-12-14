@@ -72,6 +72,9 @@ fn fits(name: &str, spec: &Value, value: &str) -> Result<(), String> {
     if spec["int"] == true && value.trim().parse::<i64>().is_err() {
         return Err(format!("argument {name}: invalid int value: '{value}'"));
     }
+    if spec["float"] == true && value.trim().parse::<f64>().is_err() {
+        return Err(format!("argument {name}: invalid float value: '{value}'"));
+    }
     match spec["choices"].as_array() {
         Some(choices) if !choices.iter().any(|choice| choice == value) => {
             Err(invalid_choice(name, value, choices))

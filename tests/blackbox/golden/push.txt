@@ -1,0 +1,56 @@
+$ kb push  # exit 1
+--stderr--
+error: no upstream configured -- `git push -u <remote> <branch>` once to set one
+
+$ kb new how-to First --body text  # exit 0
+<TMP>/data/how-to/<NEWID>-first.md
+
+$ kb push  # exit 1
+--stderr--
+error: no upstream configured -- `git push -u <remote> <branch>` once to set one
+
+$ kb push  # exit 1
+--stderr--
+error: no upstream configured -- `git push -u <remote> <branch>` once to set one
+
+$ kb push  # exit 0
+up to date with origin/master
+
+$ kb new how-to Second --body text  # exit 0
+<TMP>/data/how-to/<NEWID>-second.md
+
+$ kb push  # exit 0
+pushing 1 commit(s) to origin/master...
+pushed -> origin/master
+
+$ kb push  # exit 0
+up to date with origin/master
+
+$ kb new how-to Third --body text  # exit 0
+<TMP>/data/how-to/<NEWID>-third.md
+
+$ kb push  # exit 1
+pushing 1 commit(s) to origin/master...
+--stderr--
+error: To <TMP>/remote.git
+ ! [rejected]        master -> master (fetch first)
+error: failed to push some refs to '<TMP>/remote.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+
+$ kb push  # exit 1
+pushing 1 commit(s) to origin/master...
+--stderr--
+error: fatal: '<TMP>/gone.git' does not appear to be a git repository
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+$ kb push extra  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: error: unrecognized arguments: extra

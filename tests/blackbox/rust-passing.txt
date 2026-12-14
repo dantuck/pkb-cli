@@ -45,3 +45,4 @@ tests.blackbox.test_coverage
 tests.blackbox.test_parity_core
 tests.blackbox.test_parity_notes
 tests.blackbox.test_parity_projects
+tests.blackbox.test_parity_tools

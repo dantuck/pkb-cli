@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use chrono::{DateTime, FixedOffset, Local, NaiveDateTime, TimeDelta};
+use chrono::{DateTime, FixedOffset, Local, NaiveDate, NaiveDateTime, TimeDelta};
 use regex::Regex;
 use serde_json::{Map, Value};
 
@@ -33,7 +33,11 @@ pub fn bd(root: &Path, args: &[&str]) -> Result<String, String> {
 pub fn time(value: Option<&Value>) -> Option<Time> {
     let text = value?.as_str().filter(|text| !text.is_empty())?;
     DateTime::parse_from_rfc3339(text).ok().or_else(|| {
-        let naive: NaiveDateTime = text.parse().ok()?;
+        let naive: NaiveDateTime = text.parse().ok().or_else(|| {
+            NaiveDate::parse_from_str(text, "%Y-%m-%d")
+                .ok()?
+                .and_hms_opt(0, 0, 0)
+        })?;
         Some(naive.and_local_timezone(Local).earliest()?.fixed_offset())
     })
 }
@@ -242,6 +246,13 @@ mod tests {
 
     fn at(text: &str) -> Time {
         DateTime::parse_from_rfc3339(text).unwrap()
+    }
+
+    #[test]
+    fn a_date_with_no_time_is_midnight_local() {
+        let when = time(Some(&json!("2099-01-01"))).expect("a date is a time");
+        assert_eq!(when.naive_local().to_string(), "2099-01-01 00:00:00");
+        assert!(time(Some(&json!("soon"))).is_none());
     }
 
     #[test]
