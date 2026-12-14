@@ -5,10 +5,13 @@ kb wherever it differs. To record or re-record, run with the Python kb and `KB_G
 read the diff: a recording is only as right as the kb that made it.
 """
 import difflib
+import http.client
 import json
 import os
 import re
+import socket
 import subprocess
+import time
 from datetime import datetime, timedelta, timezone
 
 from .harness import KbTestCase, kb_argv
@@ -110,6 +113,7 @@ class Scenario(KbTestCase):
         text = re.sub(r'(failed to reach memos API at \w+://\S+?/api/v1/memos) [^"]*', r"\1: <REASON>", text)
         text = re.sub(r"(?m)^(error: unexpected [^\n:]*(?:response|output)): .*$", r"\1: <REASON>", text)
         text = re.sub(r'(unexpected [^":]*(?:response|output)): [^"]*', r"\1: <REASON>", text)
+        text = re.sub(r'"pkb-cli [^"]*"', '"<UPDATE STATE>"', text)
         text = text.replace(", fzf (`fzf`)", "")
         return re.sub(r"(?m)^\d+ items? needs? attention\.$", "<N> need attention.", text)
 
@@ -147,3 +151,36 @@ class Scenario(KbTestCase):
         if got != want:
             diff = "\n".join(difflib.unified_diff(want.split("\n"), got.split("\n"), "python", "this kb", lineterm="", n=2))
             self.fail(f"{name} differs from the recording:\n{diff[:6000]}")
+
+
+class WebScenario(Scenario):
+    """A scenario whose steps are requests to `kb web`: what it answers, and the files that changed after."""
+
+    def serve(self, *, env=None):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.port = sock.getsockname()[1]
+        server = subprocess.Popen([*kb_argv(), "web", "--port", str(self.port), "--no-open"], cwd=self.root,
+                                  env={**self.env, **(env or {})}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(server.wait, 10)
+        self.addCleanup(server.terminate)
+        for _ in range(100):
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+                conn.request("GET", "/api/health")
+                conn.getresponse().read()
+                return
+            except OSError:
+                time.sleep(0.1)
+        self.fail("kb web didn't start")
+
+    def call(self, method, path, body=None, raw=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        data = raw if raw is not None else (None if body is None else json.dumps(body))
+        conn.request(method, path, body=data, headers=headers or {})
+        res = conn.getresponse()
+        text = res.read().decode("utf-8", "replace")
+        conn.close()
+        shown = self.canonical(text) if text.strip().startswith(("{", "[")) else f"<{len(text)} bytes of {res.getheader('Content-Type')}>\n"
+        sent = "" if body is None and raw is None else " " + (raw if raw is not None else json.dumps(body, sort_keys=True))
+        self.log.append(f"{method} {path}{sent}  # {res.status}\n{shown}")

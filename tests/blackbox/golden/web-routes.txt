@@ -1,0 +1,455 @@
+$ kb index  # exit 0
+index: 3 added, 0 updated, 0 pruned, 0 unchanged
+
+GET /api/health  # 200
+{"ok": true, "root": "<TMP>/data"}
+
+GET /api/tags  # 200
+{"tags": []}
+
+GET /api/feed  # 200
+{"items": [{"created": "<TIME>", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "body", "tags": [], "title": "Entry 0", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "tags": [], "title": "Entry 1", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0003", "path": "inbox/2026-01-01-0003-a-thought.md", "snippet": "text", "tags": [], "title": "a thought", "type": "inbox", "updated": "<TIME>"}], "next": null}
+
+GET /api/feed?limit=1  # 200
+{"items": [{"created": "<TIME>", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "body", "tags": [], "title": "Entry 0", "type": "how-to", "updated": "<TIME>"}], "next": "<TIME>"}
+
+GET /api/feed?limit=x  # 500
+{"error": "invalid limit 'x'"}
+
+GET /api/entries  # 200
+{"items": [{"id": "2026-01-01-0003", "title": "a thought", "type": "inbox"}, {"id": "2026-01-01-0002", "title": "Entry 1", "type": "how-to"}, {"id": "2026-01-01-0001", "title": "Entry 0", "type": "how-to"}]}
+
+GET /api/entries?type=how-to  # 200
+{"items": [{"id": "2026-01-01-0003", "title": "a thought", "type": "inbox"}, {"id": "2026-01-01-0002", "title": "Entry 1", "type": "how-to"}, {"id": "2026-01-01-0001", "title": "Entry 0", "type": "how-to"}]}
+
+GET /api/entries?type=bogus  # 200
+{"items": [{"id": "2026-01-01-0003", "title": "a thought", "type": "inbox"}, {"id": "2026-01-01-0002", "title": "Entry 1", "type": "how-to"}, {"id": "2026-01-01-0001", "title": "Entry 0", "type": "how-to"}]}
+
+GET /api/entries?tag=nope  # 200
+{"items": [{"id": "2026-01-01-0003", "title": "a thought", "type": "inbox"}, {"id": "2026-01-01-0002", "title": "Entry 1", "type": "how-to"}, {"id": "2026-01-01-0001", "title": "Entry 0", "type": "how-to"}]}
+
+GET /api/entries/2026-01-01-0001  # 200
+{"body": "\nbody\n", "frontmatter": {"created": "<TIME>", "extension": null, "id": "2026-01-01-0001", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "Entry 0", "type": "how-to", "updated": "<TIME>"}, "id": "2026-01-01-0001", "path": "how-to/e0.md", "readonly": null}
+
+GET /api/entries/missing  # 404
+{"error": "no entry with id 'missing'"}
+
+GET /api/entries/2026-01-01-0001/links  # 200
+{"backlinks": [], "forward": [], "id": "2026-01-01-0001", "path": "how-to/e0.md"}
+
+GET /api/entries/missing/links  # 404
+{"error": "no entry with id 'missing'"}
+
+GET /api/search  # 400
+{"error": "missing ?q="}
+
+GET /api/search?q=  # 400
+{"error": "missing ?q="}
+
+GET /api/search?q=entry  # 200
+{"items": [{"excerpt": "body", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "body", "title": "Entry 0", "type": "how-to"}, {"excerpt": "body", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "title": "Entry 1", "type": "how-to"}]}
+
+GET /api/search?q=entry&type=how-to  # 200
+{"items": [{"excerpt": "body", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "body", "title": "Entry 0", "type": "how-to"}, {"excerpt": "body", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "title": "Entry 1", "type": "how-to"}]}
+
+GET /api/search?q=entry&mode=keyword  # 200
+{"items": [{"excerpt": "body", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "body", "title": "Entry 0", "type": "how-to"}, {"excerpt": "body", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "title": "Entry 1", "type": "how-to"}]}
+
+GET /api/search?q=%22unterminated  # 200
+{"items": []}
+
+GET /api/search?q=entry&limit=x  # 200
+{"items": [{"excerpt": "body", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "body", "title": "Entry 0", "type": "how-to"}, {"excerpt": "body", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "title": "Entry 1", "type": "how-to"}]}
+
+POST /api/capture {}  # 400
+{"error": "empty"}
+
+POST /api/capture {"text": ""}  # 400
+{"error": "empty"}
+
+POST /api/capture {"text": "  "}  # 400
+{"error": "empty"}
+
+POST /api/capture {"text": "a captured thought"}  # 201
+{"path": "journal/2026/12/<TODAY>.md", "time": "<HM>"}
+
+POST /api/capture {not json  # 400
+{"error": "empty"}
+
+POST /api/entries {}  # 400
+{"error": "title is required"}
+
+POST /api/entries {"type": "how-to"}  # 400
+{"error": "title is required"}
+
+POST /api/entries {"title": "x", "type": "bogus"}  # 400
+{"error": "type must be one of ['tutorial', 'how-to', 'reference', 'explanation']"}
+
+POST /api/entries {"body": "text", "tags": ["a", "b"], "title": "From the web", "type": "how-to"}  # 201
+{"id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md"}
+
+POST /api/entries {"tags": "notalist", "title": "From the web", "type": "how-to"}  # 201
+{"id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md"}
+
+PATCH /api/entries/2026-01-01-0001/tags {"add": ["x"]}  # 200
+{"tags": ["x"]}
+
+PATCH /api/entries/2026-01-01-0001/tags {"remove": ["x"]}  # 200
+{"tags": ["x"]}
+
+PATCH /api/entries/2026-01-01-0001/tags {}  # 200
+{"tags": ["x"]}
+
+PATCH /api/entries/missing/tags {"add": ["x"]}  # 404
+{"error": "no entry with id 'missing'"}
+
+PATCH /api/entries/2026-01-01-0001/tags {"add": "x"}  # 200
+{"tags": ["x"]}
+
+PATCH /api/entries/2026-01-01-0001/links {"add": ["2026-01-01-0002"]}  # 200
+{"links": ["2026-01-01-0002"]}
+
+PATCH /api/entries/2026-01-01-0001/links {"add": ["nothing"]}  # 400
+{"error": "unknown id(s), not found in this repo: nothing"}
+
+PATCH /api/entries/2026-01-01-0001/links {"remove": ["2026-01-01-0002"]}  # 200
+{"links": ["2026-01-01-0002"]}
+
+PATCH /api/entries/2026-01-01-0001 {"body": "new body"}  # 200
+{"body": "new body", "title": "Entry 0"}
+
+PATCH /api/entries/2026-01-01-0001 {"title": "New title"}  # 200
+{"body": "\nnew body", "title": "New title"}
+
+PATCH /api/entries/2026-01-01-0001 {}  # 200
+{"body": "\nnew body", "title": "New title"}
+
+PATCH /api/entries/missing {"body": "x"}  # 404
+{"error": "no entry with id 'missing'"}
+
+PATCH /api/entries/2026-01-01-0001 [1]  # 200
+{"body": "\nnew body", "title": "New title"}
+
+GET /api/inbox  # 200
+{"items": [{"age_days": 347, "created": "<TIME>", "id": "2026-01-01-0003", "name": "2026-01-01-0003-a-thought.md", "title": "a thought"}]}
+
+POST /api/inbox/2026-01-01-0003/promote {"type": "how-to"}  # 200
+{"message": "promoted -> how-to/2026-01-01-0003-a-thought.md"}
+
+POST /api/inbox/missing/promote {"type": "how-to"}  # 404
+{"error": "no inbox item with id 'missing'"}
+
+POST /api/inbox/2026-01-01-0003/promote {}  # 400
+{"error": "type must be one of ['tutorial', 'how-to', 'reference', 'explanation']"}
+
+POST /api/inbox/2026-01-01-0003/redirect {"to": "2026-01-01-0002"}  # 404
+{"error": "no inbox item with id '2026-01-01-0003'"}
+
+DELETE /api/inbox/missing  # 404
+{"error": "no inbox item with id 'missing'"}
+
+DELETE /api/inbox/2026-01-01-0003  # 404
+{"error": "no inbox item with id '2026-01-01-0003'"}
+
+GET /api/inbox  # 200
+{"items": []}
+
+GET /api/todo  # 200
+{"items": []}
+
+GET /api/todo?all=1  # 200
+{"items": []}
+
+POST /api/todo {}  # 400
+{"error": "missing title"}
+
+POST /api/todo {"due": "2099-01-01", "title": "Do it"}  # 201
+{"message": "Created kb-1"}
+
+PATCH /api/todo/kb-1 {"title": "Renamed"}  # 400
+{"error": "nothing to update"}
+
+PATCH /api/todo/kb-9 {"title": "x"}  # 400
+{"error": "nothing to update"}
+
+PATCH /api/todo/kb-1 {}  # 400
+{"error": "nothing to update"}
+
+GET /api/todo/kb-1/deps  # 200
+{"blocked_by": [], "blocks": []}
+
+POST /api/todo/kb-1/deps {"direction": "blocked_by", "target": "kb-2"}  # 400
+{"error": "need target_id and direction ('blocked_by' or 'blocks')"}
+
+POST /api/todo/kb-1/deps {}  # 400
+{"error": "need target_id and direction ('blocked_by' or 'blocks')"}
+
+POST /api/todo/kb-1/deps {"direction": "sideways", "target": "kb-2"}  # 400
+{"error": "need target_id and direction ('blocked_by' or 'blocks')"}
+
+DELETE /api/todo/kb-1/deps/kb-2  # 400
+{"error": "need ?direction=blocked_by or ?direction=blocks"}
+
+POST /api/todo/kb-1/snooze {"until": "2099-01-01"}  # 200
+{"message": "ok kb-1"}
+
+POST /api/todo/kb-1/snooze {}  # 400
+{"error": "missing until"}
+
+POST /api/todo/kb-1/unsnooze {}  # 200
+{"message": "ok kb-1"}
+
+POST /api/todo/kb-1/close {}  # 200
+{"message": "ok kb-1"}
+
+POST /api/todo/kb-1/comment {"text": "hi"}  # 200
+{"message": ""}
+
+POST /api/todo/kb-1/comment {}  # 400
+{"error": "missing text"}
+
+POST /api/todo/kb-1/bogus {}  # 404
+{"error": "unknown action 'bogus'"}
+
+DELETE /api/todo/kb-9  # 400
+{"error": "confirmation required"}
+
+POST /api/index {}  # 200
+{"ok": true, "output": "index: 0 added, 0 updated, 0 pruned, 6 unchanged"}
+
+POST /api/validate {}  # 200
+{"ok": false, "output": "validate: 1 error(s) found\n\n  reference/e1.md: type 'how-to' must live under 'how-to/', found in 'reference/'"}
+
+GET /api/doctor  # 200
+{"ok": false, "output": "kb doctor\n\n  [ok]   search index is current (6 files)\n  [ok]   no promoted entries are stale relative to their source\n  [ok]   auto-commit excludes (fts.db, entry locks) are in place\n  [ok]   data repo is clean (auto-commit is keeping up)\n  [ok]   cursors.json looks sane\n  [ok]   config.yml looks sane\n  [ok]   pkb-cli 0.29.2 (run `kb update` to check for a newer release)\n  [todo] frontmatter validation is failing\n           kb validate\n  [todo] no pre-commit hook installed\n           kb setup\n  [todo] no local bd store\n           kb setup\n\nOptional\n  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)\n           kb remind install\n  [opt]  gh CLI not found -- only needed for kb sync github\n           brew install gh && gh auth login\n  [opt]  glab CLI not found -- only needed for kb sync gitlab\n           brew install glab && glab auth login\n  [opt]  rg not found -- only needed for zero-setup search\n           brew install ripgrep\n\n3 items need attention."}
+
+GET /api/admin/triage  # 200
+{"ok": true, "output": "triage: inbox is empty"}
+
+GET /api/admin/journal-months  # 200
+{"months": ["2026-12"]}
+
+POST /api/admin/rollup {}  # 200
+{"ok": false, "output": "error: no journal entries found for 2026-11"}
+
+POST /api/admin/rollup {"month": "2026-01"}  # 200
+{"ok": false, "output": "error: no journal entries found for 2026-01"}
+
+POST /api/admin/rollup {"month": "bogus"}  # 400
+{"error": "month must be YYYY-MM"}
+
+GET /api/admin/config  # 200
+{"editor": "true", "saved": "", "source": "env"}
+
+PATCH /api/admin/config {"editor": "vim"}  # 200
+{"editor": "true", "saved": "vim", "source": "env"}
+
+PATCH /api/admin/config {"editor": 3}  # 200
+{"editor": "true", "saved": "", "source": "env"}
+
+PATCH /api/admin/config {"bogus": 1}  # 200
+{"editor": "true", "saved": "", "source": "env"}
+
+PATCH /api/admin/config {}  # 200
+{"editor": "true", "saved": "", "source": "env"}
+
+GET /api/admin/config  # 200
+{"editor": "true", "saved": "", "source": "env"}
+
+GET /api/admin/status  # 200
+{"busy": false, "inbox_count": 0, "needs_attention": true, "ok": ["search index is current (6 files)", "no promoted entries are stale relative to their source", "auto-commit excludes (fts.db, entry locks) are in place", "data repo is clean (auto-commit is keeping up)", "cursors.json looks sane", "config.yml looks sane", "<UPDATE STATE>"], "push": {"ahead": null, "behind": null, "is_git": true, "upstream": null}, "root": "<TMP>/data", "sources": ["beads", "github", "gitlab", "memos"], "todo": ["frontmatter validation is failing -- run `kb validate`", "no pre-commit hook installed -- run `kb setup`", "no local bd store -- run `kb setup`", "TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop notification when a TODO with a due date comes due", "gh CLI not found -- `brew install gh` (+ `gh auth login`) if you want kb sync github", "glab CLI not found -- `brew install glab` (+ `glab auth login`) if you want kb sync gitlab", "rg not found -- only needed for zero-setup search -- run `brew install ripgrep`"], "todo_open_count": 0, "version": "0.29.2"}
+
+GET /api/admin/reminders  # 200
+{"detail": "not installed", "healthy": false, "installed": false, "interval_minutes": null, "kind": "launchd", "message": "TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop notification when a TODO with a due date comes due", "notifier": {"allowed": false, "app_built": false, "authorization": null, "terminal_notifier": false}, "running": false, "supported": true}
+
+POST /api/admin/reminders/bogus {}  # 404
+{"error": "no such reminders action: bogus"}
+
+POST /api/admin/reminders/install {"interval_minutes": 0}  # 400
+{"error": "interval_minutes must be between 1 and 10080"}
+
+POST /api/admin/reminders/install {"interval_minutes": "x"}  # 400
+{"error": "interval_minutes must be between 1 and 10080"}
+
+GET /api/admin/services  # 200
+{"kind": "launchd", "remind": {"detail": "not installed", "installed": false, "running": false}, "supported": true, "sync": {"detail": "not installed", "installed": false, "running": false}, "web": {"detail": "not installed", "installed": false, "running": false}}
+
+POST /api/admin/services/bogus/install {}  # 404
+{"error": "no such service action: bogus install"}
+
+POST /api/admin/services/web/bogus {}  # 404
+{"error": "no such service action: web bogus"}
+
+POST /api/admin/services/sync/install {"interval_minutes": 0}  # 400
+{"error": "interval_minutes must be between 1 and 10080"}
+
+POST /api/admin/services/sync/install {"interval_minutes": "x"}  # 400
+{"error": "interval_minutes must be between 1 and 10080"}
+
+GET /api/folders  # 200
+{"ignored": [], "items": []}
+
+POST /api/folders {}  # 400
+{"error": "give a full path, or one starting with ~/"}
+
+POST /api/folders {"path": "/nonexistent"}  # 400
+{"error": "not a directory: /nonexistent"}
+
+POST /api/folders/scan {}  # 400
+{"error": "give a full path, or one starting with ~/"}
+
+POST /api/folders/scan {"path": "/nonexistent"}  # 400
+{"error": "give a full path, or one starting with ~/"}
+
+POST /api/folders/ignore {}  # 400
+{"error": "give a full path, or one starting with ~/"}
+
+POST /api/folders/unignore {}  # 400
+{"error": "give a full path, or one starting with ~/"}
+
+DELETE /api/folders/nothing  # 400
+{"error": "no folder named 'nothing'"}
+
+GET /api/folders/nothing  # 404
+{"error": "no folder named 'nothing'"}
+
+GET /api/folders/nothing/page  # 404
+{"error": "no folder named 'nothing'"}
+
+GET /api/folders/nothing/file  # 404
+{"error": "not found"}
+
+POST /api/folders/nothing/open {}  # 404
+{"error": "no folder named 'nothing'"}
+
+GET /api/nothing  # 404
+{"error": "not found"}
+
+POST /api/health {}  # 404
+{"error": "no route for POST /api/health"}
+
+DELETE /api/entries/2026-01-01-0001  # 404
+{"error": "no route for DELETE /api/entries/2026-01-01-0001"}
+
+GET /api/entries/2026-01-01-0001  # 200
+{"body": "\nnew body", "frontmatter": {"created": "<TIME>", "extension": null, "id": "2026-01-01-0001", "links": ["2026-01-01-0002"], "source": "manual", "source_id": null, "tags": ["x"], "title": "New title", "type": "how-to", "updated": "<TIME>"}, "id": "2026-01-01-0001", "path": "how-to/e0.md", "readonly": null}
+
+GET /api/feed  # 200
+{"items": [{"created": "<TIME>", "id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md", "snippet": "", "tags": [], "title": "From the web", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md", "snippet": "text", "tags": ["a", "b"], "title": "From the web", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "<NEWID>", "path": "journal/2026/12/<TODAY>.md", "snippet": "- <HM>  a captured thought", "tags": [], "title": "<TODAY>", "type": "journal", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "tags": [], "title": "Entry 1", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "new body", "tags": ["x"], "title": "New title", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0003", "path": "how-to/2026-01-01-0003-a-thought.md", "snippet": "text", "tags": [], "title": "a thought", "type": "how-to", "updated": "<TIME>"}], "next": null}
+
+=== files ===
+
+### .pkb/config.yml
+semantic:
+  enabled: false
+
+### .pkb/entry-new.lock
+
+### .pkb/health/web.json
+{"last_success": null, "runs": [{"errors": ["invalid limit 'x'"], "ok": false, "time": "<TIME>"}]}
+
+### how-to/2026-01-01-0003-a-thought.md
+---
+id: 2026-01-01-0003
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "a thought"
+---
+
+text
+
+### how-to/<NEWID>-from-the-web.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: [a, b]
+links: []
+title: "From the web"
+---
+
+# From the web
+
+text
+
+### how-to/<NEWID>-from-the-web.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "From the web"
+---
+
+# From the web
+
+
+### how-to/e0.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: [x]
+links: [2026-01-01-0002]
+title: "New title"
+---
+
+new body
+### how-to/e0.md.lock
+
+### journal/2026/12/<TODAY>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: []
+links: []
+title: "<TODAY>"
+---
+
+# <TODAY>
+
+- <HM>  a captured thought
+
+### reference/e1.md
+---
+id: 2026-01-01-0002
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "Entry 1"
+---
+
+body
+
+$ kb search entry  # exit 0
+[how-to     ] 2026-01-01-0002  Entry 1
+    reference/e1.md
