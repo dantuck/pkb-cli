@@ -126,3 +126,51 @@ class DoctorScenario(Scenario):
             self.step(*args)
         self.tree()
         self.check("doctor-no-git")
+
+
+FAILING = """
+mode = os.environ.get("FAKE_MODE", "ok")
+if mode == "fail":
+    sys.stderr.write("it broke: no network\\n")
+    sys.exit(1)
+elif mode == "junk":
+    print("this is not json")
+elif mode == "empty":
+    print("[]")
+elif mode == "object":
+    print(json.dumps({"beads": [{"id": "b-1", "title": "A bead", "status": "open", "updated_at": "2026-01-02T00:00:00Z"}]}))
+else:
+    print(json.dumps([{"id": 7, "number": 7, "iid": 7, "title": "An issue", "state": "open", "body": "text",
+                       "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z",
+                       "html_url": "https://example.invalid/7", "web_url": "https://example.invalid/7",
+                       "labels": [], "user": {"login": "me"}, "author": {"username": "me"}}]))
+"""
+
+
+class SyncErrorsScenario(Scenario):
+    def test_what_the_sources_say_when_their_tools_fail(self):
+        self.entry("how-to/a.md", "2026-01-01-0001")
+        for tool in ("gh", "glab", "bd"):
+            self.fake(tool, FAILING)
+        self.env.update(PKB_GITHUB_REPO="me/app", PKB_GITLAB_PROJECT="me/app", PKB_BEADS_DIR=self.root)
+        for source in ("github", "gitlab", "beads"):
+            for mode in ("fail", "junk", "empty", "ok", "object", "ok") if source == "beads" else ("fail", "junk", "empty", "ok"):
+                self.note(f"{source} {mode}")
+                self.step("sync", source, env={"FAKE_MODE": mode})
+        self.step("sync", "all", env={"FAKE_MODE": "fail"})
+        self.step("sync", "all", env={"FAKE_MODE": "ok"})
+        self.step("doctor", env={"FAKE_MODE": "fail"})
+        self.step("report")
+        self.tree(skip=(".git",))
+        self.check("sync-errors")
+
+    def test_memos_that_cannot_be_reached(self):
+        self.entry("how-to/a.md", "2026-01-01-0001")
+        for url in ("http://127.0.0.1:9", "not a url", "gopher://127.0.0.1:9", "http://127.0.0.1:9/"):
+            self.note(url)
+            self.step("sync", "memos", env={"PKB_MEMOS_URL": url, "PKB_MEMOS_TOKEN": "t"})
+        self.step("sync", "memos", env={"PKB_MEMOS_URL": "http://127.0.0.1:9"})
+        self.step("sync", "memos")
+        self.step("sync", "all", env={"PKB_MEMOS_URL": "http://127.0.0.1:9", "PKB_MEMOS_TOKEN": "t"})
+        self.tree(skip=(".git",))
+        self.check("sync-memos-errors")

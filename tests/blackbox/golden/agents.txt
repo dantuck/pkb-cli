@@ -218,23 +218,4 @@ The spec holds the plan; TODOs hold the work and its status. Use both.
 <!-- kb:end -->
 
 ### .claude/settings.json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v kb >/dev/null 2>&1 && kb spec resume --quiet || true"
-          }
-        ]
-      }
-    ]
-  },
-  "permissions": {
-    "ask": [
-      "Bash(kb spec status * approved*)",
-      "Bash(kb spec * --force*)"
-    ]
-  }
-}
+{"hooks": {"SessionStart": [{"hooks": [{"command": "command -v kb >/dev/null 2>&1 && kb spec resume --quiet || true", "type": "command"}]}]}, "permissions": {"ask": ["Bash(kb spec status * approved*)", "Bash(kb spec * --force*)"]}}

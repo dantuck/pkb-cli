@@ -1,0 +1,141 @@
+# github fail
+
+$ kb sync github  # exit 1
+--- sync: github ---
+error: gh api failed: it broke: no network
+index: 1 added, 0 updated, 0 pruned, 0 unchanged
+
+# github junk
+
+$ kb sync github  # exit 1
+--- sync: github ---
+error: unexpected gh api response: <REASON>"beads": {"last_timestamp": "<TIME>"}, "github": {"last_updated_after": "<TIME>"}, "gitlab": {"last_updated_after": "<TIME>"}}
+
+### .pkb/health/sync-beads.json
+{"last_success": "<TIME>", "runs": [{"errors": ["'bd' failed: it broke: no network"], "ok": false, "time": "<TIME>"}, {"errors": ["unexpected 'bd' output: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": ["'bd' failed: it broke: no network"], "ok": false, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}]}
+
+### .pkb/health/sync-github.json
+{"last_success": "<TIME>", "runs": [{"errors": ["gh api failed: it broke: no network"], "ok": false, "time": "<TIME>"}, {"errors": ["unexpected gh api response: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": ["gh api failed: it broke: no network"], "ok": false, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}]}
+
+### .pkb/health/sync-gitlab.json
+{"last_success": "<TIME>", "runs": [{"errors": ["glab api failed: it broke: no network"], "ok": false, "time": "<TIME>"}, {"errors": ["unexpected glab api response: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}, {"errors": ["glab api failed: it broke: no network"], "ok": false, "time": "<TIME>"}, {"errors": [], "ok": true, "time": "<TIME>"}]}
+
+### how-to/a.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "A note"
+---
+
+body
+
+### inbox/<NEWID>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: inbox
+extension: inbox
+source: github
+source_id: 7
+tags: []
+links: [<NEWID>]
+title: "An issue"
+---
+
+Synced from GitHub (see [<NEWID>]).
+
+text
+
+[GitHub issue](https://example.invalid/7)
+
+### inbox/<NEWID>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: inbox
+extension: inbox
+source: gitlab
+source_id: 7
+tags: []
+links: [<NEWID>]
+title: "An issue"
+---
+
+Synced from GitLab (see [<NEWID>]).
+
+
+
+[GitLab issue](https://example.invalid/7)
+
+### sources/beads/<NEWID>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: source
+extension: source
+source: beads
+source_id: 7
+tags: []
+links: []
+title: "An issue"
+---
+
+text
+### sources/beads/<NEWID>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: source
+extension: source
+source: beads
+source_id: b-1
+tags: []
+links: []
+title: "A bead"
+---
+
+
+### sources/github/<NEWID>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: source
+extension: source
+source: github
+source_id: 7
+tags: []
+links: []
+title: "An issue"
+---
+
+text
+
+[GitHub issue](https://example.invalid/7)
+
+### sources/gitlab/<NEWID>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: source
+extension: source
+source: gitlab
+source_id: 7
+tags: []
+links: []
+title: "An issue"
+---
+
+[GitLab issue](https://example.invalid/7)
