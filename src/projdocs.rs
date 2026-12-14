@@ -117,8 +117,8 @@ fn pages(root: &Path) -> Vec<PathBuf> {
                 _ => {}
             }
         }
-        // folders stay in the order the filesystem lists them, as in Python's os.walk
         files.sort();
+        dirs.sort();
         found.extend(files);
         pending.extend(dirs.into_iter().rev());
     }
