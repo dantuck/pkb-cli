@@ -86,6 +86,8 @@ class Scenario(KbTestCase):
         text = "\n".join(self.log)
         text = text.replace(self.tmp, "<TMP>")
         text = text.replace("rg/fzf not found", "rg not found").replace("brew install ripgrep fzf", "brew install ripgrep")
+        # which release this is, and whether a checkout of it is behind its remote, depends on where it runs
+        text = re.sub(r"(?m)^(\s+\[ok\]\s+)pkb-cli .*$", r"\1<UPDATE STATE>", text)
         text = text.replace(" (install fzf and run from a terminal for a picker)", " (run from a terminal for a picker)")
         text = re.sub(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(\+00:00|Z)?", "<TIME>", text)
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")

@@ -31,7 +31,8 @@ _NUMBERED_RE = re.compile(r"^\d{4}-")
 
 def _docs(root):
     base = os.path.join(root, specs.DOCS_DIR)
-    for dirpath, _, names in os.walk(base):
+    for dirpath, dirs, names in os.walk(base):
+        dirs.sort()  # the same order on every filesystem
         for name in sorted(names):
             if name.endswith(".md"):
                 yield os.path.join(dirpath, name)

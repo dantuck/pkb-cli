@@ -139,7 +139,7 @@ kb doctor
   [ok]   data repo is clean (auto-commit is keeping up)
   [ok]   cursors.json looks sane
   [ok]   config.yml looks sane
-  [ok]   pkb-cli 0.29.2 (run `kb update` to check for a newer release)
+  [ok]   <UPDATE STATE>
   [todo] frontmatter validation is failing
            kb validate
   [todo] no pre-commit hook installed
