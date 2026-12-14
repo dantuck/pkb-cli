@@ -129,9 +129,10 @@ its reason, such as the fzf pickers (R10), `migrate`, `update` and meaning searc
 only runs on one OS is checked on that OS in CI. The gap list is reported by file, and the aim is
 an empty list apart from the named differences.
 
-Where it stands: 17 scenarios replay about 1,500 commands and requests against recordings made by the
-Python `kb`, and the suite reaches 82% of its lines (87% without the three files below). The scenarios
-found 12 bugs in the Python `kb`, fixed in both, and 6 gaps in the Rust one. What the suite still does
+Where it stands: 20 scenarios replay about 590 commands and requests against recordings made by the
+Python `kb`, and the suite reaches 82% of its lines (88% without `migrate`, `updater` and `semantic`).
+The scenarios found a dozen crashes and wrong answers in the Python `kb`, fixed in both, and a handful
+of gaps in the Rust one. What the suite still does
 not reach, and why:
 
 | Python code | Why it is not compared |
