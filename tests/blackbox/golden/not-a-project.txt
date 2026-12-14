@@ -15,7 +15,7 @@ kb docs check
   [todo] docs/reference: missing Diataxis directory
   [todo] docs/explanation: missing Diataxis directory
 
-4 items need attention.
+<N> need attention.
 
 $ kb project status  # exit 0
 project: <TMP>/elsewhere
@@ -56,7 +56,7 @@ kb agents check
   [todo] an agent can approve its own spec; nothing asks you first
            kb agents init --guard
 
-3 items need attention.
+<N> need attention.
 
 $ kb agents init  # exit 0
 created AGENTS.md

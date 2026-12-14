@@ -4,7 +4,7 @@ kb agents check
   [todo] no AGENTS.md
            kb agents init
 
-1 item needs attention.
+<N> need attention.
 
 $ kb agents check --json  # exit 0
 {"agents_md": false, "claude_md": false, "findings": [{"fix": "kb agents init", "issue": "no AGENTS.md"}]}
@@ -33,7 +33,7 @@ kb agents check
   [todo] CLAUDE.md does not import AGENTS.md, so the two can drift apart
            kb agents init --link
 
-1 item needs attention.
+<N> need attention.
 
 $ kb agents init  # exit 0
 CLAUDE.md exists without an @AGENTS.md import; rerun with --link to add one
@@ -160,7 +160,7 @@ kb agents check
   [todo] AGENTS.md has no kb workflow block
            kb agents init
 
-1 item needs attention.
+<N> need attention.
 
 $ kb agents init  # exit 0
 updated kb block in AGENTS.md
@@ -171,7 +171,7 @@ kb agents check
   [todo] no CLAUDE.md: recent Claude Code reads AGENTS.md as a fallback, older versions and some sessions do not
            kb agents init
 
-1 item needs attention.
+<N> need attention.
 
 $ kb agents check --json  # exit 0
 {"agents_md": true, "claude_md": false, "findings": [{"fix": "kb agents init", "issue": "no CLAUDE.md: recent Claude Code reads AGENTS.md as a fallback, older versions and some sessions do not"}]}

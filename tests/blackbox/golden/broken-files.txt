@@ -157,7 +157,7 @@ Optional
   [opt]  rg not found -- only needed for zero-setup search
            brew install ripgrep
 
-3 items need attention.
+<N> need attention.
 
 === files ===
 

@@ -29,7 +29,7 @@ Optional
   [opt]  rg not found -- only needed for zero-setup search
            brew install ripgrep
 
-9 items need attention.
+<N> need attention.
 
 $ kb triage  # exit 0
 triage: inbox is empty
@@ -72,7 +72,7 @@ Optional
   [opt]  rg not found -- only needed for zero-setup search
            brew install ripgrep
 
-6 items need attention.
+<N> need attention.
 
 $ kb doctor  # exit 1
 kb doctor
@@ -102,7 +102,7 @@ Optional
   [opt]  rg not found -- only needed for zero-setup search
            brew install ripgrep
 
-6 items need attention.
+<N> need attention.
 
 $ kb config  # exit 2
 --stderr--

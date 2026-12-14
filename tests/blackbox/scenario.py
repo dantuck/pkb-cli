@@ -82,10 +82,29 @@ class Scenario(KbTestCase):
                 with open(path, encoding="utf-8", errors="replace") as f:
                     self.log.append(f"### {os.path.relpath(path, base)}\n{f.read()}")
 
+    @staticmethod
+    def without_what_differs_on_purpose(text):
+        """What `kb doctor` says about the things the Rust kb does differently by design: meaning search is
+        built in, and there is no pipx or fzf. A count of what needs attention goes with them."""
+        out, skipping = [], False
+        for line in text.split("\n"):
+            first = re.match(r"\s+\[(todo|opt)\]\s+(.*)", line)
+            if first:
+                skipping = bool(re.match(r"(semantic |`kb` isn't on your PATH)", first.group(2)))
+            elif not line.startswith("           "):
+                skipping = False
+            if skipping or line.startswith("semantic index skipped"):
+                continue
+            out.append(line)
+        text = "\n".join(out)
+        text = text.replace(", fzf (`fzf`)", "")
+        return re.sub(r"(?m)^\d+ items? needs? attention\.$", "<N> need attention.", text)
+
     def normalised(self):
         text = "\n".join(self.log)
         text = text.replace(self.tmp, "<TMP>")
         text = text.replace("rg/fzf not found", "rg not found").replace("brew install ripgrep fzf", "brew install ripgrep")
+        text = self.without_what_differs_on_purpose(text)
         # which release this is, and whether a checkout of it is behind its remote, depends on where it runs
         text = re.sub(r"(?m)^(\s+\[ok\]\s+)pkb-cli .*$", r"\1<UPDATE STATE>", text)
         text = text.replace(" (install fzf and run from a terminal for a picker)", " (run from a terminal for a picker)")
