@@ -1,0 +1,72 @@
+# http://127.0.0.1:9
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: failed to reach memos API at http://127.0.0.1:9/api/v1/memos?pageSize=100&orderBy=update_time+asc: <REASON>
+index: 1 added, 0 updated, 0 pruned, 0 unchanged
+
+# not a url
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: failed to reach memos API at not a url/api/v1/memos?pageSize=100&orderBy=update_time+asc: <REASON>
+index: 0 added, 0 updated, 0 pruned, 1 unchanged
+
+# gopher://127.0.0.1:9
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: failed to reach memos API at gopher://127.0.0.1:9/api/v1/memos?pageSize=100&orderBy=update_time+asc: <REASON>
+index: 0 added, 0 updated, 0 pruned, 1 unchanged
+
+# http://127.0.0.1:9/
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: failed to reach memos API at http://127.0.0.1:9/api/v1/memos?pageSize=100&orderBy=update_time+asc: <REASON>
+index: 0 added, 0 updated, 0 pruned, 1 unchanged
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: missing memos credentials: set $PKB_MEMOS_URL and $PKB_MEMOS_TOKEN in the environment
+index: 0 added, 0 updated, 0 pruned, 1 unchanged
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: missing memos credentials: set $PKB_MEMOS_URL and $PKB_MEMOS_TOKEN in the environment
+index: 0 added, 0 updated, 0 pruned, 1 unchanged
+
+$ kb sync all  # exit 1
+--- sync: beads ---
+error: 'bd' CLI not found on PATH
+--- sync: github ---
+skipped, not configured: missing GitHub repo: set $PKB_GITHUB_REPO in the environment (owner/repo)
+--- sync: gitlab ---
+skipped, not configured: missing GitLab project: set $PKB_GITLAB_PROJECT in the environment
+--- sync: memos ---
+error: failed to reach memos API at http://127.0.0.1:9/api/v1/memos?pageSize=100&orderBy=update_time+asc: <REASON>
+index: 0 added, 0 updated, 0 pruned, 1 unchanged
+
+=== files ===
+
+### .pkb/health/sync-beads.json
+{"last_success": null, "runs": [{"errors": ["'bd' CLI not found on PATH"], "ok": false, "time": "<TIME>"}]}
+
+### .pkb/health/sync-memos.json
+{"last_success": null, "runs": [{"errors": ["failed to reach memos API at http://127.0.0.1:9/api/v1/memos: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": ["failed to reach memos API at not a url/api/v1/memos?pageSize=100&orderBy=update_time+asc: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": ["failed to reach memos API at gopher://127.0.0.1:9/api/v1/memos: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": ["failed to reach memos API at http://127.0.0.1:9/api/v1/memos: <REASON>"], "ok": false, "time": "<TIME>"}, {"errors": ["missing memos credentials: set $PKB_MEMOS_URL and $PKB_MEMOS_TOKEN in the environment"], "ok": false, "time": "<TIME>"}, {"errors": ["missing memos credentials: set $PKB_MEMOS_URL and $PKB_MEMOS_TOKEN in the environment"], "ok": false, "time": "<TIME>"}, {"errors": ["failed to reach memos API at http://127.0.0.1:9/api/v1/memos: <REASON>"], "ok": false, "time": "<TIME>"}]}
+
+### how-to/a.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "A note"
+---
+
+body

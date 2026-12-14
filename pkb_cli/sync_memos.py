@@ -175,7 +175,10 @@ def fetch_memos(base_url, token, since_updated_time):
         if page_token:
             params["pageToken"] = page_token
         url = f"{base_url.rstrip('/')}/api/v1/memos?{urllib.parse.urlencode(params)}"
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        try:
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        except ValueError as e:  # not a web address
+            raise RuntimeError(f"failed to reach memos API at {url}: {e}")
         data = json.loads(_authed_get(req, timeout=15, what=f"memos API at {url}").decode("utf-8"))
 
         memos.extend(data.get("memos", []))

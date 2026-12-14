@@ -78,9 +78,14 @@ class Scenario(KbTestCase):
         for folder, dirs, files in os.walk(base):
             dirs[:] = sorted(d for d in dirs if d not in skip)
             for name in sorted(files):
+                if name.endswith((".db", ".db-shm", ".db-wal")):
+                    continue  # the search index is derived, and binary
                 path = os.path.join(folder, name)
                 with open(path, encoding="utf-8", errors="replace") as f:
-                    self.log.append(f"### {os.path.relpath(path, base)}\n{f.read()}")
+                    text = f.read()
+                if name.endswith(".json"):
+                    text = self.canonical(text)
+                self.log.append(f"### {os.path.relpath(path, base)}\n{text}")
 
     @staticmethod
     def without_what_differs_on_purpose(text):
@@ -99,6 +104,12 @@ class Scenario(KbTestCase):
         text = "\n".join(out)
         # Python 3.12 no longer quotes the choices in an argparse error
         text = re.sub(r"\(choose from [^)]*\)", lambda m: m.group(0).replace("'", ""), text)
+        # why a connection failed is the operating system's wording (and Python's)
+        text = re.sub(r"(?m)(failed to reach memos API at .*?update_time\+asc|failed to reach memos API at http\S+?)(: | <urlopen).*?(\"|$)",
+                      r"\1: <REASON>\3", text)
+        text = re.sub(r'(failed to reach memos API at \w+://\S+?/api/v1/memos) [^"]*', r"\1: <REASON>", text)
+        text = re.sub(r"(?m)^(error: unexpected [^\n:]*(?:response|output)): .*$", r"\1: <REASON>", text)
+        text = re.sub(r'(unexpected [^":]*(?:response|output)): [^"]*', r"\1: <REASON>", text)
         text = text.replace(", fzf (`fzf`)", "")
         return re.sub(r"(?m)^\d+ items? needs? attention\.$", "<N> need attention.", text)
 
