@@ -1,0 +1,169 @@
+$ kb todo  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo --json  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo --all  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo -a Buy milk  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo -a  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo snooze kb-1 1h  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo unsnooze kb-1  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo due kb-1 none  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb todo bogus  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb bd list  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`).
+
+$ kb bd  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`).
+
+$ kb bd --help  # exit 0
+usage: kb bd [-h] ...
+
+positional arguments:
+  bd_args     arguments passed straight to bd
+
+options:
+  -h, --help  show this help message and exit
+
+$ kb push  # exit 1
+--stderr--
+error: no upstream configured -- `git push -u <remote> <branch>` once to set one
+
+$ kb secrets  # exit 1
+--stderr--
+sops CLI not found -- install it to manage encrypted credentials (e.g. `brew install sops`), or export PKB_MEMOS_URL/PKB_MEMOS_TOKEN/PKB_GITLAB_PROJECT directly instead.
+
+$ kb remind  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb remind list  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb remind check  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb remind test  # exit 0
+sent a test notification -- if you don't see it, a Focus / Do Not Disturb mode may be holding it back
+
+$ kb remind status  # exit 1
+not installed
+
+$ kb remind bogus  # exit 2
+--stderr--
+usage: kb remind [-h] [--interval-minutes MIN] [--repeat-hours H] [--repo DIR]
+                 [{list,check,test,install,uninstall,status,push}] [ARG ...]
+kb remind: error: argument action: invalid choice: 'bogus' (choose from 'list', 'check', 'test', 'install', 'uninstall', 'status', 'push')
+
+$ kb remind push  # exit 1
+--stderr--
+phone reminders aren't set up (optional) -- `kb remind push setup <worker-url>`
+
+$ kb remind push status  # exit 1
+--stderr--
+phone reminders aren't set up (optional) -- `kb remind push setup <worker-url>`
+
+$ kb remind push devices  # exit 1
+--stderr--
+phone reminders aren't set up -- `kb remind push setup <worker-url>`
+
+$ kb remind push sync  # exit 1
+--stderr--
+bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
+
+$ kb remind push off  # exit 0
+phone reminders are off for kb (the Worker and your phone's subscription are untouched)
+
+$ kb remind push setup  # exit 1
+--stderr--
+usage: kb remind push setup https://<your-worker>.workers.dev
+
+$ kb remind push setup not a url  # exit 1
+--stderr--
+usage: kb remind push setup https://<your-worker>.workers.dev
+
+$ kb remind push deploy  # exit 1
+--stderr--
+error: Node.js is needed to deploy the Worker -- install it (https://nodejs.org), then run `kb remind push deploy` again
+
+$ kb remind push bogus  # exit 1
+--stderr--
+error: unknown push action 'bogus' -- use init, deploy, setup, sync, status, devices or off
+
+$ kb sync github  # exit 1
+--- sync: github ---
+error: missing GitHub repo: set $PKB_GITHUB_REPO in the environment (owner/repo)
+index: 0 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb sync gitlab  # exit 1
+--- sync: gitlab ---
+error: missing GitLab project: set $PKB_GITLAB_PROJECT in the environment
+index: 0 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb sync beads  # exit 1
+--- sync: beads ---
+error: 'bd' CLI not found on PATH
+index: 0 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb sync memos  # exit 1
+--- sync: memos ---
+error: missing memos credentials: set $PKB_MEMOS_URL and $PKB_MEMOS_TOKEN in the environment
+index: 0 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb sync bogus  # exit 2
+--stderr--
+usage: kb sync [-h] [{beads,github,gitlab,memos,all}]
+kb sync: error: argument source: invalid choice: 'bogus' (choose from 'beads', 'github', 'gitlab', 'memos', 'all')
+
+$ kb sync  # exit 1
+--- sync: beads ---
+error: 'bd' CLI not found on PATH
+--- sync: github ---
+skipped, not configured: missing GitHub repo: set $PKB_GITHUB_REPO in the environment (owner/repo)
+--- sync: gitlab ---
+skipped, not configured: missing GitLab project: set $PKB_GITLAB_PROJECT in the environment
+--- sync: memos ---
+skipped, not configured: missing memos credentials: set $PKB_MEMOS_URL and $PKB_MEMOS_TOKEN in the environment
+index: 0 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb report  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: unknown command 'report'
+run `kb help` to see all commands
+
+$ kb report --json  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: unknown command 'report'
+run `kb help` to see all commands
+
+=== files ===

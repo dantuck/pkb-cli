@@ -52,6 +52,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "tutorial",
      "how-to",
@@ -67,6 +68,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -77,6 +79,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -87,6 +90,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -97,6 +101,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -107,6 +112,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -117,6 +123,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -127,6 +134,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -139,6 +147,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "query",
@@ -151,6 +160,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -161,6 +171,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -171,6 +182,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -181,6 +193,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -193,6 +206,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "tutorial",
      "how-to",
@@ -205,6 +219,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "title",
@@ -217,6 +232,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -228,6 +244,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -238,6 +255,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -248,6 +266,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -258,6 +277,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -268,6 +288,7 @@
    },
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -280,6 +301,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "DATE",
@@ -287,6 +309,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "MONTH",
@@ -299,6 +322,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -309,6 +333,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -321,6 +346,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "id",
@@ -328,6 +354,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": [
      "promote",
      "redirect",
@@ -339,6 +366,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": [
      "tutorial",
      "how-to",
@@ -356,6 +384,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -373,6 +402,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "beads",
      "github",
@@ -396,6 +426,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -417,6 +448,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -429,6 +461,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "id",
@@ -441,6 +474,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -453,6 +487,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "id",
@@ -465,6 +500,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -481,6 +517,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -493,6 +530,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "id",
@@ -500,6 +538,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": [
      "add",
      "rm"
@@ -510,6 +549,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "TAG",
@@ -522,6 +562,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -534,6 +575,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "id",
@@ -541,6 +583,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": [
      "add",
      "rm"
@@ -551,6 +594,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "TARGET_ID",
@@ -563,6 +607,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -573,6 +618,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -585,6 +631,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "id",
@@ -597,6 +644,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -607,6 +655,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -623,6 +672,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "flags": [
@@ -633,6 +683,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -643,6 +694,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -655,6 +707,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "id",
@@ -667,6 +720,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "tutorial",
      "how-to",
@@ -682,6 +736,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -692,6 +747,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -704,6 +760,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "id",
@@ -716,6 +773,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -726,6 +784,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -736,6 +795,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -746,6 +806,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -757,6 +818,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -768,6 +830,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -779,6 +842,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -790,6 +854,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -801,6 +866,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -813,6 +879,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "snooze|unsnooze|due",
@@ -825,6 +892,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -835,6 +903,7 @@
    },
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -845,6 +914,7 @@
    },
    {
     "int": false,
+    "float": true,
     "choices": null,
     "required": false,
     "flags": [
@@ -855,6 +925,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -867,6 +938,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "list",
      "check",
@@ -882,6 +954,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ARG",
@@ -895,6 +968,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "bd_args",
@@ -913,6 +987,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "editor"
     ],
@@ -922,6 +997,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "VALUE",
@@ -934,6 +1010,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -945,6 +1022,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -961,6 +1039,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -971,6 +1050,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -987,6 +1067,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -997,6 +1078,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1013,6 +1095,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1023,6 +1106,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1035,6 +1119,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "install",
      "uninstall",
@@ -1052,6 +1137,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1062,6 +1148,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1074,6 +1161,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "install",
      "uninstall",
@@ -1095,6 +1183,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1111,6 +1200,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1137,6 +1227,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1147,6 +1238,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1159,6 +1251,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "init",
      "status"
@@ -1192,6 +1285,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1202,6 +1296,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1212,6 +1307,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1222,6 +1318,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1234,6 +1331,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "title",
@@ -1246,6 +1344,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1256,6 +1355,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1266,6 +1366,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1276,6 +1377,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1292,6 +1394,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1302,6 +1405,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1314,6 +1418,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1326,6 +1431,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1336,6 +1442,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1346,6 +1453,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1356,6 +1464,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1366,6 +1475,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1378,6 +1488,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1385,6 +1496,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "status",
@@ -1397,6 +1509,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1407,6 +1520,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1419,6 +1533,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1431,6 +1546,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1441,6 +1557,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1451,6 +1568,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1463,6 +1581,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1470,6 +1589,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "task",
@@ -1482,6 +1602,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1492,6 +1613,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1502,6 +1624,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1518,6 +1641,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1528,6 +1652,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1540,6 +1665,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1567,6 +1693,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1577,6 +1704,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1587,6 +1715,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1599,6 +1728,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "title",
@@ -1611,6 +1741,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1621,6 +1752,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1631,6 +1763,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1647,6 +1780,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1657,6 +1791,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1669,6 +1804,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1681,6 +1817,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1691,6 +1828,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1701,6 +1839,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1711,6 +1850,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1721,6 +1861,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1733,6 +1874,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1740,6 +1882,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "status",
@@ -1752,6 +1895,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1762,6 +1906,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1774,6 +1919,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "ref",
@@ -1798,6 +1944,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1808,6 +1955,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1818,6 +1966,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1828,6 +1977,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1838,6 +1988,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1854,6 +2005,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1864,6 +2016,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1893,6 +2046,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1903,6 +2057,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1915,6 +2070,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": [
      "tutorial",
      "how-to",
@@ -1927,6 +2083,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "title",
@@ -1939,6 +2096,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1949,6 +2107,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1965,6 +2124,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1975,6 +2135,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1985,6 +2146,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -1997,6 +2159,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "query",
@@ -2026,6 +2189,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2036,6 +2200,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2048,6 +2213,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "path",
@@ -2060,6 +2226,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2072,6 +2239,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "name",
@@ -2084,6 +2252,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2100,6 +2269,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2112,6 +2282,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "name",
@@ -2124,6 +2295,7 @@
   "options": [
    {
     "int": true,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2134,6 +2306,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2144,6 +2317,7 @@
    },
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2156,6 +2330,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "directory",
@@ -2168,6 +2343,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2180,6 +2356,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "name": "target",
@@ -2192,6 +2369,7 @@
   "options": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": false,
     "flags": [
@@ -2204,6 +2382,7 @@
   "positionals": [
    {
     "int": false,
+    "float": false,
     "choices": null,
     "required": true,
     "name": "path",

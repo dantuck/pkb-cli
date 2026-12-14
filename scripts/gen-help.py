@@ -44,7 +44,7 @@ def arguments(parser):
             name = action.metavar if isinstance(action.metavar, str) else action.dest
             sub = {"name": name, "required": action.required, "choices": list(action.choices)}
         elif not isinstance(action, (argparse._HelpAction, argparse._VersionAction)):
-            entry = {"int": action.type is int, "choices": list(action.choices) if action.choices else None,
+            entry = {"int": action.type is int, "float": action.type is float, "choices": list(action.choices) if action.choices else None,
                      "required": action.required}
             if action.option_strings:
                 value = {0: "none", "?": "maybe", None: "one"}[action.nargs]

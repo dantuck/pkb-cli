@@ -875,13 +875,15 @@ def confirm(prompt, default, assume_yes=False):
 
 
 def bd_time(value):
-    """bd's RFC 3339 timestamp (or None/'') as an aware datetime, or None."""
+    """bd's RFC 3339 timestamp (or None/'') as an aware datetime, or None. One with no zone (or only a
+    date) is local time."""
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        when = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    return when if when.tzinfo else when.astimezone()
 
 
 def todo_remind_at(issue):
