@@ -21,6 +21,17 @@ class Scenario(KbTestCase):
         super().setUp()
         self.log = []
         self.began = datetime.now(timezone.utc)
+        # A CI runner has gh, rg or fzf in /usr/bin and a laptop may not, which would change what `kb doctor`
+        # says. So kb sees a copy of the system tools without the ones it looks for.
+        apart = {"gh", "glab", "bd", "rg", "fzf", "sops"}
+        tools = os.path.join(self.tmp, "system-tools")
+        os.makedirs(tools)
+        for part in ("/usr/bin", "/bin"):
+            for name in sorted(os.listdir(part)) if os.path.isdir(part) else []:
+                link = os.path.join(tools, name)
+                if name not in apart and not os.path.lexists(link):
+                    os.symlink(os.path.join(part, name), link)
+        self.env["PATH"] = os.pathsep.join([self.bin, tools])
 
     def put(self, path, text, root=None):
         """Write a file the way a person or another tool would, without asking kb."""
