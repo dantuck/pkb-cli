@@ -99,7 +99,7 @@ $ kb new poem x  # exit 2
 --stderr--
 usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
               {tutorial,how-to,reference,explanation} title
-kb new: error: argument type: invalid choice: 'poem' (choose from 'tutorial', 'how-to', 'reference', 'explanation')
+kb new: error: argument type: invalid choice: 'poem' (choose from tutorial, how-to, reference, explanation)
 
 $ kb inbox 1999-01-01-0000 discard  # exit 1
 --stderr--
