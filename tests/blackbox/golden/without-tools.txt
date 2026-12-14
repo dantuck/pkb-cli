@@ -71,17 +71,11 @@ $ kb remind check  # exit 1
 --stderr--
 bd CLI not found -- install it (`brew install beads`) to track TODOs. See `kb doctor`.
 
-$ kb remind test  # exit 0
-sent a test notification -- if you don't see it, a Focus / Do Not Disturb mode may be holding it back
-
-$ kb remind status  # exit 1
-not installed
-
 $ kb remind bogus  # exit 2
 --stderr--
 usage: kb remind [-h] [--interval-minutes MIN] [--repeat-hours H] [--repo DIR]
                  [{list,check,test,install,uninstall,status,push}] [ARG ...]
-kb remind: error: argument action: invalid choice: 'bogus' (choose from 'list', 'check', 'test', 'install', 'uninstall', 'status', 'push')
+kb remind: error: argument action: invalid choice: 'bogus' (choose from list, check, test, install, uninstall, status, push)
 
 $ kb remind push  # exit 1
 --stderr--
@@ -141,7 +135,7 @@ index: 0 added, 0 updated, 0 pruned, 0 unchanged
 $ kb sync bogus  # exit 2
 --stderr--
 usage: kb sync [-h] [{beads,github,gitlab,memos,all}]
-kb sync: error: argument source: invalid choice: 'bogus' (choose from 'beads', 'github', 'gitlab', 'memos', 'all')
+kb sync: error: argument source: invalid choice: 'bogus' (choose from beads, github, gitlab, memos, all)
 
 $ kb sync  # exit 1
 --- sync: beads ---

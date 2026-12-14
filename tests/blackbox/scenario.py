@@ -97,6 +97,8 @@ class Scenario(KbTestCase):
                 continue
             out.append(line)
         text = "\n".join(out)
+        # Python 3.12 no longer quotes the choices in an argparse error
+        text = re.sub(r"\(choose from [^)]*\)", lambda m: m.group(0).replace("'", ""), text)
         text = text.replace(", fzf (`fzf`)", "")
         return re.sub(r"(?m)^\d+ items? needs? attention\.$", "<N> need attention.", text)
 

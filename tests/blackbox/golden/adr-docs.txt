@@ -59,7 +59,7 @@ $ kb adr renumber 2  # exit 0
 $ kb adr task 1 T1  # exit 2
 --stderr--
 usage: kb adr [-h] <action> ...
-kb adr: error: argument <action>: invalid choice: 'task' (choose from 'new', 'list', 'show', 'status', 'renumber')
+kb adr: error: argument <action>: invalid choice: 'task' (choose from new, list, show, status, renumber)
 
 $ kb docs new how-to Rotate keys  # exit 0
 docs/how-to/rotate-keys.md
@@ -72,7 +72,7 @@ $ kb docs new poem x  # exit 2
 --stderr--
 usage: kb docs new [-h] [--dir DIR] [--json]
                    {tutorial,how-to,reference,explanation} title
-kb docs new: error: argument type: invalid choice: 'poem' (choose from 'tutorial', 'how-to', 'reference', 'explanation')
+kb docs new: error: argument type: invalid choice: 'poem' (choose from tutorial, how-to, reference, explanation)
 
 $ kb docs new tutorial  # exit 2
 --stderr--
@@ -141,7 +141,7 @@ $ kb project status --json  # exit 0
 $ kb project bogus  # exit 2
 --stderr--
 usage: kb project [-h] [--dir DIR] [--json] {init,status}
-kb project: error: argument action: invalid choice: 'bogus' (choose from 'init', 'status')
+kb project: error: argument action: invalid choice: 'bogus' (choose from init, status)
 
 $ kb docs check  # exit 0
 kb docs check

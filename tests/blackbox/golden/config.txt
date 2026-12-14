@@ -125,7 +125,7 @@ editor: true  (from $EDITOR)
 $ kb config nonsense x  # exit 2
 --stderr--
 usage: kb config [-h] {editor} [VALUE]
-kb config: error: argument key: invalid choice: 'nonsense' (choose from 'editor')
+kb config: error: argument key: invalid choice: 'nonsense' (choose from editor)
 
 $ kb config editor no-such-program-here  # exit 0
 saved -- kb will use 'no-such-program-here' whenever $EDITOR isn't set

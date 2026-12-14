@@ -134,7 +134,7 @@ usage: kb search [-h] [--type {tutorial,how-to,reference,explanation}]
                  [--tag TAG] [--all] [--project NAME] [--plain] [--json]
                  [--keyword | --semantic]
                  query
-kb search: error: argument --type: invalid choice: 'bogus' (choose from 'tutorial', 'how-to', 'reference', 'explanation')
+kb search: error: argument --type: invalid choice: 'bogus' (choose from tutorial, how-to, reference, explanation)
 
 $ kb search   # exit 1
 --stderr--
