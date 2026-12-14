@@ -2,7 +2,7 @@
 import os
 
 from .fake_bd import BD
-from .scenario import Scenario
+from .scenario import Scenario, WebScenario
 
 
 class WithoutTheToolsScenario(Scenario):
@@ -174,3 +174,67 @@ class SyncErrorsScenario(Scenario):
         self.step("sync", "all", env={"PKB_MEMOS_URL": "http://127.0.0.1:9", "PKB_MEMOS_TOKEN": "t"})
         self.tree(skip=(".git",))
         self.check("sync-memos-errors")
+
+
+class WebScenarioTest(WebScenario):
+    def test_every_route_with_good_and_bad_requests(self):
+        self.fake("bd", BD)
+        for n, (id, type) in enumerate((("2026-01-01-0001", "how-to"), ("2026-01-01-0002", "reference"))):
+            self.entry(f"{type}/e{n}.md", id, title=f"Entry {n}", extra="")
+        self.put("inbox/2026-01-01-0003-a-thought.md",
+                 '---\nid: 2026-01-01-0003\ncreated: "2026-01-01T00:00:00+00:00"\nupdated: "2026-01-01T00:00:00+00:00"\n'
+                 'type: inbox\nextension: null\nsource: manual\nsource_id: null\ntags: []\nlinks: []\ntitle: "a thought"\n---\ntext\n')
+        self.put(".pkb/config.yml", "semantic:\n  enabled: false\n")
+        self.step("index")
+        self.serve()
+        calls = (
+            ("GET", "/api/health"), ("GET", "/api/tags"), ("GET", "/api/feed"), ("GET", "/api/feed?limit=1"),
+            ("GET", "/api/feed?limit=x"), ("GET", "/api/entries"), ("GET", "/api/entries?type=how-to"),
+            ("GET", "/api/entries?type=bogus"), ("GET", "/api/entries?tag=nope"), ("GET", "/api/entries/2026-01-01-0001"),
+            ("GET", "/api/entries/missing"), ("GET", "/api/entries/2026-01-01-0001/links"), ("GET", "/api/entries/missing/links"),
+            ("GET", "/api/search"), ("GET", "/api/search?q="), ("GET", "/api/search?q=entry"), ("GET", "/api/search?q=entry&type=how-to"),
+            ("GET", "/api/search?q=entry&mode=keyword"), ("GET", "/api/search?q=%22unterminated"), ("GET", "/api/search?q=entry&limit=x"),
+            ("POST", "/api/capture", {}), ("POST", "/api/capture", {"text": ""}), ("POST", "/api/capture", {"text": "  "}),
+            ("POST", "/api/capture", {"text": "a captured thought"}), ("POST", "/api/capture", None, "{not json"),
+            ("POST", "/api/entries", {}), ("POST", "/api/entries", {"type": "how-to"}), ("POST", "/api/entries", {"type": "bogus", "title": "x"}),
+            ("POST", "/api/entries", {"type": "how-to", "title": "From the web", "body": "text", "tags": ["a", "b"]}),
+            ("POST", "/api/entries", {"type": "how-to", "title": "From the web", "tags": "notalist"}),
+            ("PATCH", "/api/entries/2026-01-01-0001/tags", {"add": ["x"]}), ("PATCH", "/api/entries/2026-01-01-0001/tags", {"remove": ["x"]}),
+            ("PATCH", "/api/entries/2026-01-01-0001/tags", {}), ("PATCH", "/api/entries/missing/tags", {"add": ["x"]}),
+            ("PATCH", "/api/entries/2026-01-01-0001/tags", {"add": "x"}),
+            ("PATCH", "/api/entries/2026-01-01-0001/links", {"add": ["2026-01-01-0002"]}),
+            ("PATCH", "/api/entries/2026-01-01-0001/links", {"add": ["nothing"]}), ("PATCH", "/api/entries/2026-01-01-0001/links", {"remove": ["2026-01-01-0002"]}),
+            ("PATCH", "/api/entries/2026-01-01-0001", {"body": "new body"}), ("PATCH", "/api/entries/2026-01-01-0001", {"title": "New title"}),
+            ("PATCH", "/api/entries/2026-01-01-0001", {}), ("PATCH", "/api/entries/missing", {"body": "x"}), ("PATCH", "/api/entries/2026-01-01-0001", None, "[1]"),
+            ("GET", "/api/inbox"), ("POST", "/api/inbox/2026-01-01-0003/promote", {"type": "how-to"}), ("POST", "/api/inbox/missing/promote", {"type": "how-to"}),
+            ("POST", "/api/inbox/2026-01-01-0003/promote", {}), ("POST", "/api/inbox/2026-01-01-0003/redirect", {"to": "2026-01-01-0002"}),
+            ("DELETE", "/api/inbox/missing"), ("DELETE", "/api/inbox/2026-01-01-0003"), ("GET", "/api/inbox"),
+            ("GET", "/api/todo"), ("GET", "/api/todo?all=1"), ("POST", "/api/todo", {}), ("POST", "/api/todo", {"title": "Do it", "due": "2099-01-01"}),
+            ("PATCH", "/api/todo/kb-1", {"title": "Renamed"}),
+            ("PATCH", "/api/todo/kb-9", {"title": "x"}), ("PATCH", "/api/todo/kb-1", {}),
+            ("GET", "/api/todo/kb-1/deps"), ("POST", "/api/todo/kb-1/deps", {"target": "kb-2", "direction": "blocked_by"}),
+            ("POST", "/api/todo/kb-1/deps", {}), ("POST", "/api/todo/kb-1/deps", {"target": "kb-2", "direction": "sideways"}),
+            ("DELETE", "/api/todo/kb-1/deps/kb-2"), ("POST", "/api/todo/kb-1/snooze", {"until": "2099-01-01"}), ("POST", "/api/todo/kb-1/snooze", {}),
+            ("POST", "/api/todo/kb-1/unsnooze", {}), ("POST", "/api/todo/kb-1/close", {}), ("POST", "/api/todo/kb-1/comment", {"text": "hi"}),
+            ("POST", "/api/todo/kb-1/comment", {}), ("POST", "/api/todo/kb-1/bogus", {}), ("DELETE", "/api/todo/kb-9"),
+            ("POST", "/api/index", {}), ("POST", "/api/validate", {}), ("GET", "/api/doctor"), ("GET", "/api/admin/triage"),
+            ("GET", "/api/admin/journal-months"), ("POST", "/api/admin/rollup", {}), ("POST", "/api/admin/rollup", {"month": "2026-01"}),
+            ("POST", "/api/admin/rollup", {"month": "bogus"}), ("GET", "/api/admin/config"), ("PATCH", "/api/admin/config", {"editor": "vim"}),
+            ("PATCH", "/api/admin/config", {"editor": 3}), ("PATCH", "/api/admin/config", {"bogus": 1}), ("PATCH", "/api/admin/config", {}),
+            ("GET", "/api/admin/config"), ("GET", "/api/admin/status"), ("GET", "/api/admin/reminders"),
+            ("POST", "/api/admin/reminders/bogus", {}), ("POST", "/api/admin/reminders/install", {"interval_minutes": 0}),
+            ("POST", "/api/admin/reminders/install", {"interval_minutes": "x"}), ("GET", "/api/admin/services"),
+            ("POST", "/api/admin/services/bogus/install", {}), ("POST", "/api/admin/services/web/bogus", {}),
+            ("POST", "/api/admin/services/sync/install", {"interval_minutes": 0}), ("POST", "/api/admin/services/sync/install", {"interval_minutes": "x"}),
+            ("GET", "/api/folders"), ("POST", "/api/folders", {}), ("POST", "/api/folders", {"path": "/nonexistent"}),
+            ("POST", "/api/folders/scan", {}), ("POST", "/api/folders/scan", {"path": "/nonexistent"}), ("POST", "/api/folders/ignore", {}),
+            ("POST", "/api/folders/unignore", {}), ("DELETE", "/api/folders/nothing"), ("GET", "/api/folders/nothing"),
+            ("GET", "/api/folders/nothing/page"), ("GET", "/api/folders/nothing/file"), ("POST", "/api/folders/nothing/open", {}),
+            ("GET", "/api/nothing"), ("POST", "/api/health", {}), ("DELETE", "/api/entries/2026-01-01-0001"),
+            ("GET", "/api/entries/2026-01-01-0001"), ("GET", "/api/feed"),
+        )
+        for method, path, *rest in calls:
+            self.call(method, path, *rest)
+        self.tree(skip=(".git",))
+        self.step("search", "entry")
+        self.check("web-routes")

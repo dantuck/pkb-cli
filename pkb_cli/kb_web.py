@@ -98,11 +98,13 @@ class _StdoutRouter:
     threading server two requests capturing at once would steal each other's
     output. Installed only while at least one capture is running."""
 
-    def __init__(self):
-        self._lock = threading.Lock()
+    def __init__(self, name="stdout", partner=None):
+        self._name = name
+        self._partner = partner  # the stderr router shares this one's lock, depth and buffer
+        self._lock = partner._lock if partner else threading.Lock()
         self._depth = 0
         self._real = None
-        self._local = threading.local()
+        self._local = partner._local if partner else threading.local()
 
     def write(self, text):
         buf = getattr(self._local, "buf", None)
@@ -117,10 +119,12 @@ class _StdoutRouter:
 
     def capture(self, fn, *a, **kw):
         buf = io.StringIO()
+        routers = (self, _STDERR)
         with self._lock:
             if self._depth == 0:
-                self._real = sys.stdout
-                sys.stdout = self
+                for router in routers:
+                    router._real = getattr(sys, router._name)
+                    setattr(sys, router._name, router)
             self._depth += 1
         self._local.buf = buf
         try:
@@ -130,11 +134,13 @@ class _StdoutRouter:
             with self._lock:
                 self._depth -= 1
                 if self._depth == 0:
-                    sys.stdout = self._real
+                    for router in routers:
+                        setattr(sys, router._name, router._real)
         return rc, buf.getvalue().strip()
 
 
 _STDOUT = _StdoutRouter()
+_STDERR = _StdoutRouter("stderr", _STDOUT)
 
 
 def _capture_stdout(fn, *a, **kw):
@@ -337,7 +343,11 @@ def api_feed(h, root):
         h.send_json({"error": "no search index found -- run `kb index` first"}, status=503)
         return
 
-    limit = min(int(h.query.get("limit", ["20"])[0]), 100)
+    text = h.query.get("limit", ["20"])[0]
+    try:
+        limit = min(int(text), 100)
+    except ValueError:
+        raise ValueError(f"invalid limit '{text}'")
     before = h.query.get("before", [None])[0]
     tag = h.query.get("tag", [None])[0]
     entry_type = h.query.get("type", [None])[0]
@@ -410,8 +420,10 @@ def api_entry_create(h, root):
     if not title:
         h.send_json({"error": "title is required"}, status=400)
         return
+    tags, links = payload.get("tags"), payload.get("links")
     result = pkb_entries.entry_new(root, payload.get("type"), title,
-                           tags=payload.get("tags"), links=payload.get("links"),
+                           tags=tags if isinstance(tags, list) else None,
+                           links=links if isinstance(links, list) else None,
                            body=payload.get("body"))
     if "error" in result:
         h.send_json(result, status=400)
@@ -951,7 +963,8 @@ def api_admin_config(h, root):
 def api_admin_config_set(h, root):
     """Set (or, with a blank value, clear) kb's machine-local editor preference --
     the one key `kb config` has."""
-    editor = ((h.read_json() or {}).get("editor") or "").strip()
+    editor = (h.read_json() or {}).get("editor")
+    editor = editor.strip() if isinstance(editor, str) else ""
     if not pc.set_editor(editor):
         h.send_json({"error": f"'{editor}' doesn't look like a usable editor command"}, status=400)
         return
@@ -1062,9 +1075,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return {}
         raw = self.rfile.read(length)
         try:
-            return json.loads(raw)
+            data = json.loads(raw)
         except json.JSONDecodeError:
             return {}
+        return data if isinstance(data, dict) else {}
 
     def do_GET(self):
         self._dispatch("GET")
@@ -1100,6 +1114,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 except Exception as e:
                     if self._response_started:
                         return  # already streaming a response -- can't send a second status line
+                    runlog.record(self.root, "web", False, [str(e)])  # for `kb health`
                     self.send_json({"error": str(e)}, status=500)
                 return
         if method == "GET":

@@ -51,7 +51,7 @@ fn task(
     };
     let mut payload = json!({
         "ok": output.status.success(),
-        "output": String::from_utf8_lossy(&[output.stdout, output.stderr].concat()),
+        "output": String::from_utf8_lossy(&[output.stdout, output.stderr].concat()).trim(),
     });
     if let Some((key, value)) = extra() {
         payload[key] = value;

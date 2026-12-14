@@ -82,7 +82,12 @@ pub fn forge_todos(tools: &Tools) -> Vec<Todo> {
         if !tools.has(tool) {
             let fix = format!("brew install {tool} && {tool} auth login");
             let summary = format!("{tool} CLI not found -- only needed for kb sync {source}");
-            todo.push(Todo::optional(summary, Some(&fix)));
+            todo.push(Todo {
+                text: Some(format!(
+                    "{tool} CLI not found -- `brew install {tool}` (+ `{tool} auth login`) if you want kb sync {source}"
+                )),
+                ..Todo::optional(summary, Some(&fix))
+            });
         } else if !tools.signed_in(tool) {
             let summary = format!("{tool} is installed but not authenticated");
             todo.push(Todo::new(summary, Some(&format!("{tool} auth login"))));
