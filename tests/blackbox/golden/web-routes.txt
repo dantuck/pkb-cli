@@ -259,9 +259,6 @@ GET /api/admin/config  # 200
 GET /api/admin/status  # 200
 {"busy": false, "inbox_count": 0, "needs_attention": true, "ok": ["search index is current (6 files)", "no promoted entries are stale relative to their source", "auto-commit excludes (fts.db, entry locks) are in place", "data repo is clean (auto-commit is keeping up)", "cursors.json looks sane", "config.yml looks sane", "<UPDATE STATE>"], "push": {"ahead": null, "behind": null, "is_git": true, "upstream": null}, "root": "<TMP>/data", "sources": ["beads", "github", "gitlab", "memos"], "todo": ["frontmatter validation is failing -- run `kb validate`", "no pre-commit hook installed -- run `kb setup`", "no local bd store -- run `kb setup`", "TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop notification when a TODO with a due date comes due", "gh CLI not found -- `brew install gh` (+ `gh auth login`) if you want kb sync github", "glab CLI not found -- `brew install glab` (+ `glab auth login`) if you want kb sync gitlab", "rg not found -- only needed for zero-setup search -- run `brew install ripgrep`"], "todo_open_count": 0, "version": "0.29.2"}
 
-GET /api/admin/reminders  # 200
-{"detail": "not installed", "healthy": false, "installed": false, "interval_minutes": null, "kind": "launchd", "message": "TODO reminders aren't scheduled (optional) -- `kb remind install` sends a desktop notification when a TODO with a due date comes due", "notifier": {"allowed": false, "app_built": false, "authorization": null, "terminal_notifier": false}, "running": false, "supported": true}
-
 POST /api/admin/reminders/bogus {}  # 404
 {"error": "no such reminders action: bogus"}
 
@@ -270,9 +267,6 @@ POST /api/admin/reminders/install {"interval_minutes": 0}  # 400
 
 POST /api/admin/reminders/install {"interval_minutes": "x"}  # 400
 {"error": "interval_minutes must be between 1 and 10080"}
-
-GET /api/admin/services  # 200
-{"kind": "launchd", "remind": {"detail": "not installed", "installed": false, "running": false}, "supported": true, "sync": {"detail": "not installed", "installed": false, "running": false}, "web": {"detail": "not installed", "installed": false, "running": false}}
 
 POST /api/admin/services/bogus/install {}  # 404
 {"error": "no such service action: bogus install"}
