@@ -238,3 +238,34 @@ class WebScenarioTest(WebScenario):
         self.tree(skip=(".git",))
         self.step("search", "entry")
         self.check("web-routes")
+
+
+class LookBackScenario(Scenario):
+    def test_journal_looks_back_from_today(self):
+        for label, day in self.look_back_days():
+            year, month, _ = day.split("-")
+            self.put(f"journal/{year}/{month}/{day}.md", f"---\ntitle: {day}\n---\n\n- 09:00 note from {day}\n")
+        self.put("journal/summaries/2026-01.md", "a summary\n")
+        for args in (("journal", "--plain"), ("journal", "--plain", "--json"), ("journal", "list", "--limit", "3"), ("index",),
+                     ("recent",), ("recent", "--json"), ("recent", "--limit", "2"), ("recent", "--type", "journal"),
+                     ("journal", "--plain"), ("journal", "-m", "today note"), ("journal", "--plain")):
+            self.step(*args)
+        self.check("journal-look-back")
+
+
+class OddInboxScenario(Scenario):
+    def test_an_inbox_with_things_that_are_not_items(self):
+        self.put("inbox/notes.txt", "not markdown\n")
+        self.put("inbox/broken.md", "---\nid: [\n---\n")
+        self.put("inbox/bare.md", "no frontmatter at all\n")
+        self.put("inbox/no-created.md", "---\nid: 2026-01-01-0001\ntype: inbox\ntitle: No created\n---\ntext\n")
+        self.put("inbox/no-id.md", "---\ncreated: 2026-01-01T00:00:00+00:00\ntype: inbox\ntitle: No id\n---\ntext\n")
+        self.put("inbox/bad-date.md", "---\nid: 2026-01-01-0002\ncreated: yesterday\ntype: inbox\ntitle: Bad date\n---\ntext\n")
+        self.put("inbox/nested/deep.md", "---\nid: 2026-01-01-0003\ncreated: 2025-01-01T00:00:00+00:00\ntype: inbox\ntitle: Deep\n---\ntext\n")
+        for args in (("inbox",), ("inbox", "--json"), ("triage",), ("triage", "--json"), ("inbox", "2026-01-01-0001"),
+                     ("inbox", "2026-01-01-0001", "bogus"), ("inbox", "2026-01-01-0002", "how-to"), ("inbox", "2026-01-01-0003", "discard"),
+                     ("inbox", "nothing", "discard"), ("inbox", "2026-01-01-0001", "redirect"), ("inbox", "2026-01-01-0001", "redirect", "nothing"),
+                     ("inbox",), ("triage",), ("validate",), ("index",), ("doctor",)):
+            self.step(*args)
+        self.tree()
+        self.check("odd-inbox")

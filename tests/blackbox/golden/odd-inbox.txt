@@ -1,0 +1,209 @@
+$ kb inbox  # exit 0
+   ?d  bad-date.md                    Bad date
+   ?d  bare.md                        bare.md
+   ?d  broken.md                      broken.md
+   ?d  no-created.md                  No created
+ 347d  no-id.md                       No id
+
+$ kb inbox --json  # exit 0
+[{"age_days": null, "created": "yesterday", "id": "2026-01-01-0002", "name": "bad-date.md", "title": "Bad date"}, {"age_days": null, "created": null, "id": null, "name": "bare.md", "title": "bare.md"}, {"age_days": null, "created": null, "id": "[", "name": "broken.md", "title": "broken.md"}, {"age_days": null, "created": null, "id": "2026-01-01-0001", "name": "no-created.md", "title": "No created"}, {"age_days": 347, "created": "<TIME>", "id": null, "name": "no-id.md", "title": "No id"}]
+
+$ kb triage  # exit 1
+triage: 6 item(s) in inbox, 2 overdue (> 14d)
+
+  [OVERDUE]  712d  2026-01-01-0003    Deep
+  [OVERDUE]  347d  ?                  No id
+  [ok     ]    0d  2026-01-01-0002    Bad date
+  [ok     ]    0d  ?                  inbox/bare.md
+  [ok     ]    0d  [                  inbox/broken.md
+  [ok     ]    0d  2026-01-01-0001    No created
+
+run `kb inbox` to promote/redirect/discard -- triage only reports, it doesn't act
+
+$ kb triage --json  # exit 1
+{"items": [{"age_days": 712, "id": "2026-01-01-0003", "overdue": true, "path": "inbox/nested/deep.md", "title": "Deep"}, {"age_days": 347, "id": "", "overdue": true, "path": "inbox/no-id.md", "title": "No id"}, {"age_days": 0, "id": "2026-01-01-0002", "overdue": false, "path": "inbox/bad-date.md", "title": "Bad date"}, {"age_days": 0, "id": "", "overdue": false, "path": "inbox/bare.md", "title": ""}, {"age_days": 0, "id": "[", "overdue": false, "path": "inbox/broken.md", "title": ""}, {"age_days": 0, "id": "2026-01-01-0001", "overdue": false, "path": "inbox/no-created.md", "title": "No created"}], "threshold_days": 14}
+
+$ kb inbox 2026-01-01-0001  # exit 1
+--stderr--
+error: `kb inbox 2026-01-01-0001` needs an action: promote <type> | redirect | discard
+
+$ kb inbox 2026-01-01-0001 bogus  # exit 2
+--stderr--
+usage: kb inbox [-h] [--plain] [--json]
+                [id] [{promote,redirect,discard}]
+                [{tutorial,how-to,reference,explanation}]
+kb inbox: error: argument action: invalid choice: 'bogus' (choose from promote, redirect, discard)
+
+$ kb inbox 2026-01-01-0002 how-to  # exit 2
+--stderr--
+usage: kb inbox [-h] [--plain] [--json]
+                [id] [{promote,redirect,discard}]
+                [{tutorial,how-to,reference,explanation}]
+kb inbox: error: argument action: invalid choice: 'how-to' (choose from promote, redirect, discard)
+
+$ kb inbox 2026-01-01-0003 discard  # exit 1
+--stderr--
+error: no inbox item with id '2026-01-01-0003'
+
+$ kb inbox nothing discard  # exit 1
+--stderr--
+error: no inbox item with id 'nothing'
+
+$ kb inbox 2026-01-01-0001 redirect  # exit 0
+redirected -> journal/2026/12/<TODAY>.md
+
+$ kb inbox 2026-01-01-0001 redirect nothing  # exit 2
+--stderr--
+usage: kb inbox [-h] [--plain] [--json]
+                [id] [{promote,redirect,discard}]
+                [{tutorial,how-to,reference,explanation}]
+kb inbox: error: argument type: invalid choice: 'nothing' (choose from tutorial, how-to, reference, explanation)
+
+$ kb inbox  # exit 0
+   ?d  bad-date.md                    Bad date
+   ?d  bare.md                        bare.md
+   ?d  broken.md                      broken.md
+ 347d  no-id.md                       No id
+
+$ kb triage  # exit 1
+triage: 5 item(s) in inbox, 2 overdue (> 14d)
+
+  [OVERDUE]  712d  2026-01-01-0003    Deep
+  [OVERDUE]  347d  ?                  No id
+  [ok     ]    0d  2026-01-01-0002    Bad date
+  [ok     ]    0d  ?                  inbox/bare.md
+  [ok     ]    0d  [                  inbox/broken.md
+
+run `kb inbox` to promote/redirect/discard -- triage only reports, it doesn't act
+
+$ kb validate  # exit 1
+validate: 39 error(s) found
+
+  inbox/bad-date.md: missing required field 'updated'
+  inbox/bad-date.md: missing required field 'extension'
+  inbox/bad-date.md: missing required field 'source'
+  inbox/bad-date.md: missing required field 'tags'
+  inbox/bad-date.md: missing required field 'links'
+  inbox/bad-date.md: missing required field 'source_id' (use null for manual entries)
+  inbox/bad-date.md: type 'inbox' requires extension == 'inbox', got 'None'
+  inbox/bad-date.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  inbox/bare.md: malformed frontmatter: missing frontmatter delimiter
+  inbox/broken.md: missing required field 'created'
+  inbox/broken.md: missing required field 'updated'
+  inbox/broken.md: missing required field 'type'
+  inbox/broken.md: missing required field 'extension'
+  inbox/broken.md: missing required field 'source'
+  inbox/broken.md: missing required field 'tags'
+  inbox/broken.md: missing required field 'links'
+  inbox/broken.md: missing required field 'title'
+  inbox/broken.md: missing required field 'source_id' (use null for manual entries)
+  inbox/broken.md: invalid type 'None', must be one of ('tutorial', 'how-to', 'reference', 'explanation', 'journal', 'inbox', 'source')
+  inbox/broken.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  inbox/broken.md: id '[' does not match pattern YYYY-MM-DD-HHMM[-n]
+  inbox/no-id.md: missing required field 'id'
+  inbox/no-id.md: missing required field 'updated'
+  inbox/no-id.md: missing required field 'extension'
+  inbox/no-id.md: missing required field 'source'
+  inbox/no-id.md: missing required field 'tags'
+  inbox/no-id.md: missing required field 'links'
+  inbox/no-id.md: missing required field 'source_id' (use null for manual entries)
+  inbox/no-id.md: type 'inbox' requires extension == 'inbox', got 'None'
+  inbox/no-id.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+  inbox/no-id.md: id 'None' does not match pattern YYYY-MM-DD-HHMM[-n]
+  inbox/nested/deep.md: missing required field 'updated'
+  inbox/nested/deep.md: missing required field 'extension'
+  inbox/nested/deep.md: missing required field 'source'
+  inbox/nested/deep.md: missing required field 'tags'
+  inbox/nested/deep.md: missing required field 'links'
+  inbox/nested/deep.md: missing required field 'source_id' (use null for manual entries)
+  inbox/nested/deep.md: type 'inbox' requires extension == 'inbox', got 'None'
+  inbox/nested/deep.md: invalid source 'None', must be one of ('manual', 'beads', 'github', 'gitlab', 'memos')
+
+$ kb index  # exit 0
+index: 0 added, 0 updated, 0 pruned, 3 unchanged
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   data repo is clean (auto-commit is keeping up)
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] frontmatter validation is failing
+           kb validate
+  [todo] no pre-commit hook installed
+           kb setup
+  [todo] search index is stale (3 indexed vs 6 files on disk)
+           kb index
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+=== files ===
+
+### inbox/bad-date.md
+---
+id: 2026-01-01-0002
+created: yesterday
+type: inbox
+title: Bad date
+---
+text
+
+### inbox/bare.md
+no frontmatter at all
+
+### inbox/broken.md
+---
+id: [
+---
+
+### inbox/no-id.md
+---
+created: <TIME>
+type: inbox
+title: No id
+---
+text
+
+### inbox/notes.txt
+not markdown
+
+### inbox/nested/deep.md
+---
+id: 2026-01-01-0003
+created: <TIME>
+type: inbox
+title: Deep
+---
+text
+
+### journal/2026/12/<TODAY>.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: journal
+extension: journal
+source: manual
+source_id: null
+tags: []
+links: []
+title: "<TODAY>"
+---
+
+# <TODAY>
+
+## No created
+
+text

@@ -129,6 +129,25 @@ its reason, such as the fzf pickers (R10), `migrate`, `update` and meaning searc
 only runs on one OS is checked on that OS in CI. The gap list is reported by file, and the aim is
 an empty list apart from the named differences.
 
+Where it stands: 17 scenarios replay about 1,500 commands and requests against recordings made by the
+Python `kb`, and the suite reaches 82% of its lines (87% without the three files below). The scenarios
+found 12 bugs in the Python `kb`, fixed in both, and 6 gaps in the Rust one. What the suite still does
+not reach, and why:
+
+| Python code | Why it is not compared |
+| --- | --- |
+| the fzf pickers in `cli.py` (`_todo_interactive`, `_search_interactive`, `_inbox_interactive`, `_journal_interactive`, `_fzf_select` and friends) | Replaced by the built-in picker (R10), which has its own tests in `test_picker.py` |
+| `migrate.py`, `updater.py` | Python only, by design: the binary has its own `update` and `migrate` (T9, T10, T11) |
+| `semantic.py` and the semantic parts of `search.py`, `health.py` | Meaning search is built into the binary (T7) and the model is fetched, so it is tested in `test_semantic.py` instead |
+| `service.py` (systemd on Linux, launchd on macOS), `notifier.py`, `reminders.py` | Each OS runs only its own branch, so CI runs it on that OS, in `test_service.py` and `test_remind.py` |
+| `worker_deploy.py`, the network half of `sync_memos.py` | Need a Cloudflare account or a live server; tested with fakes |
+| the HTTP error page for a method with no route (`PUT /api/health`) | Python's built-in HTML page; the Rust server answers 404 in JSON |
+| how a failure is worded (connection refused, bad JSON) | The operating system's and each language's own text; the error line and exit code still match |
+| `pkb_cli/__init__.py`, the `__main__` guard and similar one-liners | Nothing to compare |
+
+The scenarios skip the fzf hint lines, the update line of `doctor`, the meaning-search lines, and the
+`pipx` advice, because the binary does those differently on purpose.
+
 ## Tasks
 
 - [ ] T1: Trial binary built by CI, and run on every machine (R1) [bd:kb-b7x]

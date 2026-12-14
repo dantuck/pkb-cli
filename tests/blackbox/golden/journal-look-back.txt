@@ -1,0 +1,93 @@
+$ kb journal --plain  # exit 0
+on this day:
+  1 week ago   <TODAY-1w>  journal/<Y>/<M>/<TODAY-1w>.md
+  1 month ago  <TODAY-1m>  journal/<Y>/<M>/<TODAY-1m>.md
+  1 year ago   <TODAY-1y>  journal/<Y>/<M>/<TODAY-1y>.md
+  2 years ago  <TODAY-2y>  journal/<Y>/<M>/<TODAY-2y>.md
+  3 years ago  <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
+  4 years ago  <TODAY-4y>  journal/<Y>/<M>/<TODAY-4y>.md
+  5 years ago  <TODAY-5y>  journal/<Y>/<M>/<TODAY-5y>.md
+  6 years ago  <TODAY-6y>  journal/<Y>/<M>/<TODAY-6y>.md
+  7 years ago  <TODAY-7y>  journal/<Y>/<M>/<TODAY-7y>.md
+  8 years ago  <TODAY-8y>  journal/<Y>/<M>/<TODAY-8y>.md
+  9 years ago  <TODAY-9y>  journal/<Y>/<M>/<TODAY-9y>.md
+  10 years ago <TODAY-10y>  journal/<Y>/<M>/<TODAY-10y>.md
+
+recent entries:
+  <TODAY-1w>  journal/<Y>/<M>/<TODAY-1w>.md
+  <TODAY-1m>  journal/<Y>/<M>/<TODAY-1m>.md
+  <TODAY-1y>  journal/<Y>/<M>/<TODAY-1y>.md
+  <TODAY-2y>  journal/<Y>/<M>/<TODAY-2y>.md
+  <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
+
+$ kb journal --plain --json  # exit 0
+{"body": "\n# <TODAY>\n\n", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "<NEWID>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "<TODAY>", "type": "journal", "updated": "<TIME>"}, "id": "<NEWID>", "path": "journal/2026/12/<TODAY>.md"}
+
+$ kb journal list --limit 3  # exit 0
+<TODAY>
+<TODAY-1w>
+<TODAY-1m>
+
+$ kb index  # exit 0
+index: 1 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb recent  # exit 0
+no notes yet
+
+$ kb recent --json  # exit 0
+[]
+
+$ kb recent --limit 2  # exit 0
+no notes yet
+
+$ kb recent --type journal  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: error: unrecognized arguments: --type journal
+
+$ kb journal --plain  # exit 0
+on this day:
+  1 week ago   <TODAY-1w>  journal/<Y>/<M>/<TODAY-1w>.md
+  1 month ago  <TODAY-1m>  journal/<Y>/<M>/<TODAY-1m>.md
+  1 year ago   <TODAY-1y>  journal/<Y>/<M>/<TODAY-1y>.md
+  2 years ago  <TODAY-2y>  journal/<Y>/<M>/<TODAY-2y>.md
+  3 years ago  <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
+  4 years ago  <TODAY-4y>  journal/<Y>/<M>/<TODAY-4y>.md
+  5 years ago  <TODAY-5y>  journal/<Y>/<M>/<TODAY-5y>.md
+  6 years ago  <TODAY-6y>  journal/<Y>/<M>/<TODAY-6y>.md
+  7 years ago  <TODAY-7y>  journal/<Y>/<M>/<TODAY-7y>.md
+  8 years ago  <TODAY-8y>  journal/<Y>/<M>/<TODAY-8y>.md
+  9 years ago  <TODAY-9y>  journal/<Y>/<M>/<TODAY-9y>.md
+  10 years ago <TODAY-10y>  journal/<Y>/<M>/<TODAY-10y>.md
+
+recent entries:
+  <TODAY-1w>  journal/<Y>/<M>/<TODAY-1w>.md
+  <TODAY-1m>  journal/<Y>/<M>/<TODAY-1m>.md
+  <TODAY-1y>  journal/<Y>/<M>/<TODAY-1y>.md
+  <TODAY-2y>  journal/<Y>/<M>/<TODAY-2y>.md
+  <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
+
+$ kb journal -m today note  # exit 0
+added -> journal/2026/12/<TODAY>.md
+
+$ kb journal --plain  # exit 0
+on this day:
+  1 week ago   <TODAY-1w>  journal/<Y>/<M>/<TODAY-1w>.md
+  1 month ago  <TODAY-1m>  journal/<Y>/<M>/<TODAY-1m>.md
+  1 year ago   <TODAY-1y>  journal/<Y>/<M>/<TODAY-1y>.md
+  2 years ago  <TODAY-2y>  journal/<Y>/<M>/<TODAY-2y>.md
+  3 years ago  <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
+  4 years ago  <TODAY-4y>  journal/<Y>/<M>/<TODAY-4y>.md
+  5 years ago  <TODAY-5y>  journal/<Y>/<M>/<TODAY-5y>.md
+  6 years ago  <TODAY-6y>  journal/<Y>/<M>/<TODAY-6y>.md
+  7 years ago  <TODAY-7y>  journal/<Y>/<M>/<TODAY-7y>.md
+  8 years ago  <TODAY-8y>  journal/<Y>/<M>/<TODAY-8y>.md
+  9 years ago  <TODAY-9y>  journal/<Y>/<M>/<TODAY-9y>.md
+  10 years ago <TODAY-10y>  journal/<Y>/<M>/<TODAY-10y>.md
+
+recent entries:
+  <TODAY-1w>  journal/<Y>/<M>/<TODAY-1w>.md
+  <TODAY-1m>  journal/<Y>/<M>/<TODAY-1m>.md
+  <TODAY-1y>  journal/<Y>/<M>/<TODAY-1y>.md
+  <TODAY-2y>  journal/<Y>/<M>/<TODAY-2y>.md
+  <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
