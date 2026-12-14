@@ -108,7 +108,7 @@ kb docs check
   [todo] docs/explanation: missing Diataxis directory
   [todo] docs/how-to/rotate-keys.md: not linked from any README index
 
-4 items need attention.
+<N> need attention.
 
 $ kb docs check --json  # exit 0
 [{"issue": "missing Diataxis directory", "path": "docs/tutorials"}, {"issue": "missing Diataxis directory", "path": "docs/reference"}, {"issue": "missing Diataxis directory", "path": "docs/explanation"}, {"issue": "not linked from any README index", "path": "docs/how-to/rotate-keys.md"}]
@@ -151,7 +151,7 @@ kb docs check
   [todo] docs/reference/dup.md: not linked from any README index
   [todo] docs/reference/dup.md: broken link: missing.md
 
-4 items need attention.
+<N> need attention.
 
 $ kb docs check --json  # exit 0
 [{"issue": "not linked from any README index", "path": "docs/how-to/orphan.md"}, {"issue": "not linked from any README index", "path": "docs/how-to/rotate-keys.md"}, {"issue": "not linked from any README index", "path": "docs/reference/dup.md"}, {"issue": "broken link: missing.md", "path": "docs/reference/dup.md"}]

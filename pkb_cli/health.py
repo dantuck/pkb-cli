@@ -123,7 +123,7 @@ def semantic_status(root):
     try:
         embedded, total, current = semantic.index_state(conn, model_ref)
         stored = semantic.stored_model(conn)
-    except sqlite3.OperationalError:
+    except sqlite3.DatabaseError:
         return False, report.Note("no semantic index", fix="kb index")
     finally:
         conn.close()
@@ -254,7 +254,7 @@ def doctor_checks(root, push=None, check_auth=True):
             conn = sqlite3.connect(db_path)
             try:
                 indexed_count = conn.execute("SELECT COUNT(*) FROM files").fetchone()[0]
-            except sqlite3.OperationalError:
+            except sqlite3.DatabaseError:
                 indexed_count = None
             conn.close()
             if indexed_count is None:
@@ -363,10 +363,16 @@ def doctor_checks(root, push=None, check_auth=True):
 
     # cursors.json sanity
     if root is not None:
-        cursors = pc.load_cursors(root)
+        try:
+            cursors = pc.load_cursors(root)
+        except (OSError, ValueError):
+            cursors = None
         now = datetime.now().astimezone()
+        if not isinstance(cursors, dict):
+            todo.append("cursors.json isn't a JSON object")
+            cursors = {}
         for source, fields in cursors.items():
-            for key, value in (fields or {}).items():
+            for key, value in (fields if isinstance(fields, dict) else {}).items():
                 if value is None:
                     continue
                 dt = pc.parse_iso(value)

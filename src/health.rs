@@ -422,10 +422,7 @@ fn cursor_checks(root: &Path, ok: &mut Vec<String>, todo: &mut Vec<Todo>) {
     let mut sane = cursors.is_ok();
     let now = todos::now();
     match cursors {
-        Err(error) => todo.push(Todo::new(
-            format!("cursors.json can't be read: {error}"),
-            None,
-        )),
+        Err(_) => todo.push(Todo::new("cursors.json isn't a JSON object", None)),
         Ok(cursors) => {
             for (source, fields) in &cursors {
                 for (key, value) in fields

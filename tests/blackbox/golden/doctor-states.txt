@@ -1,0 +1,500 @@
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no pre-commit hook installed
+           kb setup
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb index  # exit 0
+index: 1 added, 0 updated, 0 pruned, 0 unchanged
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no pre-commit hook installed
+           kb setup
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 2 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb setup  # exit 0
+kb setup
+
+  [ok]   installed pre-commit hook
+  [ok]   search index refreshed
+
+Optional
+  [opt]  brew not found -- install manually: sops (`sops`), rg (`ripgrep`), bd (`beads`), gh (`gh`), glab (`glab`)
+  [opt]  bd CLI not found -- only needed for local TODO tracking (kb sync beads)
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+  [opt]  no sync source has credentials in this shell yet (memos/gitlab/github need env vars, see README 'Ingestion credentials')
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor --json  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: error: unrecognized arguments: --json
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] .git/hooks/pre-commit exists but isn't kb-managed
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] pre-commit hook points at a missing interpreter (/no/such/python) -- pkb-cli may have been reinstalled or moved
+           kb setup
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] pre-commit hook is stale (points at a different pkb-cli install/interpreter than this one)
+           kb setup
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] .pkb/fts.db exists but doesn't look like a kb index
+           kb index --full
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] no local bd store
+           kb setup
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   auto-commit excludes (fts.db, entry locks) are in place
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] .beads/ exists but isn't in .git/info/exclude -- it may get committed accidentally
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   local bd store is present and git-excluded
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 1 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   local bd store is present and git-excluded
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 2 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] config.yml: unknown key `secrets` (ignored)
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   local bd store is present and git-excluded
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 2 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] config.yml: unknown key `secrets` (ignored)
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   local bd store is present and git-excluded
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 2 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] glab is installed but not authenticated
+           glab auth login
+  [todo] config.yml: unknown key `secrets` (ignored)
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   local bd store is present and git-excluded
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 2 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] glab is installed but not authenticated
+           glab auth login
+  [todo] cursors.json: github.last = 'garbage' doesn't parse as a timestamp
+  [todo] config.yml: unknown key `secrets` (ignored)
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   pre-commit hook is current
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   local bd store is present and git-excluded
+  [ok]   <UPDATE STATE>
+  [todo] no search index
+           kb index --full
+  [todo] auto-commit excludes missing (.pkb/fts.db, *.md.lock, .pkb/entry-new.lock, .pkb/health/) -- also fixed automatically on the next change
+           kb setup
+  [todo] 2 uncommitted change(s) in the data repo -- auto-commit should have caught this (a failing pre-commit hook is the likely cause)
+           git -C <TMP>/data status
+  [todo] glab is installed but not authenticated
+           glab auth login
+  [todo] cursors.json isn't a JSON object
+  [todo] config.yml: unknown key `secrets` (ignored)
+
+Optional
+  [opt]  TODO reminders aren't scheduled (desktop notifications for due TODOs)
+           kb remind install
+
+<N> need attention.
+
+$ kb doctor --json  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: error: unrecognized arguments: --json
+
+=== files ===
+
+### how-to/a.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "A note"
+---
+
+body

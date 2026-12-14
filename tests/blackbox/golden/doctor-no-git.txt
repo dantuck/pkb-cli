@@ -1,0 +1,120 @@
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no pre-commit hook installed
+           kb setup
+  [todo] no search index
+           kb index --full
+  [todo] not a git repo -- kb won't auto-commit changes; `git init` this data repo to get commit-per-action history
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb setup  # exit 0
+kb setup
+
+  [ok]   search index built
+  [todo] not a git repo (or .git not found here) -- pre-commit hook skipped
+
+Optional
+  [opt]  brew not found -- install manually: sops (`sops`), rg (`ripgrep`), bd (`beads`), gh (`gh`), glab (`glab`)
+  [opt]  bd CLI not found -- only needed for local TODO tracking (kb sync beads)
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+  [opt]  no sync source has credentials in this shell yet (memos/gitlab/github need env vars, see README 'Ingestion credentials')
+
+<N> need attention.
+
+$ kb doctor  # exit 1
+kb doctor
+
+  [ok]   frontmatter validates cleanly
+  [ok]   search index is current (1 files)
+  [ok]   no promoted entries are stale relative to their source
+  [ok]   cursors.json looks sane
+  [ok]   <UPDATE STATE>
+  [todo] no pre-commit hook installed
+           kb setup
+  [todo] not a git repo -- kb won't auto-commit changes; `git init` this data repo to get commit-per-action history
+
+Optional
+  [opt]  bd CLI not found -- only needed for local TODO tracking
+           brew install beads
+  [opt]  gh CLI not found -- only needed for kb sync github
+           brew install gh && gh auth login
+  [opt]  glab CLI not found -- only needed for kb sync gitlab
+           brew install glab && glab auth login
+  [opt]  rg not found -- only needed for zero-setup search
+           brew install ripgrep
+
+<N> need attention.
+
+$ kb new how-to X --body t  # exit 0
+<TMP>/data/how-to/<NEWID>-x.md
+
+$ kb push  # exit 1
+--stderr--
+error: not a git repo
+
+$ kb index  # exit 0
+index: 0 added, 0 updated, 0 pruned, 2 unchanged
+
+$ kb status  # exit 2
+--stderr--
+usage: kb [-h] [--version] <command> ...
+kb: unknown command 'status' -- did you mean 'tags'?
+run `kb help` to see all commands
+
+=== files ===
+
+### how-to/<NEWID>-x.md
+---
+id: <NEWID>
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "X"
+---
+
+# X
+
+t
+
+### how-to/a.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "A note"
+---
+
+body

@@ -336,7 +336,7 @@ kb docs check
   [todo] docs/specs/0003-add-the-thing.md: duplicate spec id 0003 (also docs/specs/0003-hand-written.md)
            kb spec renumber <slug>
 
-6 items need attention.
+<N> need attention.
 
 === files ===
 
