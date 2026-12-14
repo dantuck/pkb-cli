@@ -4,6 +4,7 @@ The recordings in `golden/` come from the Python kb (spec 0004, T14), so a scena
 kb wherever it differs. To record or re-record, run with the Python kb and `KB_GOLDEN=update`, then
 read the diff: a recording is only as right as the kb that made it.
 """
+import calendar
 import difflib
 import http.client
 import json
@@ -91,6 +92,21 @@ class Scenario(KbTestCase):
                 self.log.append(f"### {os.path.relpath(path, base)}\n{text}")
 
     @staticmethod
+    def look_back_days():
+        """The days `kb journal` looks back to from today -- a week, a month, and each year -- by name."""
+        now = datetime.now(timezone.utc).date()
+        days = [("-1w", now - timedelta(days=7))]
+        month = now.month - 1 or 12
+        year = now.year - (1 if now.month == 1 else 0)
+        days.append(("-1m", now.replace(year=year, month=month, day=min(now.day, calendar.monthrange(year, month)[1]))))
+        for back in range(1, 11):
+            try:
+                days.append((f"-{back}y", now.replace(year=now.year - back)))
+            except ValueError:
+                days.append((f"-{back}y", now.replace(year=now.year - back, day=28)))
+        return [(label, day.isoformat()) for label, day in days]
+
+    @staticmethod
     def without_what_differs_on_purpose(text):
         """What `kb doctor` says about the things the Rust kb does differently by design: meaning search is
         built in, and there is no pipx or fzf. A count of what needs attention goes with them."""
@@ -127,6 +143,9 @@ class Scenario(KbTestCase):
         text = text.replace(" (install fzf and run from a terminal for a picker)", " (run from a terminal for a picker)")
         text = re.sub(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(\+00:00|Z)?", "<TIME>", text)
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        for label, day in self.look_back_days():
+            text = text.replace(day, f"<TODAY{label}>")
+        text = re.sub(r"journal/\d{4}/\d{2}/(<TODAY)", r"journal/<Y>/<M>/\1", text)
         text = text.replace(today, "<TODAY>")
         text = re.sub(r"<TODAY>-\d{4}(-\d+)?", "<NEWID>", text)
         text = re.sub(r"(?<![\d:])\d{2}:\d{2}(?![\d:])", "<HM>", text)

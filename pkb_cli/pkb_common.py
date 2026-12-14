@@ -360,8 +360,9 @@ def iter_markdown_files(root):
         base = os.path.join(root, content_dir)
         if not os.path.isdir(base):
             continue
-        for dirpath, _, filenames in os.walk(base):
-            for name in filenames:
+        for dirpath, dirs, filenames in os.walk(base):
+            dirs.sort()  # the same order on every filesystem
+            for name in sorted(filenames):
                 if name.endswith(".md"):
                     yield os.path.join(dirpath, name)
 
