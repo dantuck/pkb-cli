@@ -53,6 +53,7 @@ kb secrets                        edit encrypted memos/gitlab/github credentials
 kb validate                       frontmatter/id/link integrity check
 kb index [--full]                 rebuild/refresh the search index
 kb config editor [<cmd>]          view/set the editor kb spawns when $EDITOR isn't set
+kb config channel [stable|beta]   view/set the release channel `kb update` follows (beta takes pre-releases)
 kb push                           push auto-commit's history to the data repo's upstream
 kb web [--port PORT] [--no-open]  local-only web UI (127.0.0.1, default port 4173);
                                   if one is already running, just opens it
@@ -97,8 +98,8 @@ kb health [--json]                service state, last run and last success of ea
                                   from the last 7 days (grouped, secrets removed) and what `kb doctor`
                                   would report; only reads, and works offline
 kb doctor                       # diagnose issues -- read-only, never writes anything
-kb update [--check]             # replace kb with the latest release's binary and refresh installed services;
-                                 # --check reports without upgrading
+kb update [--check]             # replace kb with the latest release's binary (or the newest beta, on the beta
+                                 # channel) and refresh installed services; --check reports without upgrading
 kb migrate                       # point services, pre-commit hooks and the skill at this kb
 ```
 

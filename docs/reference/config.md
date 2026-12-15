@@ -30,6 +30,7 @@ Settings that should *not* be committed live in `~/.config/kb/config.json`
 | Key | Set with | Meaning |
 |---|---|---|
 | `editor` | `kb config editor` | Editor kb spawns when `$EDITOR` isn't set. |
+| `channel` | `kb config channel` | Which releases `kb update` takes: `stable` (the default) or `beta`, which also takes pre-releases. `$PKB_CLI_CHANNEL` overrides it. Only the binary acts on it; Python `kb` stores it. See [how-to: join the beta channel](../how-to/join-the-beta-channel.md). |
 | `folders` | `kb folders add` / `rm`, or `kb web` | Directories whose markdown `kb search`, `kb show` and `kb web` read in place: `[{name, path}]`. See [how-to: browse your projects' docs](../how-to/browse-project-docs.md). |
 | `folders_ignored` | `kb folders ignore` / `unignore`, or `kb web` | Directories `kb folders scan` leaves out, with everything under them: `[path]`. `kb folders add` takes a path off the list. |
 | `push.url`, `push.sync_token` | `kb remind push setup` (cleared by `push off`) | The phone-reminder Worker's URL and the token `kb remind check` uploads with. The token is a secret, so the file is created owner-only. `$KB_PUSH_URL` / `$KB_PUSH_TOKEN` override both. See [how-to: get TODO reminders on your phone](../how-to/get-phone-reminders.md). |
