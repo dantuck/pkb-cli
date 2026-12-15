@@ -106,4 +106,6 @@ easier to do than it was with Python: a release is one file per platform and a c
   the right version.
 - When joining, should `kb update` run at once, or only say a beta is available?
 - Should `kb update --channel beta` exist as a one-time choice that does not save? Not planned.
-- T7 publishes to the real repository, and someone has to be asked to try it. It waits for approval.
+- T7 publishes to the real repository, and someone has to be asked to try it. By decision it waits for
+  `rust-port` to be merged to `main` (spec 0004): a manual workflow can only be started from the default
+  branch, and the first beta should be a beta of the Rust `kb`. Publishing it still needs approval then.
