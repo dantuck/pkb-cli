@@ -1,6 +1,7 @@
 """install.sh puts the released binary on a machine (spec 0004, T12). GitHub is a local server and
 the released "kb" is a script that records how it was run."""
 import hashlib
+import json
 import os
 import platform
 import shutil
@@ -25,6 +26,7 @@ def released_kb(version="1.2.3", starts=True):
 
 class Downloads(BaseHTTPRequestHandler):
     def do_GET(self):
+        self.server.requests.append(self.path)
         body = self.server.files.get(self.path)
         self.send_response(200 if body is not None else 404)
         self.send_header("Content-Length", str(len(body or b"")))
@@ -41,14 +43,15 @@ class InstallScriptTest(unittest.TestCase):
         self.home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.home)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Downloads)
-        self.server.files = {}
+        self.server.files, self.server.requests = {}, []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.bin = os.path.join(self.home, ".local", "bin")
         self.kb = os.path.join(self.bin, "kb")
         self.env = {"HOME": self.home, "PATH": f"{self.bin}:/usr/bin:/bin",
-                    "PKB_CLI_DOWNLOADS": f"http://127.0.0.1:{self.server.server_port}"}
+                    "PKB_CLI_DOWNLOADS": f"http://127.0.0.1:{self.server.server_port}",
+                    "PKB_CLI_API": f"http://127.0.0.1:{self.server.server_port}"}
 
     def release(self, program=None, checksum=None, at="latest/download"):
         program = released_kb() if program is None else program
@@ -56,8 +59,8 @@ class InstallScriptTest(unittest.TestCase):
         self.server.files = {f"/dantuck/pkb-cli/releases/{at}/{ASSET}": program,
                              f"/dantuck/pkb-cli/releases/{at}/{ASSET}.sha256": f"{digest}  {ASSET}\n".encode()}
 
-    def install(self):
-        return subprocess.run(["bash", SCRIPT], cwd=self.home, env=self.env, capture_output=True, text=True,
+    def install(self, *args):
+        return subprocess.run(["bash", SCRIPT, *args], cwd=self.home, env=self.env, capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, timeout=60)
 
     def read(self, *parts):
@@ -128,6 +131,71 @@ class InstallScriptTest(unittest.TestCase):
         self.release()
         self.refused("run `kb update`", left=python_kb)
         self.assertTrue(os.path.islink(self.kb))
+
+    def releases(self, *tags, says="1.2.3"):
+        """The releases GitHub lists, in the order they were made, each with its binary."""
+        program = released_kb(says)
+        digest = hashlib.sha256(program).hexdigest()
+        self.server.files = {"/repos/dantuck/pkb-cli/releases?per_page=30":
+                             json.dumps([{"tag_name": tag, "draft": False} for tag in tags]).encode()}
+        for tag in tags:
+            where = f"/dantuck/pkb-cli/releases/download/{tag}/{ASSET}"
+            self.server.files[where] = program
+            self.server.files[where + ".sha256"] = f"{digest}  {ASSET}\n".encode()
+
+    def test_beta_installs_the_newest_beta_and_joins_the_channel(self):
+        # listed in the order they were made, which is not the order of their versions
+        self.releases("v0.31.0-beta.2", "v0.31.0-beta.10", "v0.31.0-beta.9", "v0.30.0", says="0.31.0-beta.10")
+        done = self.install("--beta")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("installed kb 0.31.0-beta.10", done.stdout)
+        self.assertEqual(self.read("kb.log"), b"config channel beta\nsetup --yes\n")
+        self.assertNotIn("no beta is newer", done.stdout)
+
+    def test_beta_takes_a_stable_release_that_is_newer_than_every_beta_and_still_joins(self):
+        self.releases("v0.31.0-beta.2", "v0.31.0", "v0.30.0", says="0.31.0")
+        done = self.install("--beta")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("installed kb 0.31.0", done.stdout)
+        self.assertIn("no beta is newer than the stable release yet", done.stdout)
+        self.assertEqual(self.read("kb.log"), b"config channel beta\nsetup --yes\n")
+
+    def test_beta_of_a_chosen_release(self):
+        self.releases("v0.31.0-beta.2", "v0.31.0-beta.1")
+        self.env["PKB_CLI_REF"] = "v0.31.0-beta.1"
+        done = self.install("--beta")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.read("kb.log"), b"config channel beta\nsetup --yes\n")
+        self.assertEqual(self.server.requests, [f"/dantuck/pkb-cli/releases/download/v0.31.0-beta.1/{ASSET}",
+                                                f"/dantuck/pkb-cli/releases/download/v0.31.0-beta.1/{ASSET}.sha256"])
+
+    def test_without_beta_the_releases_list_is_never_asked_for_and_the_channel_is_left_alone(self):
+        self.release()
+        self.assertEqual(self.install().returncode, 0)
+        self.assertEqual(self.read("kb.log"), b"setup --yes\n")
+        self.assertFalse([path for path in self.server.requests if "per_page" in path])
+
+    def test_beta_with_no_releases_to_find(self):
+        self.server.files = {"/repos/dantuck/pkb-cli/releases?per_page=30": b"[]"}
+        done = self.install("--beta")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("couldn't find a release", done.stderr)
+        self.assertEqual(os.listdir(self.bin) if os.path.isdir(self.bin) else [], [])
+
+    def test_beta_when_github_cannot_be_reached(self):
+        self.env["PKB_CLI_API"] = "http://127.0.0.1:9"
+        done = self.install("--beta")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("couldn't list the releases", done.stderr)
+        self.assertEqual(os.listdir(self.bin) if os.path.isdir(self.bin) else [], [])
+
+    def test_an_option_it_does_not_know_installs_nothing(self):
+        self.release()
+        done = self.install("--nightly")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("unknown option '--nightly'", done.stderr)
+        self.assertIn("--beta", done.stderr)
+        self.assertFalse(os.path.exists(self.bin))
 
 
 if __name__ == "__main__":
