@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-14T19:00:34.850098-07:00"
+updated: "2026-12-14T19:05:14.889167-07:00"
 tags: [pkb-cli]
 ---
 
@@ -42,9 +42,12 @@ These point at the Python install and would break when it is removed:
 
 ## Requirements
 
-- R1: A trial binary runs on every machine that uses `kb`, including the work computer.
-  - Accept: it downloads, runs and reaches `api.github.com` through Zscaler. Porting may start before this
-    passes, but the bridge release (R5) is not built until it does.
+- R1: A trial binary runs on the machine `kb` is developed on, and reaches `api.github.com` through the
+  operating system's certificates.
+  - Accept: it downloads, runs and reaches `api.github.com` on the development Mac (done: 200 OK).
+    It was meant to be tried on the work computer too, behind Zscaler. That is not being done, by
+    decision: if it works on this machine, that is enough. What stays unproven is Zscaler. R7 is the
+    backstop: if the binary cannot download or run there, the Python `kb` stays and says why.
 - R2: The binary matches the Python `kb`.
   - Accept: one black-box test suite passes against both, covering every command, `--json` output
     and files written. The web UI, sync, reminders and semantic search are included.
@@ -151,7 +154,7 @@ The scenarios skip the fzf hint lines, the update line of `doctor`, the meaning-
 
 ## Tasks
 
-- [ ] T1: Trial binary built by CI, and run on every machine (R1) [bd:kb-b7x]
+- [x] T1: Trial binary built by CI, and run on the development machine (R1) [bd:kb-b7x]
 - [x] T2: Black-box test suite that passes against the Python `kb` (R2) [bd:kb-vz3]
 - [x] T3: Port the data repo core: entries, frontmatter, ids, links, validation, index, search (R2) [bd:kb-l53]
 - [x] T4: Port todos, specs, decision records, project docs and agent files (R2) [bd:kb-e7x]
