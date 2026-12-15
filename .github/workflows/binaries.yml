@@ -34,7 +34,20 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
       - run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
       - run: cargo build --release --locked --bin kb --target ${{ matrix.target }}
+      # Spec 0004, T1: a trial binary per platform, to try on every machine. Named `trial-`, not `kb-`,
+      # because the release attaches every `kb-*` artifact and this one is not for users.
+      - run: cargo build --release --locked --bin kb-trial --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trial-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/kb-trial
+            target/${{ matrix.target }}/release/kb-trial.exe
+          if-no-files-found: error
       - name: Name the binary for its platform and write its checksum
         shell: bash
         run: |

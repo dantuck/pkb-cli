@@ -29,5 +29,6 @@ jobs:
           curl -LsSf https://astral.sh/uv/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           if [ "$RUNNER_OS" = macOS ]; then brew install pipx; fi
+      - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked
       - run: PKB_UPGRADE_TESTS=1 python3 -m unittest discover -s tests/upgrade -v
