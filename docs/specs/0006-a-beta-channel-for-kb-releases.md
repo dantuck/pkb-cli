@@ -3,7 +3,7 @@ id: 0006
 title: "A beta channel for kb releases"
 status: implementing
 created: "2026-12-14T19:07:30.770910-07:00"
-updated: "2026-12-14T20:32:24.154357-07:00"
+updated: "2026-12-14T22:39:41.266955-07:00"
 tags: [pkb-cli]
 ---
 
@@ -94,7 +94,7 @@ easier to do than it was with Python: a release is one file per platform and a c
 - [x] T3: `kb update` picks the release for the channel, and reports the channel (R3, R4, R5) [bd:kb-cxpc]
 - [x] T4: Stamp a version into the build, and the `beta.yml` workflow (R1, R5) [bd:kb-ujua]
 - [x] T5: `install.sh --beta` (R2) [bd:kb-gq3n]
-- [ ] T6: Docs: a how-to to join and leave, `reference/config.md` and `reference/cli.md`, the release steps (R2) [bd:kb-1pd5]
+- [x] T6: Docs: a how-to to join and leave, `reference/config.md` and `reference/cli.md`, the release steps (R2) [bd:kb-1pd5]
 - [ ] T7: Publish one real beta, join it, update, and leave (R1 to R5) [bd:kb-jm4a]
 
 ## Open questions
