@@ -9,6 +9,11 @@ on:
         description: what to build
         required: true
         type: string
+      version:
+        description: the version to build it as, such as 0.31.0-beta.2 (spec 0006); empty builds what pyproject.toml says
+        required: false
+        default: ''
+        type: string
   push:
     branches: [rust-port]
 
@@ -29,10 +34,19 @@ jobs:
     container: ${{ matrix.container || '' }}
     steps:
       - if: matrix.container
-        run: apk add --no-cache build-base bash
+        run: apk add --no-cache build-base bash python3
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
+      # A beta says what it is: the binary takes its version from pyproject.toml, so the build
+      # changes that line in its own checkout and nothing is committed.
+      - if: inputs.version != ''
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          py=$(command -v python3 || command -v python)
+          "$py" scripts/beta.py stamp "$VERSION"
       - run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
@@ -85,9 +99,12 @@ jobs:
           path: dist
       - name: Checksum matches, and it runs and reports this version
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           name=kb-${{ matrix.target }}${{ matrix.exe }}
-          want="kb $(sed -n 's/^version = "\([^"]*\)".*/\1/p' pyproject.toml)"
+          version=${VERSION:-$(sed -n 's/^version = "\([^"]*\)".*/\1/p' pyproject.toml)}
+          want="kb $version"
           cd dist
           if command -v sha256sum >/dev/null; then sha256sum -c "$name.sha256"; else shasum -a 256 -c "$name.sha256"; fi
           chmod +x "$name"

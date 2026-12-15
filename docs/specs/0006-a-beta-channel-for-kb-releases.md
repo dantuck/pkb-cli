@@ -3,7 +3,7 @@ id: 0006
 title: "A beta channel for kb releases"
 status: implementing
 created: "2026-12-14T19:07:30.770910-07:00"
-updated: "2026-12-14T19:53:09.826315-07:00"
+updated: "2026-12-14T20:05:49.742893-07:00"
 tags: [pkb-cli]
 ---
 
@@ -49,8 +49,8 @@ easier to do than it was with Python: a release is one file per platform and a c
     `0.31.0-beta.2` moves to `0.31.0` when it is released. A stable user who is running a beta build
     stays on it until a stable release is newer, and is told so.
 - R5: The binary says which version and channel it is.
-  - Accept: `kb --version` prints `kb 0.31.0-beta.2` for a beta build. `kb update --json` and
-    `kb doctor` show the channel. The binaries workflow checks the version it built is the one
+  - Accept: `kb --version` prints `kb 0.31.0-beta.2` for a beta build. The Manage panel's update JSON (`GET /api/admin/update`) has a `channel` and
+    `kb doctor` shows it. The binaries workflow checks the version it built is the one
     that was asked for.
 - R6: The Python `kb` stays identical, and never installs a beta.
   - Accept: `kb config` accepts `channel` in the Python `kb` too, so the help pages and errors keep
@@ -63,6 +63,10 @@ easier to do than it was with Python: a release is one file per platform and a c
   version such as `0.31.0` and optionally a ref. It finds the next free `-beta.N` for that base, builds
   with the existing `binaries` workflow (which already takes a ref), and creates a pre-release with
   the files. Nothing is committed: the tag is created on the ref that was built.
+- **Choosing the version.** `scripts/beta.py next BASE` reads the tag names and prints `BASE-beta.N`. It
+  refuses a base that is not newer than the last stable release, because a beta sorts before its own
+  release and would never be offered. `scripts/beta.py stamp VERSION` does the rewrite below. Both are
+  tested (`tests/test_beta_script.py`).
 - **Version in the binary.** `build.rs` reads the version from `pyproject.toml`. For a beta the workflow
   rewrites that one line in its own checkout before building, so the binary reports
   `0.31.0-beta.2` and the repository is untouched. The `check` job in `binaries` compares against the
@@ -88,7 +92,7 @@ easier to do than it was with Python: a release is one file per platform and a c
 - [x] T1: Order versions with pre-releases correctly, tested alone first (R4) [bd:kb-s5o1]
 - [x] T2: `kb config channel`, in the binary and in the Python `kb` (R2, R6) [bd:kb-a2vn]
 - [x] T3: `kb update` picks the release for the channel, and reports the channel (R3, R4, R5) [bd:kb-cxpc]
-- [ ] T4: Stamp a version into the build, and the `beta.yml` workflow (R1, R5) [bd:kb-ujua]
+- [x] T4: Stamp a version into the build, and the `beta.yml` workflow (R1, R5) [bd:kb-ujua]
 - [ ] T5: `install.sh --beta` (R2) [bd:kb-gq3n]
 - [ ] T6: Docs: a how-to to join and leave, `reference/config.md` and `reference/cli.md`, the release steps (R2) [bd:kb-1pd5]
 - [ ] T7: Publish one real beta, join it, update, and leave (R1 to R5) [bd:kb-jm4a]
@@ -97,6 +101,9 @@ easier to do than it was with Python: a release is one file per platform and a c
 
 - What does the release page say about data? A beta could write something stable does not read. Suggest a
   fixed warning in every beta's notes, and a one-time note the first time someone joins.
+- Does release-please mind `vX.Y.Z-beta.N` tags and pre-releases? The repo uses a manifest, which should pin
+  the last release, but this is checked with the first real beta (T7): the release PR must still propose
+  the right version.
 - When joining, should `kb update` run at once, or only say a beta is available?
 - Should `kb update --channel beta` exist as a one-time choice that does not save? Not planned.
 - T7 publishes to the real repository, and someone has to be asked to try it. It waits for approval.

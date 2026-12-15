@@ -1,0 +1,85 @@
+name: beta
+
+# Spec 0006: publish a beta of kb by hand. Run it from the Actions tab (or `gh workflow run beta.yml
+# -f base=0.31.0`) on the branch or commit to try. It tags vBASE-beta.N, builds the binaries as that
+# version, and publishes a GitHub pre-release. Stable never sees a pre-release (`kb update` asks GitHub
+# for the latest release, which is never one); people who ran `kb config channel beta` do.
+# Nothing is committed to any branch, and release-please is not involved.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: the release this is a beta of, such as 0.31.0 (must be newer than the last stable release)
+        required: true
+        type: string
+      ref:
+        description: branch, tag or commit to build (empty = the branch this was run on)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+# two betas started together would pick the same number
+concurrency:
+  group: beta
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      sha: ${{ steps.next.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          fetch-tags: true
+      - id: next
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          version=$(git tag --list 'v*' | python3 scripts/beta.py next "$BASE")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "### kb $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "building $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+  binaries:
+    needs: plan
+    uses: ./.github/workflows/binaries.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+      version: ${{ needs.plan.outputs.version }}
+
+  publish:
+    needs: [plan, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: kb-*
+          path: dist
+          merge-multiple: true
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          cat > notes.md <<NOTES
+          A beta of kb, built from ${SHA}. Not for everyone.
+
+          **Join:** \`kb config channel beta\`, then \`kb update\`. On a new machine, \`install.sh --beta\`.
+          **Leave:** \`kb config channel stable\`. kb then stays on this build until a stable release is newer.
+
+          A beta may write something in your data repo that the stable kb does not read. Keep it
+          committed and synced before you try one.
+          NOTES
+          gh release create "v${VERSION}" dist/* --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --prerelease --latest=false --title "kb ${VERSION} (beta)" --notes-file notes.md
