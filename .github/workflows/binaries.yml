@@ -1,7 +1,9 @@
 name: binaries
 
 # Spec 0004, R4: the kb binary and its checksum for each platform. The release workflow calls this
-# and attaches the files; pushes to rust-port run it so it is proven before the first release.
+# and attaches the files; pull requests that change what is built run it, so a change that breaks a
+# platform is seen before it merges. (The push to rust-port is for the port's own branch, and can go
+# once it is merged.)
 on:
   workflow_call:
     inputs:
@@ -16,6 +18,16 @@ on:
         type: string
   push:
     branches: [rust-port]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'pkb_cli/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'pyproject.toml'
+      - '.github/workflows/binaries.yml'
+      - 'scripts/beta.py'
 
 permissions:
   contents: read

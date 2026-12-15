@@ -1,10 +1,21 @@
 name: upgrade
 
 # Spec 0004, T11: real old releases move to the binary with their own `kb update`, with uv and with
-# pipx, and a move that fails leaves the Python kb working. Slow and networked, so not on every PR.
+# pipx, and a move that fails leaves the Python kb working. Slow and networked, so only for pull
+# requests that change the source, not for docs.
 on:
   push:
     branches: [rust-port]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'pkb_cli/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'pyproject.toml'
+      - 'tests/upgrade/**'
+      - '.github/workflows/upgrade.yml'
   workflow_dispatch:
 
 permissions:
