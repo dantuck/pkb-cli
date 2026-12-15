@@ -177,10 +177,12 @@ when that release is out and one real install has moved with it.
 
 **Before opening the PR** (me, in commits on `rust-port`)
 
-1. `upgrade.yml` and `binaries.yml` also run on pull requests that touch the Rust or Python source, so the
-   PR itself proves the binaries and the move on every platform. `test.yml` already runs on pull
-   requests. The `rust-port` push triggers stay until the merge, so the branch keeps its CI, and a
-   small commit on `main` removes them afterwards (a deleted branch's name there is harmless).
+1. CI tests a commit once, in the pull request (no push trigger on `rust-port`, and a newer push
+   cancels the run it replaced). The `rust` job in `test.yml` builds the binary once per platform
+   and runs the Rust tests, the black-box suite and, on macOS and Linux, the upgrade tests (old
+   installs moving to the binary, with `uv` and `pipx`). `binaries.yml` runs on pull requests for
+   Linux and Windows only: macOS is the scarce runner, its build is the one the `rust` job just made,
+   and the release builds and checks all three. There is no separate upgrade workflow.
 2. `CONTRIBUTING.md` stops saying CI runs on `rust-port`.
 3. The PR title is `feat: ...` (the `title` check wants a conventional one). With a squash merge the
    changelog gets one entry for the port. A rebase merge would list all 79 commits. I would squash.

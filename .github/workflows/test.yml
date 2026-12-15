@@ -1,9 +1,15 @@
 name: test
 
+# A commit is tested once: a pull request's run, or the push to main. A newer push to a pull request
+# cancels the run it superseded; a run on main is never cancelled.
 on:
   push:
-    branches: [main, rust-port]
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # lint, the wheel and the Worker are each seconds of work, so they share one runner
@@ -58,7 +64,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python3 -m unittest discover -s tests -v
   rust:
-    # spec 0004, R9: the Rust code is tested on every platform kb ships for
+    # spec 0004, R9: the Rust code is tested on every platform kb ships for. On macOS and Linux the
+    # same build then moves real old installs to the binary (T11), so it is built once per platform.
     strategy:
       fail-fast: false
       matrix:
@@ -66,8 +73,25 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the upgrade tests install every release tag
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       # the black-box harness does not run on Windows yet
       - if: runner.os != 'Windows'
         run: cargo build --locked --release && scripts/blackbox-rust.sh
+      # Spec 0004, T11: real old releases move to the binary with their own `kb update`, with uv and
+      # with pipx, and a move that fails leaves the Python kb working. Slow and networked.
+      - if: runner.os != 'Windows'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - if: runner.os != 'Windows'
+        name: uv and pipx
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [ "$RUNNER_OS" = macOS ]; then brew install pipx; fi
+      - if: runner.os != 'Windows'
+        name: Old releases move to the binary
+        run: PKB_UPGRADE_TESTS=1 python3 -m unittest discover -s tests/upgrade -v

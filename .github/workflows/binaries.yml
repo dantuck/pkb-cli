@@ -1,9 +1,10 @@
 name: binaries
 
 # Spec 0004, R4: the kb binary and its checksum for each platform. The release workflow calls this
-# and attaches the files; pull requests that change what is built run it, so a change that breaks a
-# platform is seen before it merges. (The push to rust-port is for the port's own branch, and can go
-# once it is merged.)
+# and attaches the files, and the beta workflow calls it too. Pull requests that change what is built
+# run it for Linux and Windows, so a change that breaks a platform is seen before it merges. macOS is
+# left to the `rust` job in test.yml (the same build) and to the release itself, because macOS runners
+# are the scarce ones.
 on:
   workflow_call:
     inputs:
@@ -16,8 +17,6 @@ on:
         required: false
         default: ''
         type: string
-  push:
-    branches: [rust-port]
   pull_request:
     paths:
       - 'src/**'
@@ -32,15 +31,37 @@ on:
 permissions:
   contents: read
 
+# a newer push to a pull request cancels the run it superseded; a release or a beta never shares a group
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('binaries-{0}', github.ref) || format('binaries-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # which platforms to build: all of them, except macOS on a pull request
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      platforms: ${{ steps.platforms.outputs.platforms }}
+    steps:
+      - id: platforms
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          all='[
+            {"os":"macos-15","target":"aarch64-apple-darwin","exe":""},
+            {"os":"ubuntu-24.04","target":"x86_64-unknown-linux-musl","exe":"","container":"rust:1-alpine"},
+            {"os":"windows-latest","target":"x86_64-pc-windows-msvc","exe":".exe"}
+          ]'
+          platforms=$(echo "$all" | jq -c --arg event "$EVENT" 'if $event == "pull_request" then map(select(.os != "macos-15")) else . end')
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+          echo "$platforms"
+
   build:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-15, target: aarch64-apple-darwin, exe: '' }
-          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, exe: '', container: 'rust:1-alpine' }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+        include: ${{ fromJSON(needs.plan.outputs.platforms) }}
     runs-on: ${{ matrix.os }}
     # Linux builds on Alpine, whose C++ compiler targets musl: the model library has C++ in it.
     container: ${{ matrix.container || '' }}
@@ -90,14 +111,11 @@ jobs:
 
   # What a user would download runs on a plain runner, outside whatever built it.
   check:
-    needs: build
+    needs: [plan, build]
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-15, target: aarch64-apple-darwin, exe: '' }
-          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, exe: '' }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+        include: ${{ fromJSON(needs.plan.outputs.platforms) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
