@@ -49,14 +49,75 @@ fn checkout(exe: &Path) -> Option<&Path> {
         .find(|root| root.join("Cargo.toml").is_file() && root.join(".git").exists())
 }
 
-fn numbers(version: &str) -> Vec<u64> {
-    version
-        .split('+')
-        .next()
-        .unwrap_or_default()
-        .split(|c: char| !c.is_ascii_digit())
-        .filter_map(|part| part.parse().ok())
-        .collect()
+/// One dot-separated part of a pre-release, such as the `beta` and `2` of `-beta.2`.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    /// Compared as a number, and before any text.
+    Number(u64),
+    Text(String),
+}
+
+/// A version in the order releases come out: the numbers first; then a version with a
+/// pre-release part (`-beta.2`) comes before the same version without one, and pre-releases
+/// compare part by part. Anything after a `+` is build information and does not count.
+#[derive(Debug, PartialEq, Eq)]
+struct Version {
+    numbers: Vec<u64>,
+    pre: Option<Vec<Part>>,
+}
+
+impl Version {
+    fn parse(version: &str) -> Version {
+        let version = version.trim().trim_start_matches('v');
+        let version = version.split('+').next().unwrap_or_default();
+        let (main, pre) = match version.split_once('-') {
+            Some((main, pre)) => (main, Some(pre)),
+            None => (version, None),
+        };
+        let mut numbers: Vec<u64> = main
+            .split('.')
+            .filter_map(|part| part.parse().ok())
+            .collect();
+        // 0.31 and 0.31.0 are the same release
+        while numbers.last() == Some(&0) {
+            numbers.pop();
+        }
+        let pre = pre.map(|pre| {
+            pre.split('.')
+                .map(|part| match part.parse() {
+                    Ok(number) => Part::Number(number),
+                    Err(_) => Part::Text(part.to_string()),
+                })
+                .collect()
+        });
+        Version { numbers, pre }
+    }
+}
+
+impl PartialOrd for Version {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Version {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        use std::cmp::Ordering::{Equal, Greater, Less};
+        match self.numbers.cmp(&other.numbers) {
+            Equal => match (&self.pre, &other.pre) {
+                (None, None) => Equal,
+                (Some(_), None) => Less,
+                (None, Some(_)) => Greater,
+                (Some(a), Some(b)) => a.cmp(b),
+            },
+            order => order,
+        }
+    }
+}
+
+/// Whether `version` is a later release than `than`.
+fn newer(version: &str, than: &str) -> bool {
+    Version::parse(version) > Version::parse(than)
 }
 
 fn get(url: &str) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
@@ -148,7 +209,7 @@ fn plan() -> Plan {
             ));
         }
         Ok(Some(release)) => {
-            plan.available = numbers(&release.version) > numbers(CURRENT);
+            plan.available = newer(&release.version, CURRENT);
             plan.detail = Some(match plan.available {
                 true => format!("kb {} is available (you have {CURRENT})", release.version),
                 false => format!("kb is up to date ({CURRENT})"),
@@ -327,5 +388,70 @@ pub fn run(check: bool, unattended: bool) -> u8 {
             eprintln!("error: {why}");
             1
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each version is older than the one after it.
+    const IN_ORDER: &[&str] = &[
+        "0.30.0",
+        "0.31.0-beta.1",
+        "0.31.0-beta.2",
+        "0.31.0-beta.10",
+        "0.31.0-rc.1",
+        "0.31.0",
+        "0.31.1-beta.1",
+        "0.31.1",
+        "0.40.0",
+        "1.0.0-beta.1",
+        "1.0.0",
+    ];
+
+    #[test]
+    fn every_version_is_older_than_the_ones_after_it() {
+        for (at, older) in IN_ORDER.iter().enumerate() {
+            for newer_one in &IN_ORDER[at + 1..] {
+                assert!(
+                    newer(newer_one, older),
+                    "{newer_one} should be newer than {older}"
+                );
+                assert!(
+                    !newer(older, newer_one),
+                    "{older} should not be newer than {newer_one}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_version_is_not_newer_than_itself() {
+        for version in IN_ORDER {
+            assert!(!newer(version, version), "{version}");
+        }
+    }
+
+    #[test]
+    fn build_metadata_does_not_count() {
+        assert!(!newer("0.31.0+abc", "0.31.0"));
+        assert!(!newer("0.31.0", "0.31.0+abc"));
+        assert!(!newer("0.0.0+unknown", "0.0.0"));
+        assert!(newer("0.31.0-beta.2+abc", "0.31.0-beta.1"));
+    }
+
+    #[test]
+    fn a_leading_v_and_a_missing_part_do_not_matter() {
+        assert!(newer("v0.31.0", "0.30.9"));
+        assert!(!newer("0.31", "0.31.0"));
+        assert!(!newer("0.31.0", "0.31"));
+    }
+
+    #[test]
+    fn numbers_in_a_pre_release_compare_as_numbers() {
+        assert!(newer("0.31.0-beta.10", "0.31.0-beta.9"));
+        assert!(newer("0.31.0-beta.2", "0.31.0-alpha.9"));
+        assert!(newer("0.31.0-beta.1.1", "0.31.0-beta.1"));
     }
 }
