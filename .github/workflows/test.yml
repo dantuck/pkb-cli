@@ -6,7 +6,8 @@ on:
   pull_request:
 
 jobs:
-  lint:
+  # lint, the wheel and the Worker are each seconds of work, so they share one runner
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,6 +16,35 @@ jobs:
           python-version: "3.12"
       - run: pip install ruff
       - run: ruff check .
+      - name: Install from a built wheel and smoke-test the entry point
+        if: ${{ !cancelled() }}
+        run: |
+          pip install build
+          python -m build --wheel
+          pip install dist/*.whl
+          cd "$(mktemp -d)"
+          kb --version
+          kb help
+          python -c "import importlib.resources as r; assert r.files('pkb_cli').joinpath('templates/schema.sql').is_file(); assert r.files('pkb_cli').joinpath('templates/web/vendor/alpine.min.js').is_file()"
+      - uses: pnpm/action-setup@v4
+        if: ${{ !cancelled() }}
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+      - name: Check the page scripts
+        if: ${{ !cancelled() }}
+        run: |
+          node --check pkb_cli/templates/web/app.js
+          node --check pkb_cli/templates/web/docs.js
+          node --check pkb_cli/templates/worker/public/app.js
+          node --check pkb_cli/templates/worker/public/sw.js
+      - name: Type-check the Worker
+        if: ${{ !cancelled() }}
+        working-directory: pkb_cli/templates/worker
+        run: pnpm install --no-frozen-lockfile && pnpm check
   test:
     # pinned: ubuntu-latest (26.04) has no Python 3.9 build for setup-python
     runs-on: ubuntu-24.04
@@ -27,39 +57,6 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python3 -m unittest discover -s tests -v
-  worker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node --check pkb_cli/templates/web/app.js
-      - run: node --check pkb_cli/templates/web/docs.js
-      - run: node --check pkb_cli/templates/worker/public/app.js
-      - run: node --check pkb_cli/templates/worker/public/sw.js
-      - name: Type-check the Worker
-        working-directory: pkb_cli/templates/worker
-        run: pnpm install --no-frozen-lockfile && pnpm check
-  package:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install from a built wheel and smoke-test the entry point
-        run: |
-          pip install build
-          python -m build --wheel
-          pip install dist/*.whl
-          cd "$(mktemp -d)"
-          kb --version
-          kb help
-          python -c "import importlib.resources as r; assert r.files('pkb_cli').joinpath('templates/schema.sql').is_file(); assert r.files('pkb_cli').joinpath('templates/web/vendor/alpine.min.js').is_file()"
   rust:
     # spec 0004, R9: the Rust code is tested on every platform kb ships for
     strategy:
@@ -69,6 +66,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       # the black-box harness does not run on Windows yet
       - if: runner.os != 'Windows'
