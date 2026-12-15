@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.30.0](https://github.com/dantuck/pkb-cli/compare/v0.29.2...v0.30.0) (2026-12-15)
+
+
+### Features
+
+* install.sh --beta installs the newest beta and joins the channel (spec 0006 T5) ([5266887](https://github.com/dantuck/pkb-cli/commit/526688737f4a396da42e71d9245e25a4d9945fb6))
+* kb config channel, to join or leave the beta channel (spec 0006 T2) ([908881c](https://github.com/dantuck/pkb-cli/commit/908881c2363aca6f74abbcbf8345ef84080d3c9a))
+* move a Python install to the binary (spec 0004 T10) ([56177a3](https://github.com/dantuck/pkb-cli/commit/56177a332391adf97b15f383d49eb9d9f8602f7f))
+* **rust:** build the picker into kb (spec 0004 R10) ([75a7d31](https://github.com/dantuck/pkb-cli/commit/75a7d31544501e754c016f875873c6114efd5abb))
+* **rust:** install the binary, and fix the docs and messages to match (spec 0004 T12) ([7edc78a](https://github.com/dantuck/pkb-cli/commit/7edc78abd2b9415662200939adf440a380ee11f2))
+* **rust:** kb update replaces the binary (spec 0004 T9) ([f1184dd](https://github.com/dantuck/pkb-cli/commit/f1184dd6ac7e3034f31b486741a4448c4534a7e7))
+* **rust:** kb update takes the release for the channel, betas included on beta (spec 0006 T3) ([d619d2b](https://github.com/dantuck/pkb-cli/commit/d619d2bd7ab2f6f89ba72edfa7d2644309db0031))
+* **rust:** order versions with pre-releases correctly in kb update (spec 0006 T1) ([ba87e5f](https://github.com/dantuck/pkb-cli/commit/ba87e5f6be56d3610d66de8dcf18a50c343c1d0a))
+* **rust:** port added folders, and their pages in search and show ([7b5e0d5](https://github.com/dantuck/pkb-cli/commit/7b5e0d5082859aa8cacd676b3132960180b1c436))
+* **rust:** port desktop reminders and their timer ([66ffc64](https://github.com/dantuck/pkb-cli/commit/66ffc64461c7e1fb5b50140dd77c53e6cffb8615))
+* **rust:** port docs, agents and project ([59fe11c](https://github.com/dantuck/pkb-cli/commit/59fe11cecbb2ed25bd15566ee59bd5e01f1f0ad3))
+* **rust:** port doctor and setup ([8977a8c](https://github.com/dantuck/pkb-cli/commit/8977a8c33721534eae9436c8e00697960a1f46ab))
+* **rust:** port help, config, secrets and health ([ebe5875](https://github.com/dantuck/pkb-cli/commit/ebe5875051b5c4be47be69c285ed86a55bd347b5))
+* **rust:** port journal and inbox ([b2e94d7](https://github.com/dantuck/pkb-cli/commit/b2e94d7840ab170c8335b062311968d074f00214))
+* **rust:** port kb service install and refresh ([f26bbef](https://github.com/dantuck/pkb-cli/commit/f26bbef2c925fff44d951e461679f9854e8cc29e))
+* **rust:** port mv and rm ([08bec27](https://github.com/dantuck/pkb-cli/commit/08bec27a06841087d06bc0ada40ae07ade2f35d6))
+* **rust:** port new ([1532ad3](https://github.com/dantuck/pkb-cli/commit/1532ad3f1ad6b8da5632d57003dc04924369deca))
+* **rust:** port spec and adr ([608ea7c](https://github.com/dantuck/pkb-cli/commit/608ea7ce01495a7135f34634be52838294c59cb3))
+* **rust:** port sync and push ([f301a41](https://github.com/dantuck/pkb-cli/commit/f301a41b78f3a462a4a55b2ca3fd1de529f510e3))
+* **rust:** port tag, link, links and edit ([99f13d3](https://github.com/dantuck/pkb-cli/commit/99f13d3fb82e635949436654235fb8ca135f46a3))
+* **rust:** port the Manage panel and kb triage ([0810fb7](https://github.com/dantuck/pkb-cli/commit/0810fb773b6aefacfca13706f4e498b11aa63269))
+* **rust:** port the phone push and Worker deploy ([af6866f](https://github.com/dantuck/pkb-cli/commit/af6866f5745080a9a226d5bf97d3a58b3a612ae3))
+* **rust:** port the search index, search, recent and tags ([7f722e3](https://github.com/dantuck/pkb-cli/commit/7f722e3e6217e5e39d5b27c982629572c64fecfa))
+* **rust:** port the sync timer, job status and job logs ([665968e](https://github.com/dantuck/pkb-cli/commit/665968ec9b3140d65effd8d5554a92b545a42c2c))
+* **rust:** port todo and bd ([c2d8bf9](https://github.com/dantuck/pkb-cli/commit/c2d8bf9d8a627e2701d3e1f0492e84901aa0597c))
+* **rust:** port validate and show ([ac44566](https://github.com/dantuck/pkb-cli/commit/ac4456686380d8c9908d7bb808505fb440daa255))
+* **rust:** publish binaries and checksums with each release (spec 0004 T8) ([fda4865](https://github.com/dantuck/pkb-cli/commit/fda48651450b352baa37e069a1c3eee7b5940ca7))
+* **rust:** refuse bad arguments the way Python kb does ([fac8b93](https://github.com/dantuck/pkb-cli/commit/fac8b9365b00f5777ef3042e95f824823f2c2a58))
+* **rust:** save changes from the web app ([80c9eb4](https://github.com/dantuck/pkb-cli/commit/80c9eb43a3c7791c3da1f8102af650aadda8e485))
+* **rust:** search by meaning (spec 0004 T7) ([2662854](https://github.com/dantuck/pkb-cli/commit/2662854e6142e37465b0ed8caecd10d81ef5e59c))
+* **rust:** serve the web app and its read-only API ([75b0a4b](https://github.com/dantuck/pkb-cli/commit/75b0a4b3862338225a9c00d14f5c3090c56afd7d))
+* **update:** verify TLS with the OS via an optional system-certs extra ([3ad0555](https://github.com/dantuck/pkb-cli/commit/3ad0555105c087bf8b37408b18bc8189e1ac6fdb))
+
+
+### Bug Fixes
+
+* CI on Windows, bare checkouts and slow runners ([e3c2484](https://github.com/dantuck/pkb-cli/commit/e3c2484ec431d970b3c48b8b8a8de498fd90282d))
+* docs check lists folders in the same order on every filesystem; scenarios ignore the update line of doctor (spec 0004 T14) ([bb5d730](https://github.com/dantuck/pkb-cli/commit/bb5d730bf2bf55e714f2ee4d8f0ef5daa7226d55))
+* **frontmatter:** keep accented characters and backslashes in titles ([72f6986](https://github.com/dantuck/pkb-cli/commit/72f6986db32d90f058c6b2952d81557a43e697c3))
+* inbox on a time with no zone, and rm --force through a read-only stub (kb-ysy, kb-4bt) ([5a09825](https://github.com/dantuck/pkb-cli/commit/5a09825c5c6f97d2aa32f087c1775ffffda449ee))
+* **rust:** kb bd --help shows kb's own help, and run every black-box test on the Rust binary ([9a7b7b0](https://github.com/dantuck/pkb-cli/commit/9a7b7b0fed5e203ace023ff614f79fb24f5113b4))
+* **rust:** keep docs search ties in the order Python lists them ([fc98fb9](https://github.com/dantuck/pkb-cli/commit/fc98fb973ede77cc93db759305df1e1f2d44f139))
+* **rust:** say outright that the picker ignores the todo verb's exit code ([2155a69](https://github.com/dantuck/pkb-cli/commit/2155a69056862039850f5d0eab61bc535f4da1b2))
+
+
+### Documentation
+
+* accept the trial binary on the development machine, Zscaler untested by decision (spec 0004 T1) ([90e0fa0](https://github.com/dantuck/pkb-cli/commit/90e0fa00f0ecc9ff52c1220424a81799866dad33))
+* add T14 to spec 0004, and a script that lists what the black-box suite never compares ([7ef382c](https://github.com/dantuck/pkb-cli/commit/7ef382cb6b2718f0bc491b0cffc7d616b48a322f))
+* correct the numbers in the parity section (spec 0004) ([a5a8fac](https://github.com/dantuck/pkb-cli/commit/a5a8fac5af89ca9fd6fee1f8f218bb182a312ede))
+* draft spec 0006, a beta channel for kb releases ([b64fde8](https://github.com/dantuck/pkb-cli/commit/b64fde8fa3034d73283be519959c51a0629c6d2b))
+* how the merge to main and the cutover release go (spec 0004 T10) ([09629bc](https://github.com/dantuck/pkb-cli/commit/09629bcd7d0560922428290e89b303b7870fc7b4))
+* how to join and publish a beta, and the channel setting (spec 0006 T6) ([88c905e](https://github.com/dantuck/pkb-cli/commit/88c905e4fc8f5984f8b721a36a9784970f7689a7))
+* plan a picker built into kb (spec 0004 R10, ADR 0003) ([0394fb9](https://github.com/dantuck/pkb-cli/commit/0394fb9676185a53ce71298a960675a493635984))
+* spec 0006 T7 waits for the merge to main ([2d16f97](https://github.com/dantuck/pkb-cli/commit/2d16f97177b2f3ce9b763ed731f7b417a08696df))
+* **specs:** require the Rust port to be built test-first ([7a65ffb](https://github.com/dantuck/pkb-cli/commit/7a65ffb06383d7a44070b4e0afc10ee7cf6f687f))
+* tick spec 0004 T6 ([a0b3661](https://github.com/dantuck/pkb-cli/commit/a0b3661b644cab9f7b4441c63ce4a93bbfbb1e2c))
+* tick T11, upgrade tests pass on Linux and macOS (spec 0004) ([4ee8b55](https://github.com/dantuck/pkb-cli/commit/4ee8b55d32bc1b977d9dc33f28252e34414b1537))
+* tick T14, every behaviour of the Python kb is compared or named (spec 0004) ([cc075ce](https://github.com/dantuck/pkb-cli/commit/cc075ced07cce8c8d78bba8fd16df57d7aeea6bf))
+
 ## [0.29.2](https://github.com/dantuck/pkb-cli/compare/v0.29.1...v0.29.2) (2026-12-10)
 
 
