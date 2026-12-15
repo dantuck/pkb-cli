@@ -809,6 +809,31 @@ def set_editor(value):
     return True
 
 
+CHANNELS = ("stable", "beta")
+
+
+def resolve_channel():
+    """(channel, source): $PKB_CLI_CHANNEL ("env"), else the saved preference ("saved"),
+    else ("stable", None). Only the binary acts on it; Python kb keeps the setting so that
+    one config file serves both."""
+    env_channel = os.environ.get("PKB_CLI_CHANNEL")
+    if env_channel in CHANNELS:
+        return env_channel, "env"
+    saved = load_kb_config().get("channel")
+    return (saved, "saved") if saved in CHANNELS else ("stable", None)
+
+
+def set_channel(value):
+    """Save `value` ("stable" or "beta") as the channel. False (saving nothing) if it is neither."""
+    if value not in CHANNELS:
+        return False
+    with kb_config_lock():
+        cfg = load_kb_config()
+        cfg["channel"] = value
+        save_kb_config(cfg)
+    return True
+
+
 def get_editor(prompt_if_missing=True):
     """Resolve the editor kb should spawn: $EDITOR, then the persisted
     preference in kb_config_path(), then -- only in a real terminal -- prompt

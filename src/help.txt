@@ -33,8 +33,8 @@ commands:
     bd          run any bd command against the resolved data repo (e.g. kb bd
                 show kb-nux, kb bd close kb-nux)
     secrets     edit encrypted memos/gitlab/github credentials via sops
-    config      view or set kb's own machine-local preferences (currently:
-                editor)
+    config      view or set kb's own machine-local preferences (editor,
+                channel)
     setup       guided onboarding: PATH install, optional deps, pre-commit
                 hook, index, bd store
     web (open)  run the local web UI, or open it if already running
@@ -439,17 +439,19 @@ usage: kb secrets [-h]
 options:
   -h, --help  show this help message and exit
 === config
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 
-View or set kb's own machine-local preferences (currently just: editor).
-Separate from a data repo's .pkb/config.yml, which is committed and shared.
+View or set kb's own machine-local preferences: editor, and channel (stable or
+beta, which releases `kb update` takes; only the binary acts on it). Separate
+from a data repo's .pkb/config.yml, which is committed and shared.
 
 positional arguments:
-  {editor}    which preference
-  VALUE       new value to save (omit to show the current one and its source)
+  {editor,channel}  which preference
+  VALUE             new value to save (omit to show the current one and its
+                    source)
 
 options:
-  -h, --help  show this help message and exit
+  -h, --help        show this help message and exit
 === setup
 usage: kb setup [-h] [-y] [--no-install]
 

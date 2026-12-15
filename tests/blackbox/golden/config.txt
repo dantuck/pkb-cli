@@ -36,12 +36,12 @@ triage: inbox is empty
 
 $ kb config  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 kb config: error: the following arguments are required: key
 
 $ kb config --json  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 kb config: error: the following arguments are required: key
 
 $ kb doctor  # exit 1
@@ -106,7 +106,7 @@ Optional
 
 $ kb config  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 kb config: error: the following arguments are required: key
 
 $ kb config editor  # exit 0
@@ -124,8 +124,8 @@ editor: true  (from $EDITOR)
 
 $ kb config nonsense x  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
-kb config: error: argument key: invalid choice: 'nonsense' (choose from editor)
+usage: kb config [-h] {editor,channel} [VALUE]
+kb config: error: argument key: invalid choice: 'nonsense' (choose from editor, channel)
 
 $ kb config editor no-such-program-here  # exit 0
 saved -- kb will use 'no-such-program-here' whenever $EDITOR isn't set
@@ -133,12 +133,12 @@ note: 'no-such-program-here' isn't on PATH right now -- kb will fail to open it 
 
 $ kb config  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 kb config: error: the following arguments are required: key
 
 $ kb config --json  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 kb config: error: the following arguments are required: key
 
 $ kb config editor --json  # exit 2
@@ -148,5 +148,5 @@ kb: error: unrecognized arguments: --json
 
 $ kb config  # exit 2
 --stderr--
-usage: kb config [-h] {editor} [VALUE]
+usage: kb config [-h] {editor,channel} [VALUE]
 kb config: error: the following arguments are required: key

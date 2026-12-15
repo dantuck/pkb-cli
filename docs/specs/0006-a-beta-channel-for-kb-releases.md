@@ -3,7 +3,7 @@ id: 0006
 title: "A beta channel for kb releases"
 status: implementing
 created: "2026-12-14T19:07:30.770910-07:00"
-updated: "2026-12-14T19:18:14.921499-07:00"
+updated: "2026-12-14T19:40:29.258559-07:00"
 tags: [pkb-cli]
 ---
 
@@ -86,7 +86,7 @@ easier to do than it was with Python: a release is one file per platform and a c
 ## Tasks
 
 - [x] T1: Order versions with pre-releases correctly, tested alone first (R4) [bd:kb-s5o1]
-- [ ] T2: `kb config channel`, in the binary and in the Python `kb` (R2, R6) [bd:kb-a2vn]
+- [x] T2: `kb config channel`, in the binary and in the Python `kb` (R2, R6) [bd:kb-a2vn]
 - [ ] T3: `kb update` picks the release for the channel, and reports the channel (R3, R4, R5) [bd:kb-cxpc]
 - [ ] T4: Stamp a version into the build, and the `beta.yml` workflow (R1, R5) [bd:kb-ujua]
 - [ ] T5: `install.sh --beta` (R2) [bd:kb-gq3n]

@@ -34,6 +34,35 @@ pub fn config(value: Option<&str>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Show the release channel, or save one.
+pub fn channel(value: Option<&str>) -> ExitCode {
+    let Some(value) = value else {
+        let (channel, source) = config::channel();
+        let from = match source {
+            config::Source::Env => "from $PKB_CLI_CHANNEL".to_string(),
+            config::Source::Saved => format!("saved in {}", config::path().display()),
+            config::Source::Default => "the default".to_string(),
+        };
+        println!("channel: {channel}  ({from})");
+        return ExitCode::SUCCESS;
+    };
+    match config::set_channel(value) {
+        Ok(true) => {}
+        Ok(false) => {
+            eprintln!("error: channel must be 'beta' or 'stable', not '{value}'");
+            return ExitCode::FAILURE;
+        }
+        Err(why) => return failure(false, &why),
+    }
+    println!("saved -- channel: {value}");
+    if value == "beta" {
+        println!(
+            "a beta may write what stable does not read; `kb config channel stable` goes back"
+        );
+    }
+    ExitCode::SUCCESS
+}
+
 /// Hand the encrypted secrets file to sops, which decrypts straight into the editor: the values
 /// never pass through kb.
 pub fn secrets() -> ExitCode {

@@ -989,7 +989,8 @@
     "int": false,
     "float": false,
     "choices": [
-     "editor"
+     "editor",
+     "channel"
     ],
     "required": true,
     "name": "key",

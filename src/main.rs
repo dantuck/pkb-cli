@@ -319,6 +319,9 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ("config", ["editor", value @ ..]) if value.len() <= 1 && !args.json => {
             return Some(admin::config(value.first().copied()))
         }
+        ("config", ["channel", value @ ..]) if value.len() <= 1 && !args.json => {
+            return Some(admin::channel(value.first().copied()))
+        }
         ("secrets", []) if !args.json => return Some(admin::secrets()),
         ("setup", words) if !args.json && words.iter().all(|word| *word == "-y") => {
             let yes = !words.is_empty() || args.switches.contains(&"--yes");
