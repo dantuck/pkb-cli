@@ -89,12 +89,12 @@ $ kb inbox --json  # exit 0
 [{"age_days": null, "created": null, "id": "[unclosed", "name": "broken.md", "title": "broken.md"}]
 
 $ kb triage  # exit 0
-triage: 1 item(s) in inbox, 0 overdue (> 14d)
+triage: 1 item(s) in inbox, 0 overdue (> <N>d)
 
-  [ok     ]    0d  [unclosed          inbox/broken.md
+  [ok     ]    <N>d  [unclosed          inbox/broken.md
 
 $ kb triage --json  # exit 0
-{"items": [{"age_days": 0, "id": "[unclosed", "overdue": false, "path": "inbox/broken.md", "title": ""}], "threshold_days": 14}
+{"items": [{"age_days": <N>, "id": "[unclosed", "overdue": false, "path": "inbox/broken.md", "title": ""}], "threshold_days": 14}
 
 $ kb show 2026-01-02-0900  # exit 0
 ---

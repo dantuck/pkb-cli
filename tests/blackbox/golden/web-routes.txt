@@ -131,7 +131,7 @@ PATCH /api/entries/2026-01-01-0001 [1]  # 200
 {"body": "\nnew body", "title": "New title"}
 
 GET /api/inbox  # 200
-{"items": [{"age_days": 347, "created": "<TIME>", "id": "2026-01-01-0003", "name": "2026-01-01-0003-a-thought.md", "title": "a thought"}]}
+{"items": [{"age_days": <N>, "created": "<TIME>", "id": "2026-01-01-0003", "name": "2026-01-01-0003-a-thought.md", "title": "a thought"}]}
 
 POST /api/inbox/2026-01-01-0003/promote {"type": "how-to"}  # 200
 {"message": "promoted -> how-to/2026-01-01-0003-a-thought.md"}
