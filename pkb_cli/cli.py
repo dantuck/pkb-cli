@@ -1233,7 +1233,25 @@ def cmd_secrets(args):
     os.execvpe("sops", ["sops", "--config", sops_config, secrets_path], env)
 
 
+def cmd_config_channel(args):
+    if args.value is None:
+        channel, source = pc.resolve_channel()
+        where = {"env": "from $PKB_CLI_CHANNEL", "saved": f"saved in {pc.kb_config_path()}"}.get(
+            source, "the default")
+        print(f"channel: {channel}  ({where})")
+        return 0
+    if not pc.set_channel(args.value):
+        print(f"error: channel must be 'beta' or 'stable', not '{args.value}'", file=sys.stderr)
+        return 1
+    print(f"saved -- channel: {args.value}")
+    if args.value == "beta":
+        print("a beta may write what stable does not read; `kb config channel stable` goes back")
+    return 0
+
+
 def cmd_config(args):
+    if args.key == "channel":
+        return cmd_config_channel(args)
     if args.value is None:
         editor, source = pc.resolve_editor()
         if source == "env":
@@ -1660,11 +1678,12 @@ def build_parser():
     p.set_defaults(func=cmd_secrets)
 
     p = sub.add_parser(
-        "config", help="view or set kb's own machine-local preferences (currently: editor)",
-        description="View or set kb's own machine-local preferences (currently just: editor). "
+        "config", help="view or set kb's own machine-local preferences (editor, channel)",
+        description="View or set kb's own machine-local preferences: editor, and channel (stable or beta, "
+                     "which releases `kb update` takes; only the binary acts on it). "
                      "Separate from a data repo's .pkb/config.yml, which is committed and shared.",
     )
-    p.add_argument("key", choices=["editor"], help="which preference")
+    p.add_argument("key", choices=["editor", "channel"], help="which preference")
     p.add_argument("value", nargs="?", default=None, metavar="VALUE",
                     help="new value to save (omit to show the current one and its source)")
     p.set_defaults(func=cmd_config)

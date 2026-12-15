@@ -88,6 +88,35 @@ class ConfigTest(KbTestCase):
         self.env["EDITOR"] = "vim"
         self.assertEqual(self.ok("config", "editor"), "editor: vim  (from $EDITOR)\n")
 
+    def test_channel(self):
+        path = os.path.join(self.home, ".config", "kb", "config.json")
+        self.assertEqual(self.ok("config", "channel"), "channel: stable  (the default)\n")
+        self.assertEqual(self.ok("config", "channel", "beta"),
+                         "saved -- channel: beta\n"
+                         "a beta may write what stable does not read; `kb config channel stable` goes back\n")
+        self.assertEqual(self.ok("config", "channel"), f"channel: beta  (saved in {path})\n")
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["channel"], "beta")
+        self.assertEqual(self.ok("config", "channel", "stable"), "saved -- channel: stable\n")
+        self.assertEqual(self.ok("config", "channel"), f"channel: stable  (saved in {path})\n")
+        # the editor next to it is not disturbed
+        self.ok("config", "editor", "true -w")
+        self.ok("config", "channel", "beta")
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"channel": "beta", "editor": "true -w"})
+
+    def test_channel_from_the_environment_and_what_it_refuses(self):
+        self.env["PKB_CLI_CHANNEL"] = "beta"
+        self.assertEqual(self.ok("config", "channel"), "channel: beta  (from $PKB_CLI_CHANNEL)\n")
+        self.env["PKB_CLI_CHANNEL"] = "nightly"  # not a channel: ignored
+        self.assertEqual(self.ok("config", "channel"), "channel: stable  (the default)\n")
+        del self.env["PKB_CLI_CHANNEL"]
+        for bad in ("nightly", "", " beta", "BETA"):
+            result = self.kb("config", "channel", bad)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (1, "", f"error: channel must be 'beta' or 'stable', not '{bad}'\n"))
+        self.assertEqual(self.ok("config", "channel"), "channel: stable  (the default)\n")
+
 
 class SecretsTest(KbTestCase):
     def test_hands_the_file_to_sops(self):

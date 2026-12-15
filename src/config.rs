@@ -23,6 +23,47 @@ pub fn load() -> Map<String, Value> {
     serde_json::from_str(&text).unwrap_or_default()
 }
 
+/// The releases `kb update` takes: only stable ones, or betas too.
+pub const CHANNELS: [&str; 2] = ["stable", "beta"];
+
+/// Where the channel in use was set.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Source {
+    Env,
+    Saved,
+    Default,
+}
+
+/// The channel, and where it came from: `$PKB_CLI_CHANNEL`, else the saved one, else stable.
+/// Anything that is not a channel is ignored.
+pub fn channel() -> (&'static str, Source) {
+    let named = |name: &str| CHANNELS.iter().find(|channel| **channel == name).copied();
+    let env = std::env::var("PKB_CLI_CHANNEL").unwrap_or_default();
+    if let Some(channel) = named(&env) {
+        return (channel, Source::Env);
+    }
+    let saved = load();
+    match saved
+        .get("channel")
+        .and_then(|v| v.as_str())
+        .and_then(named)
+    {
+        Some(channel) => (channel, Source::Saved),
+        None => ("stable", Source::Default),
+    }
+}
+
+/// Save the channel; false if it is not one.
+pub fn set_channel(channel: &str) -> Result<bool, String> {
+    if !CHANNELS.contains(&channel) {
+        return Ok(false);
+    }
+    let _lock = lock()?;
+    let mut saved = load();
+    saved.insert("channel".into(), channel.into());
+    save(saved).map(|()| true)
+}
+
 /// Hold across loading, changing and saving, so writers take turns.
 pub fn lock() -> Result<std::fs::File, String> {
     let path = path();
