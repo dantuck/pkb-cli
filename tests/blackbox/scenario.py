@@ -130,6 +130,8 @@ class Scenario(KbTestCase):
         text = re.sub(r"(?m)^(error: unexpected [^\n:]*(?:response|output)): .*$", r"\1: <REASON>", text)
         text = re.sub(r'(unexpected [^":]*(?:response|output)): [^"]*', r"\1: <REASON>", text)
         text = re.sub(r'"pkb-cli [^"]*"', '"<UPDATE STATE>"', text)
+        text = re.sub(r"(\[ok\]\s+)pkb-cli [^\\\"\n]*", r"\1<UPDATE STATE>", text)
+        text = re.sub(r'("version": )"[^"]*"', r'\1"<VERSION>"', text)
         text = text.replace(", fzf (`fzf`)", "")
         return re.sub(r"(?m)^\d+ items? needs? attention\.$", "<N> need attention.", text)
 
