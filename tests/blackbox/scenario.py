@@ -164,9 +164,20 @@ class Scenario(KbTestCase):
         text = re.sub(chosen + r"(\d{4}-\d{2}-\d{2}-)(" + "|".join(sorted(minutes)) + r")\b", r"\1<MIN>", text)
         return text
 
+    @staticmethod
+    def without_update_state(text):
+        """kb doctor says where this kb stands against its releases or its git remote, and which of
+        those it says depends on where it runs: a checkout on a branch with a remote says one thing,
+        a detached one (a pull request's) says nothing, and the binary says its version. So the line
+        is left out of what is compared, wherever it is: a line of text, inside a JSON string, or the
+        last item of a JSON list."""
+        text = re.sub(r"(?m)^[ \t]+\[ok\][ \t]+<UPDATE STATE>\n", "", text)
+        text = text.replace("\\n  [ok]   <UPDATE STATE>", "")
+        return text.replace(', "<UPDATE STATE>"', "")
+
     def check(self, name):
         path = os.path.join(GOLDEN, name + ".txt")
-        got = self.normalised()
+        got = self.without_update_state(self.normalised())
         if os.environ.get("KB_GOLDEN") == "update":
             self.assertFalse(os.environ.get("KB_BIN"), "record with the Python kb")
             os.makedirs(GOLDEN, exist_ok=True)
@@ -174,7 +185,7 @@ class Scenario(KbTestCase):
                 f.write(got)
             return
         with open(path, encoding="utf-8") as f:
-            want = f.read()
+            want = self.without_update_state(f.read())
         if got != want:
             diff = "\n".join(difflib.unified_diff(want.split("\n"), got.split("\n"), "python", "this kb", lineterm="", n=2))
             self.fail(f"{name} differs from the recording:\n{diff[:6000]}")
