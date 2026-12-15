@@ -2,6 +2,10 @@
 # Install `kb`, the pkb-cli command, from its latest release.
 #
 #   curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | bash -s -- --beta
+#
+# --beta installs the newest release including betas, and joins the beta channel (`kb config
+# channel beta`), so that `kb update` keeps taking betas. `kb config channel stable` leaves it.
 #
 # This installs the TOOL only. It has no opinion about your personal pkb data
 # repo (tutorials/how-to/journal/inbox/sources/etc) -- that's a separate,
@@ -11,17 +15,39 @@
 # `kb` is one program: it is downloaded, checked against its checksum, put in
 # ~/.local/bin (or $PKB_CLI_BIN_DIR) and followed by `kb setup --yes`. It needs
 # only curl. Override the source with $PKB_CLI_REPO (an "owner/repo" GitHub
-# slug) and the version with $PKB_CLI_REF (a release tag). Safe to re-run:
+# slug) and the version with $PKB_CLI_REF (a release tag; with --beta it is still a beta install). Safe to re-run:
 # replaces the binary and refreshes its services. Update later with `kb update`.
 set -euo pipefail
 
 REPO="${PKB_CLI_REPO:-dantuck/pkb-cli}"
 BIN_DIR="${PKB_CLI_BIN_DIR:-$HOME/.local/bin}"
 DOWNLOADS="${PKB_CLI_DOWNLOADS:-https://github.com}"
+API="${PKB_CLI_API:-https://api.github.com}"
 
 fail() {
   echo "error: $*" >&2
   exit 1
+}
+
+BETA=""
+for option in "$@"; do
+  case "$option" in
+    --beta) BETA=yes ;;
+    *) fail "unknown option '$option' -- the only one is --beta (install the newest beta and join the beta channel)" ;;
+  esac
+done
+
+# The newest release by version, betas included: a stable release can be newer than a beta made
+# before it, and the list is in the order they were made. A beta sorts before its own release.
+newest_tag() {
+  grep -o '"tag_name": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/' |
+    awk '{
+      tag = $0; v = tag; sub(/^v/, "", v)
+      split(v, parts, "-"); split(parts[1], n, ".")
+      beta = (parts[2] != "") ? 0 : 1
+      pre = 0; if (beta == 0) { split(parts[2], b, "."); pre = b[2] + 0 }
+      printf "%06d.%06d.%06d.%d.%06d %s\n", n[1], n[2], n[3], beta, pre, tag
+    }' | sort | tail -n 1 | cut -d ' ' -f 2
 }
 
 EXE=""
@@ -43,6 +69,18 @@ for found in "$KB" "$(command -v kb || true)"; do
     fail "kb is already installed with Python (uv or pipx) at $found -- run \`kb update\` to move it to the binary"
   fi
 done
+
+NOTE=""
+if [ -n "$BETA" ] && [ -z "${PKB_CLI_REF:-}" ]; then
+  listed="$(curl -fsSL "$API/repos/$REPO/releases?per_page=30")" ||
+    fail "couldn't list the releases at $API -- nothing was installed"
+  PKB_CLI_REF="$(printf '%s\n' "$listed" | newest_tag || true)"
+  [ -n "$PKB_CLI_REF" ] || fail "couldn't find a release of $REPO -- nothing was installed"
+  case "$PKB_CLI_REF" in
+    *-*) ;;
+    *) NOTE="no beta is newer than the stable release yet" ;;
+  esac
+fi
 
 if [ -n "${PKB_CLI_REF:-}" ]; then
   FROM="$DOWNLOADS/$REPO/releases/download/$PKB_CLI_REF"
@@ -80,6 +118,8 @@ again=""
 [ -e "$KB" ] && again=yes
 mv -f "$WORK/$ASSET" "$KB"
 echo "installed $version at $KB"
+[ -z "$NOTE" ] || echo "$NOTE"
+[ -z "$BETA" ] || "$KB" config channel beta
 
 "$KB" setup --yes
 if [ -n "$again" ]; then
