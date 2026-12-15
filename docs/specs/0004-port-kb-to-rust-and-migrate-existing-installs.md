@@ -3,7 +3,7 @@ id: 0004
 title: "Port kb to Rust and migrate existing installs"
 status: implementing
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-12T11:28:00.615566-07:00"
+updated: "2026-12-14T19:00:34.850098-07:00"
 tags: [pkb-cli]
 ---
 
@@ -164,7 +164,7 @@ The scenarios skip the fzf hint lines, the update line of `doctor`, the meaning-
 - [x] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [x] T12: Update the install script and docs [bd:kb-ili]
 - [x] T13: Build the picker into `kb` and drop `fzf` (R10) [bd:kb-x1r]
-- [ ] T14: Close the black-box coverage gaps, so every behaviour of the Python `kb` is compared (R2) [bd:kb-2d0]
+- [x] T14: Close the black-box coverage gaps, so every behaviour of the Python `kb` is compared (R2) [bd:kb-2d0]
 
 ## Open questions
 
