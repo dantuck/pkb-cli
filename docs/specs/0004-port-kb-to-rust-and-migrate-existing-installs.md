@@ -152,6 +152,78 @@ not reach, and why:
 The scenarios skip the fzf hint lines, the update line of `doctor`, the meaning-search lines, and the
 `pipx` advice, because the binary does those differently on purpose.
 
+## Merge and cutover
+
+The merge ships nothing. Existing installs move only when a **release** is published, so the plan
+has two steps with a different risk each: merging `rust-port` to `main` (undone with a revert), and
+merging the release PR that follows (not undone: machines that moved keep the binary). T10 is done
+when that release is out and one real install has moved with it.
+
+**Facts it rests on** (read from the repository, not assumed)
+
+- `rust-port` is 79 commits ahead of `main` and 0 behind, so it merges with no conflicts. The commits
+  are 32 `feat`, 20 `test`, 11 `docs`, 7 `fix`, 7 `ci`, 2 `build`; none is marked breaking.
+- The repository allows squash and rebase merges, not merge commits, and deletes the branch after a
+  merge.
+- `main` is protected: the checks `test (3.9)`, `test (3.12)`, `lint`, `package` and `title` must pass,
+  branches must be up to date, and the rule applies to admins. `RELEASE_PLEASE_TOKEN` exists, so the
+  release PR gets its checks run.
+- `release-please` is on a manifest at 0.29.2 with `bump-minor-pre-major`, so I expect the next
+  release to be 0.30.0 however the commits arrive. This is the one prediction not yet seen happen.
+- The release that carries the move is the next ordinary release. It is the whole Python `kb` (plus
+  `migrate`) with the Rust source beside it, and the binaries attached by the `binaries` workflow
+  a few minutes after it appears. Installs that already run `kb service refresh` after an update
+  start the move from there; older ones move on their second update (tested from v0.1.2).
+
+**Before opening the PR** (me, in commits on `rust-port`)
+
+1. `test.yml` stops listing `rust-port` among its push branches; `upgrade.yml` and `binaries.yml` run on
+   pull requests that touch the Rust or Python source (and `upgrade.yml` on request), instead of on
+   pushes to a branch that is about to be deleted. The release workflow still builds the binaries.
+2. `AGENTS.md` and `CONTRIBUTING.md` stop saying the port lives on `rust-port`.
+3. The PR title is `feat: ...` (the `title` check wants a conventional one). With a squash merge the
+   changelog gets one entry for the port. A rebase merge would list all 79 commits. I would squash.
+4. `scripts/check.sh` and the `upgrade` workflow pass on the last commit.
+
+**Before merging the PR** (you: a setting only the repository owner changes)
+
+- Required checks on `main`: `lint` and `package` no longer exist (they are now steps of `checks`), so
+  the PR could never merge. Replace them with `checks`. Keep `test (3.9)`, `test (3.12)` and `title`.
+  I would also require `rust (ubuntu-24.04)`, which is what keeps the binary honest from here on.
+
+**The two merges**
+
+1. Merge the PR (squash). `release-please` opens the release PR for 0.30.0 within minutes.
+2. **From here to the end of step 4, `install.sh` on `main` fails for new installs**: it downloads the
+   latest release's binary and 0.29.2 has none. Do step 2 soon after step 1, at a quiet time.
+3. Merge the release PR once its checks pass. That tags v0.30.0, attaches the Python build, and
+   builds the three binaries.
+4. About ten minutes later (what CI took) the binaries are attached and `install.sh` works again.
+   Until then an old install that updates stays on Python, says why, and moves on its next update
+   (this is tested: blocked download, bad checksum, binary that won't start).
+
+**After**
+
+- Move one real install: this Mac, with `kb update`. Check `kb doctor`, a commit in a data repo
+  (validation runs) and `kb web`'s service. Then `kb --version` is the binary's.
+- Tick T10, set this spec to done, close the three bugs fixed on the branch (kb-ysy, kb-4bt, kb-c9k),
+  and spec 0006's T7 (the first real beta) can run.
+- The root `pyproject.toml` later becomes the small downloader (see After the bridge). That is a
+  release of its own, not part of this one.
+
+**If it goes wrong**
+
+- After step 1, before step 3: revert the squash commit. Nothing has shipped.
+- After step 3: publish 0.30.1 with the fix. Binaries replace themselves with `kb update`. A machine
+  that moved does not go back to Python on its own. Its data is not changed by the move.
+
+**Not proven, and accepted**
+
+- Zscaler, on the work computer (T1, by decision). Its move would fail safe: the Python `kb` stays.
+- Windows: the binary is built and run in CI, but the black-box suite and the upgrade test are not run
+  there, and the move does not exist for Python on Windows.
+- Spec 0003's `system-certs` fix at work (open question below).
+
 ## Tasks
 
 - [x] T1: Trial binary built by CI, and run on the development machine (R1) [bd:kb-b7x]
