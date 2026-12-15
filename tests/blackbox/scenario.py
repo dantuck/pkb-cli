@@ -81,7 +81,8 @@ class Scenario(KbTestCase):
         self.log.append("=== files ===\n")
         for folder, dirs, files in os.walk(base):
             dirs[:] = sorted(d for d in dirs if d not in skip)
-            for name in sorted(files):
+            # a new entry's name starts with the time it was made: sorting by what follows keeps the order the same on every run
+            for name in sorted(files, key=lambda n: (re.sub(r"^\d{4}-\d{2}-\d{2}-\d{4}(-\d+)?-?", "", n), n)):
                 if name.endswith((".db", ".db-shm", ".db-wal")):
                     continue  # the search index is derived, and binary
                 path = os.path.join(folder, name)

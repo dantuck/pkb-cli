@@ -358,6 +358,23 @@ title: "a thought"
 
 text
 
+### how-to/e0.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: [x]
+links: [2026-01-01-0002]
+title: "New title"
+---
+
+new body
+### how-to/e0.md.lock
+
 ### how-to/<NEWID>-from-the-web.md
 ---
 id: <NEWID>
@@ -392,23 +409,6 @@ title: "From the web"
 
 # From the web
 
-
-### how-to/e0.md
----
-id: 2026-01-01-0001
-created: "<TIME>"
-updated: "<TIME>"
-type: how-to
-extension: null
-source: manual
-source_id: null
-tags: [x]
-links: [2026-01-01-0002]
-title: "New title"
----
-
-new body
-### how-to/e0.md.lock
 
 ### journal/2026/12/<TODAY>.md
 ---

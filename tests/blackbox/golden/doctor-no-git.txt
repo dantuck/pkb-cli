@@ -85,6 +85,22 @@ run `kb help` to see all commands
 
 === files ===
 
+### how-to/a.md
+---
+id: 2026-01-01-0001
+created: "<TIME>"
+updated: "<TIME>"
+type: how-to
+extension: null
+source: manual
+source_id: null
+tags: []
+links: []
+title: "A note"
+---
+
+body
+
 ### how-to/<NEWID>-x.md
 ---
 id: <NEWID>
@@ -102,19 +118,3 @@ title: "X"
 # X
 
 t
-
-### how-to/a.md
----
-id: 2026-01-01-0001
-created: "<TIME>"
-updated: "<TIME>"
-type: how-to
-extension: null
-source: manual
-source_id: null
-tags: []
-links: []
-title: "A note"
----
-
-body
