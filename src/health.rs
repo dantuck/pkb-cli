@@ -520,8 +520,12 @@ pub fn checks(root: Option<&Path>, check_auth: bool) -> (Vec<String>, Vec<Todo>)
         }
     }
     let version = env!("KB_VERSION");
+    let channel = match crate::config::channel().0 {
+        "beta" => ", beta channel",
+        _ => "",
+    };
     ok.push(format!(
-        "pkb-cli {version} (run `kb update` to check for a newer release)"
+        "pkb-cli {version}{channel} (run `kb update` to check for a newer release)"
     ));
     (ok, todo)
 }

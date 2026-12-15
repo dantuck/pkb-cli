@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use ureq::tls::{RootCerts, TlsConfig};
 
-use crate::{remind_push, service, setup};
+use crate::{config, remind_push, service, setup};
 
 const CURRENT: &str = env!("KB_VERSION");
 const RELEASE_ASSET: Option<&str> = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
@@ -145,6 +145,9 @@ struct Plan {
     latest: Option<Release>,
     available: bool,
     detail: Option<String>,
+    /// A second line, for what the channel means here.
+    note: Option<String>,
+    channel: &'static str,
     error: Option<String>,
 }
 
@@ -155,23 +158,12 @@ fn setting(name: &str, default: &str) -> String {
         .unwrap_or_else(|| default.into())
 }
 
-/// None if there has been no release.
-fn latest(repo: &str) -> Result<Option<Release>, String> {
-    let api = setting("PKB_CLI_API", "https://api.github.com");
-    let url = format!("{}/repos/{repo}/releases/latest", api.trim_end_matches('/'));
-    let mut response = match get(&url) {
-        Err(ureq::Error::StatusCode(404)) => return Ok(None),
-        other => other.map_err(|error| error.to_string())?,
-    };
-    let text = response
-        .body_mut()
-        .read_to_string()
-        .map_err(|error| error.to_string())?;
-    let data: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+/// One release, as GitHub describes it.
+fn release_from(data: &Value) -> Result<Release, String> {
     let tag = data["tag_name"].as_str().ok_or("the release has no tag")?;
     let tag = tag.strip_prefix("pkb-cli-").unwrap_or(tag);
     let assets = data["assets"].as_array().into_iter().flatten();
-    Ok(Some(Release {
+    Ok(Release {
         version: tag.strip_prefix('v').unwrap_or(tag).to_string(),
         assets: assets
             .filter_map(|asset| {
@@ -181,7 +173,83 @@ fn latest(repo: &str) -> Result<Option<Release>, String> {
                 ))
             })
             .collect(),
-    }))
+    })
+}
+
+/// The newest of `releases` by version, not by the order they were made in: a stable release can
+/// come out after a beta of a later version, and a beta of the next one after that. Drafts are not
+/// published, so they are not offered.
+fn newest(releases: &[Value]) -> Result<Option<Release>, String> {
+    let mut found: Option<Release> = None;
+    for data in releases.iter().filter(|data| data["draft"] != true) {
+        let release = release_from(data)?;
+        let later = found
+            .as_ref()
+            .is_none_or(|best| newer(&release.version, &best.version));
+        if later {
+            found = Some(release);
+        }
+    }
+    Ok(found)
+}
+
+/// Whether `version` is a beta, or another pre-release.
+fn is_beta(version: &str) -> bool {
+    Version::parse(version).pre.is_some()
+}
+
+/// What to tell someone running `current` about `latest`, the release their channel offers: the
+/// line about it, and a note on the channel if it has something to say.
+fn describe(current: &str, channel: &str, latest: &str) -> (String, Option<String>) {
+    let detail = if newer(latest, current) {
+        format!("kb {latest} is available (you have {current})")
+    } else if is_beta(current) && channel == "stable" {
+        format!(
+            "kb {current} is a beta build, ahead of the stable {latest}; \
+             it stays on this one until a stable release is newer"
+        )
+    } else {
+        format!("kb is up to date ({current})")
+    };
+    let note = (channel == "beta" && !is_beta(latest))
+        .then(|| "channel: beta -- no beta is newer than this stable release yet".to_string());
+    (detail, note)
+}
+
+fn read_json(
+    response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+) -> Result<Option<Value>, String> {
+    let mut response = match response {
+        Err(ureq::Error::StatusCode(404)) => return Ok(None),
+        other => other.map_err(|error| error.to_string())?,
+    };
+    let text = response
+        .body_mut()
+        .read_to_string()
+        .map_err(|error| error.to_string())?;
+    serde_json::from_str(&text)
+        .map(Some)
+        .map_err(|error| error.to_string())
+}
+
+/// The release to update to: on stable, GitHub's latest, which is never a pre-release; on beta, the
+/// newest of the recent releases, pre-releases included. None if there has been no release.
+fn latest(repo: &str, channel: &str) -> Result<Option<Release>, String> {
+    let api = setting("PKB_CLI_API", "https://api.github.com");
+    let base = format!("{}/repos/{repo}/releases", api.trim_end_matches('/'));
+    if channel == "beta" {
+        let Some(data) = read_json(get(&format!("{base}?per_page=30")))? else {
+            return Ok(None);
+        };
+        let list = data
+            .as_array()
+            .ok_or("GitHub's list of releases isn't a list")?;
+        return newest(list);
+    }
+    match read_json(get(&format!("{base}/latest")))? {
+        Some(data) => release_from(&data).map(Some),
+        None => Ok(None),
+    }
 }
 
 fn plan() -> Plan {
@@ -189,6 +257,8 @@ fn plan() -> Plan {
         latest: None,
         available: false,
         detail: None,
+        note: None,
+        channel: config::channel().0,
         error: None,
     };
     if let Ok(exe) = exe() {
@@ -201,7 +271,7 @@ fn plan() -> Plan {
         }
     }
     let repo = setting("PKB_CLI_REPO", "dantuck/pkb-cli");
-    match latest(&repo) {
+    match latest(&repo, plan.channel) {
         Err(why) => plan.error = Some(format!("couldn't check for updates: {why}")),
         Ok(None) => {
             plan.detail = Some(format!(
@@ -210,10 +280,9 @@ fn plan() -> Plan {
         }
         Ok(Some(release)) => {
             plan.available = newer(&release.version, CURRENT);
-            plan.detail = Some(match plan.available {
-                true => format!("kb {} is available (you have {CURRENT})", release.version),
-                false => format!("kb is up to date ({CURRENT})"),
-            });
+            let (detail, note) = describe(CURRENT, plan.channel, &release.version);
+            plan.detail = Some(detail);
+            plan.note = note;
             plan.latest = Some(release);
         }
     }
@@ -231,7 +300,11 @@ pub fn info() -> Value {
         "can_update": plan.available,
         "command": plan.available.then_some("kb update"),
         "installer": Value::Null,
-        "detail": plan.detail,
+        "channel": plan.channel,
+        "detail": plan.detail.map(|detail| match plan.note {
+            Some(note) => format!("{detail}\n{note}"),
+            None => detail,
+        }),
         "error": plan.error,
     })
 }
@@ -364,6 +437,9 @@ pub fn run(check: bool, unattended: bool) -> u8 {
     if let Some(detail) = &plan.detail {
         println!("{detail}");
     }
+    if let Some(note) = &plan.note {
+        println!("{note}");
+    }
     if plan.available && check {
         println!("run `kb update` to upgrade");
         return 1;
@@ -424,6 +500,68 @@ mod tests {
                 );
             }
         }
+    }
+
+    fn releases(tags: &[(&str, bool)]) -> Vec<Value> {
+        tags.iter()
+            .map(|(tag, draft)| json!({"tag_name": tag, "draft": draft, "assets": []}))
+            .collect()
+    }
+
+    #[test]
+    fn the_newest_release_is_by_version_and_not_by_when_it_was_made() {
+        let list = releases(&[
+            ("v0.31.0-beta.9", false),
+            ("v0.31.0-beta.10", false),
+            ("v0.30.5", false),
+        ]);
+        assert_eq!(newest(&list).unwrap().unwrap().version, "0.31.0-beta.10");
+        let list = releases(&[("v0.31.0-beta.2", false), ("v0.31.0", false)]);
+        assert_eq!(newest(&list).unwrap().unwrap().version, "0.31.0");
+        assert!(newest(&[]).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_draft_is_never_offered() {
+        let list = releases(&[("v0.32.0-beta.1", true), ("v0.31.0", false)]);
+        assert_eq!(newest(&list).unwrap().unwrap().version, "0.31.0");
+        assert!(newest(&releases(&[("v0.32.0", true)])).unwrap().is_none());
+    }
+
+    #[test]
+    fn what_each_channel_tells_the_person_running_a_version() {
+        let said = |current, channel, latest| describe(current, channel, latest);
+        assert_eq!(
+            said("0.30.0", "stable", "0.31.0").0,
+            "kb 0.31.0 is available (you have 0.30.0)"
+        );
+        assert_eq!(
+            said("0.31.0", "stable", "0.31.0"),
+            ("kb is up to date (0.31.0)".into(), None)
+        );
+        // on a beta build, with stable behind: stay, and say why
+        let (detail, note) = said("0.31.0-beta.2", "stable", "0.30.0");
+        assert!(
+            detail.starts_with("kb 0.31.0-beta.2 is a beta build, ahead of the stable 0.30.0"),
+            "{detail}"
+        );
+        assert!(detail.contains("stays on this one until a stable release is newer"));
+        assert_eq!(note, None);
+        // stable caught up: move to it
+        assert_eq!(
+            said("0.31.0-beta.2", "stable", "0.31.0").0,
+            "kb 0.31.0 is available (you have 0.31.0-beta.2)"
+        );
+        // on the beta channel, a beta is on offer: no note; none newer than stable: a note
+        assert_eq!(said("0.30.0", "beta", "0.31.0-beta.1").1, None);
+        assert!(said("0.30.0", "beta", "0.30.0")
+            .1
+            .unwrap()
+            .contains("no beta is newer"));
+        assert_eq!(
+            said("0.31.0-beta.1", "beta", "0.31.0-beta.1").0,
+            "kb is up to date (0.31.0-beta.1)"
+        );
     }
 
     #[test]
