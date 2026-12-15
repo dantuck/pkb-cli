@@ -3,25 +3,25 @@ $ kb inbox  # exit 0
    ?d  bare.md                        bare.md
    ?d  broken.md                      broken.md
    ?d  no-created.md                  No created
- 347d  no-id.md                       No id
+ <N>d  no-id.md                       No id
 
 $ kb inbox --json  # exit 0
-[{"age_days": null, "created": "yesterday", "id": "2026-01-01-0002", "name": "bad-date.md", "title": "Bad date"}, {"age_days": null, "created": null, "id": null, "name": "bare.md", "title": "bare.md"}, {"age_days": null, "created": null, "id": "[", "name": "broken.md", "title": "broken.md"}, {"age_days": null, "created": null, "id": "2026-01-01-0001", "name": "no-created.md", "title": "No created"}, {"age_days": 347, "created": "<TIME>", "id": null, "name": "no-id.md", "title": "No id"}]
+[{"age_days": null, "created": "yesterday", "id": "2026-01-01-0002", "name": "bad-date.md", "title": "Bad date"}, {"age_days": null, "created": null, "id": null, "name": "bare.md", "title": "bare.md"}, {"age_days": null, "created": null, "id": "[", "name": "broken.md", "title": "broken.md"}, {"age_days": null, "created": null, "id": "2026-01-01-0001", "name": "no-created.md", "title": "No created"}, {"age_days": <N>, "created": "<TIME>", "id": null, "name": "no-id.md", "title": "No id"}]
 
 $ kb triage  # exit 1
-triage: 6 item(s) in inbox, 2 overdue (> 14d)
+triage: 6 item(s) in inbox, 2 overdue (> <N>d)
 
-  [OVERDUE]  712d  2026-01-01-0003    Deep
-  [OVERDUE]  347d  ?                  No id
-  [ok     ]    0d  2026-01-01-0002    Bad date
-  [ok     ]    0d  ?                  inbox/bare.md
-  [ok     ]    0d  [                  inbox/broken.md
-  [ok     ]    0d  2026-01-01-0001    No created
+  [OVERDUE]  <N>d  2026-01-01-0003    Deep
+  [OVERDUE]  <N>d  ?                  No id
+  [ok     ]    <N>d  2026-01-01-0002    Bad date
+  [ok     ]    <N>d  ?                  inbox/bare.md
+  [ok     ]    <N>d  [                  inbox/broken.md
+  [ok     ]    <N>d  2026-01-01-0001    No created
 
 run `kb inbox` to promote/redirect/discard -- triage only reports, it doesn't act
 
 $ kb triage --json  # exit 1
-{"items": [{"age_days": 712, "id": "2026-01-01-0003", "overdue": true, "path": "inbox/nested/deep.md", "title": "Deep"}, {"age_days": 347, "id": "", "overdue": true, "path": "inbox/no-id.md", "title": "No id"}, {"age_days": 0, "id": "2026-01-01-0002", "overdue": false, "path": "inbox/bad-date.md", "title": "Bad date"}, {"age_days": 0, "id": "", "overdue": false, "path": "inbox/bare.md", "title": ""}, {"age_days": 0, "id": "[", "overdue": false, "path": "inbox/broken.md", "title": ""}, {"age_days": 0, "id": "2026-01-01-0001", "overdue": false, "path": "inbox/no-created.md", "title": "No created"}], "threshold_days": 14}
+{"items": [{"age_days": <N>, "id": "2026-01-01-0003", "overdue": true, "path": "inbox/nested/deep.md", "title": "Deep"}, {"age_days": <N>, "id": "", "overdue": true, "path": "inbox/no-id.md", "title": "No id"}, {"age_days": <N>, "id": "2026-01-01-0002", "overdue": false, "path": "inbox/bad-date.md", "title": "Bad date"}, {"age_days": <N>, "id": "", "overdue": false, "path": "inbox/bare.md", "title": ""}, {"age_days": <N>, "id": "[", "overdue": false, "path": "inbox/broken.md", "title": ""}, {"age_days": <N>, "id": "2026-01-01-0001", "overdue": false, "path": "inbox/no-created.md", "title": "No created"}], "threshold_days": 14}
 
 $ kb inbox 2026-01-01-0001  # exit 1
 --stderr--
@@ -63,16 +63,16 @@ $ kb inbox  # exit 0
    ?d  bad-date.md                    Bad date
    ?d  bare.md                        bare.md
    ?d  broken.md                      broken.md
- 347d  no-id.md                       No id
+ <N>d  no-id.md                       No id
 
 $ kb triage  # exit 1
-triage: 5 item(s) in inbox, 2 overdue (> 14d)
+triage: 5 item(s) in inbox, 2 overdue (> <N>d)
 
-  [OVERDUE]  712d  2026-01-01-0003    Deep
-  [OVERDUE]  347d  ?                  No id
-  [ok     ]    0d  2026-01-01-0002    Bad date
-  [ok     ]    0d  ?                  inbox/bare.md
-  [ok     ]    0d  [                  inbox/broken.md
+  [OVERDUE]  <N>d  2026-01-01-0003    Deep
+  [OVERDUE]  <N>d  ?                  No id
+  [ok     ]    <N>d  2026-01-01-0002    Bad date
+  [ok     ]    <N>d  ?                  inbox/bare.md
+  [ok     ]    <N>d  [                  inbox/broken.md
 
 run `kb inbox` to promote/redirect/discard -- triage only reports, it doesn't act
 

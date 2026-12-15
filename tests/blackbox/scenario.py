@@ -151,9 +151,14 @@ class Scenario(KbTestCase):
         text = re.sub(r"(?<![\d:])\d{2}:\d{2}(?![\d:])", "<HM>", text)
         text = re.sub(r"\b[0-9a-f]{40}\b", "<SHA>", text)
         text = text.replace("optional arguments:", "options:")
+        # how old something is grows by a day, every day
+        text = re.sub(r'("age_days": )\d+', r"\1<N>", text)
+        text = re.sub(r"(?<=\s)\d+d(?=[\s)])", "<N>d", text)
         # an id made now ends in the minute it was made, which is not the same on every run
         minutes = {(self.began + timedelta(minutes=n)).strftime("%H%M") for n in range(-1, 2 + int((datetime.now(timezone.utc) - self.began).total_seconds() // 60))}
-        text = re.sub(r"(\d{4}-\d{2}-\d{2}-)(" + "|".join(sorted(minutes)) + r")\b", r"\1<MIN>", text)
+        # (an id the test chose itself, on one of these days, can end in any minute and is left alone)
+        chosen = r"(?!(?:1999-01-01|2000-01-01|2026-01-0[1-5]|2026-02-28)-)"
+        text = re.sub(chosen + r"(\d{4}-\d{2}-\d{2}-)(" + "|".join(sorted(minutes)) + r")\b", r"\1<MIN>", text)
         return text
 
     def check(self, name):
