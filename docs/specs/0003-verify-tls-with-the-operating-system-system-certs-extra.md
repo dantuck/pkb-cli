@@ -75,6 +75,15 @@ Rejected:
 - [x] T5: Write the how-to (R5) [bd:kb-roh]
 - [ ] T6: Check on the work computer (R6) [bd:kb-c0b]
 
+## Since spec 0004
+
+The native binary needs none of this: every HTTPS client in it (`update`, `sync`, `remind_push`,
+`semantic`) sets `RootCerts::PlatformVerifier`, so the operating system verifies certificates and
+there is no extra to install, and `install.sh` no longer has `PKB_CLI_SYSTEM_CERTS` (R5 was
+superseded when it began to install the binary). The extra now matters only to an install still on Python. R6 is
+settled by running the binary on the work computer: `kb update --check` on the Zscaler network. That
+is not being done by decision (spec 0004, T1), so T6 stays open until it is, or is dropped.
+
 ## Open questions
 
 - What is the full error on the work computer? If it is not a strictness failure, check the cause
