@@ -1,9 +1,9 @@
 ---
 id: 0004
 title: "Port kb to Rust and migrate existing installs"
-status: implementing
+status: done
 created: "2026-12-10T09:59:00.706117-07:00"
-updated: "2026-12-14T19:05:14.889167-07:00"
+updated: "2026-12-16T10:09:59.145034-07:00"
 tags: [pkb-cli]
 ---
 
@@ -238,7 +238,7 @@ when that release is out and one real install has moved with it.
 - [x] T7: Port semantic search (R2) [bd:kb-au6]
 - [x] T8: Publish binaries and checksums on release (R4) [bd:kb-kdw]
 - [x] T9: Self-update (R8) [bd:kb-4do]
-- [ ] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
+- [x] T10: `migrate` step and bridge release (R5, R6, R7) [bd:kb-s6p]
 - [x] T11: Test upgrades from old versions, including failures (R5, R7) [bd:kb-jo3]
 - [x] T12: Update the install script and docs [bd:kb-ili]
 - [x] T13: Build the picker into `kb` and drop `fzf` (R10) [bd:kb-x1r]
