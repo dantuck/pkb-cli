@@ -1,9 +1,9 @@
 ---
 id: 0003
 title: "Verify TLS with the operating system (system-certs extra)"
-status: implementing
+status: done
 created: "2026-12-10T09:49:06.725192-07:00"
-updated: "2026-12-10T09:56:19.132036-07:00"
+updated: "2026-12-16T14:17:42.644283-07:00"
 tags: [pkb-cli]
 ---
 
@@ -82,7 +82,8 @@ The native binary needs none of this: every HTTPS client in it (`update`, `sync`
 there is no extra to install, and `install.sh` no longer has `PKB_CLI_SYSTEM_CERTS` (R5 was
 superseded when it began to install the binary). The extra now matters only to an install still on Python. R6 is
 settled by running the binary on the work computer: `kb update --check` on the Zscaler network. That
-is not being done by decision (spec 0004, T1), so T6 stays open until it is, or is dropped.
+is not being done, by decision (spec 0004, T1): the spec is closed with R6 not verified on the Zscaler
+network, and T6 left unticked. If the binary fails there, send the full error and reopen this.
 
 ## Open questions
 
