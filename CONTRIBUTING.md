@@ -16,7 +16,7 @@ scripts/check.sh         # lint, Python tests, cargo fmt/clippy/test, black-box 
 CI runs it on every pull request and every push to `main`.
 
 Write Rust test-first. The black-box tests in `tests/blackbox/` drive whichever `kb` `KB_BIN` names.
-CI runs `cargo test` on macOS, Linux and Windows, and those black-box tests on macOS and Linux.
+CI runs `cargo test` on macOS, Linux and Windows, and those black-box tests on macOS and Linux. A change that touches only `docs/` or top-level `*.md` files skips that job; the Python checks still run.
 The Rust `kb` prints Python's help pages from `src/help.txt`: after changing a command's help, run
 `scripts/gen-help.py`.
 
