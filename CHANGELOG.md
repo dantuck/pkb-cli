@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.30.1](https://github.com/dantuck/pkb-cli/compare/v0.30.0...v0.30.1) (2026-12-16)
+
+
+### Documentation
+
+* spec 0003 is done, R6 not verified on the Zscaler network ([d3700f0](https://github.com/dantuck/pkb-cli/commit/d3700f0d5b56e1e8a845d2202833e02a11a7d0ac))
+* spec 0004 is done, this Mac moved to the binary (T10) ([355de29](https://github.com/dantuck/pkb-cli/commit/355de299bb83c6eb4b14f723b19e2b85f5d72640))
+* spec 0006 is done, a real beta was published and joined (T7) ([6cad5ff](https://github.com/dantuck/pkb-cli/commit/6cad5ff04ff65e40f19a4fadcf0790c15d510cf8))
+* the binary needs no system-certs extra; say so in the proxy how-to and spec 0003 ([55c41f5](https://github.com/dantuck/pkb-cli/commit/55c41f56459c98a9a8c6b429a112c15efae2b739))
+
 ## [0.30.0](https://github.com/dantuck/pkb-cli/compare/v0.29.2...v0.30.0) (2026-12-15)
 
 
