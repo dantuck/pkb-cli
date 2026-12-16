@@ -212,7 +212,7 @@ fn stale_promoted(root: &Path) -> Vec<(String, PathBuf)> {
                 .filter(|v| !v.is_null())
                 .map(sync::plain)
         };
-        let core = field("type").is_some_and(|t| crate::new::CORE_TYPES.contains(&t.as_str()));
+        let core = field("type").is_some_and(|t| crate::new::OWN_TYPES.contains(&t.as_str()));
         let (Some(source), Some(id)) = (field("source"), field("source_id")) else {
             continue;
         };

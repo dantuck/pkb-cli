@@ -147,16 +147,19 @@ pub fn inbox(root: &Path, items: &[inbox::Item]) -> Result<(), String> {
         .map(|item| format!("{}  {}d  {}", item.name, age(item), item.title))
         .collect();
     let preview = |at: usize| content(&root.join("inbox").join(&items[at].name));
-    let header = "enter: promote / redirect / discard this item";
+    let header = "enter: promote / keep / redirect / discard this item";
     let Some(at) = one("inbox> ", header, labels, preview)? else {
         return Ok(());
     };
     let name = items[at].name.clone();
-    let header = format!("{} -- promote/redirect/discard/cancel", items[at].title);
+    let header = format!(
+        "{} -- promote/keep/redirect/discard/cancel",
+        items[at].title
+    );
     let choice = menu(
         &format!("{name}> "),
         &header,
-        &["promote", "redirect", "discard", "cancel"],
+        &["promote", "keep", "redirect", "discard", "cancel"],
     )?;
     let kind = match choice {
         Some("promote") => match menu("type> ", "promote to which Diataxis type?", &CORE_TYPES)? {
@@ -168,6 +171,7 @@ pub fn inbox(root: &Path, items: &[inbox::Item]) -> Result<(), String> {
     let item = inbox::open(root, &name).ok_or_else(|| format!("can't read inbox/{name}"))?;
     let (_, text) = match (choice, kind) {
         (Some("promote"), Some(kind)) => inbox::promote(root, item, kind)?,
+        (Some("keep"), _) => inbox::keep(root, item)?,
         (Some("redirect"), _) => inbox::redirect(root, item)?,
         (Some("discard"), _) => inbox::discard(root, item)?,
         _ => return Ok(()),

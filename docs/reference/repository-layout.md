@@ -16,6 +16,7 @@ pkb/
   how-to/
   reference/
   explanation/
+  notes/
 
   journal/
     2026/
@@ -47,6 +48,8 @@ pkb/
 - `tutorials/`, `how-to/`, `reference/`, `explanation/` — hand-curated or
   triaged core content only. Nothing is written here automatically by a sync
   script.
+- `notes/` — notes kept without a Diataxis type (`kb inbox <id> keep`). Created
+  when you keep the first one.
 - `journal/YYYY/MM/YYYY-MM-DD.md` — one file per day, append-only during the
   day. `journal/summaries/YYYY-MM.md` holds the generated monthly rollups —
   the one place kb writes a derived page, kept out of the core dirs on

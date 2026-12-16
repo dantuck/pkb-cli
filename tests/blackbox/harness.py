@@ -17,6 +17,23 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 CONTENT_DIRS = ["tutorials", "how-to", "reference", "explanation", "journal", "inbox", "sources"]
 
 
+# What the binary says that the Python kb cannot (spec 0005): (the binary's wording, Python's). Comparisons
+# with Python drop exactly these; test_capture_keep.py tests what they add.
+ONLY_IN_THE_BINARY = [
+    (",inbox} title", "} title"), (", explanation, inbox)", ", explanation)"),
+    (",note}]", "}]"), (", explanation, note)", ", explanation)"),
+    (",discard,keep}", ",discard}"), (", discard, keep)", ", discard)"),
+    ("| keep | redirect", "| redirect"), ("reference explanation notes", "reference explanation"),
+    ("'inbox', 'source', 'note')", "'inbox', 'source')"),
+]
+
+
+def as_python_says_it(text):
+    for binary, python in ONLY_IN_THE_BINARY:
+        text = text.replace(binary, python)
+    return text
+
+
 def kb_argv():
     override = os.environ.get("KB_BIN")
     if not override:

@@ -3,7 +3,7 @@
 The `kb` command-line tool for a [Diataxis](https://diataxis.fr/)-based personal
 knowledge base. This repo is the tool only — it has no opinion about your actual
 notes, which live in a separate (typically private) data repo containing
-`tutorials/`, `how-to/`, `reference/`, `explanation/`, `journal/`, `inbox/`,
+`tutorials/`, `how-to/`, `reference/`, `explanation/`, `notes/`, `journal/`, `inbox/`,
 `sources/`, and a `.pkb/` config directory.
 
 **Documentation** (also organized by Diataxis — see [docs/](docs/)):

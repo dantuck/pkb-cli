@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::{json, Map, Value};
 
-use crate::new::{folder, slugify};
+use crate::new::{folder, slugify, CORE_TYPES};
 use crate::{index, journal, modify, repo};
 
 pub struct Item {
@@ -122,8 +122,8 @@ fn remove(path: &Path) -> Result<(), String> {
 /// What was done, as `--json` reports it and as text.
 type Done = Result<(Value, String), String>;
 
-/// File an item as core content of type `kind`.
-pub fn promote(root: &Path, mut item: Found, kind: &str) -> Done {
+/// Move an item into the folder of `kind`. Returns (id, title, new path).
+fn file_as(root: &Path, mut item: Found, kind: &str) -> Result<(String, String, String), String> {
     let title = title(&item.fields, &item.name);
     let id = item
         .fields
@@ -131,17 +131,41 @@ pub fn promote(root: &Path, mut item: Found, kind: &str) -> Done {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
+    let extension = (!CORE_TYPES.contains(&kind)).then_some(kind);
     item.fields.insert("type".into(), kind.into());
-    item.fields.insert("extension".into(), Value::Null);
+    item.fields.insert("extension".into(), json!(extension));
     modify::touch(&mut item.fields);
     let path = format!("{}/{id}-{}.md", folder(kind), slugify(&title));
-    let target = root.join(&path);
     std::fs::create_dir_all(root.join(folder(kind))).map_err(|error| error.to_string())?;
-    modify::write(&target, &item.fields, &item.body)?;
+    modify::write(&root.join(&path), &item.fields, &item.body)?;
     remove(&item.path)?;
+    Ok((id, title, path))
+}
+
+/// File an item as core content of type `kind`.
+pub fn promote(root: &Path, item: Found, kind: &str) -> Done {
+    let (id, title, path) = file_as(root, item, kind)?;
     index::saved(root, &format!("inbox promote: {title} -> {kind}"));
     let value = json!({"action": "promote", "id": id, "type": kind, "path": path});
     Ok((value, format!("promoted -> {path}")))
+}
+
+/// Keep an item as a note with no Diataxis type.
+pub fn keep(root: &Path, item: Found) -> Done {
+    let (id, title, path) = file_as(root, item, "note")?;
+    index::saved(root, &format!("inbox keep: {title}"));
+    let value = json!({"action": "keep", "id": id, "type": "note", "path": path});
+    Ok((value, format!("kept -> {path}")))
+}
+
+/// `body` less a first line that only repeats the title, as `kb new` writes.
+fn without_heading<'a>(body: &'a str, title: &str) -> &'a str {
+    let body = body.trim();
+    let (first, rest) = body.split_once('\n').unwrap_or((body, ""));
+    match first.trim_end().strip_prefix("# ") {
+        Some(heading) if heading == title => rest.trim(),
+        _ => body,
+    }
 }
 
 /// Append an item to the journal entry of the day it was created, and drop it.
@@ -158,7 +182,7 @@ pub fn redirect(root: &Path, item: Found) -> Done {
     let text = format!(
         "{}\n\n## {title}\n\n{}\n",
         existing.trim_end_matches('\n'),
-        item.body.trim()
+        without_heading(&item.body, &title)
     );
     std::fs::write(&file, text).map_err(|error| error.to_string())?;
     remove(&item.path)?;

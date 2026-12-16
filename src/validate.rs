@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
-use crate::new::CORE_TYPES;
+use crate::new::{folder, CORE_TYPES};
 use crate::{frontmatter, repo};
 
 const REQUIRED: [&str; 9] = [
@@ -18,7 +18,7 @@ const REQUIRED: [&str; 9] = [
     "links",
     "title",
 ];
-const EXTENSION_TYPES: [&str; 3] = ["journal", "inbox", "source"];
+const EXTENSION_TYPES: [&str; 4] = ["journal", "inbox", "source", "note"];
 const SOURCES: [&str; 5] = ["manual", "beads", "github", "gitlab", "memos"];
 
 /// (file, what is wrong with it), per-file problems first, then broken links.
@@ -106,11 +106,7 @@ fn check(
                 text(extension)
             ));
         }
-        let folder = match kind {
-            "tutorial" => "tutorials",
-            "source" => "sources",
-            other => other,
-        };
+        let folder = folder(kind);
         let found = path.split('/').next().unwrap_or("?");
         if found != folder {
             errors.push(format!(

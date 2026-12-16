@@ -46,3 +46,4 @@ tests.blackbox.test_parity_core
 tests.blackbox.test_parity_notes
 tests.blackbox.test_parity_projects
 tests.blackbox.test_parity_tools
+tests.blackbox.test_capture_keep

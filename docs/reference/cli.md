@@ -2,7 +2,8 @@
 
 ```
 kb new <type> "<title>" [--tags a,b] [--links id,id] [--body TEXT] [--json]
-                                  type: tutorial|how-to|reference|explanation
+                                  type: tutorial|how-to|reference|explanation|inbox
+                                  (inbox: capture now, file it later)
 kb journal list [--before DATE] [--limit N] [--json]  dates with entries, newest first; read-only
 kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; --json without -m prints
                                   that day's entry (null if none) and creates nothing; -m TEXT quick-adds a
@@ -19,8 +20,9 @@ kb folders scan <dir> [--depth N] [--add] [--json]
                                   yet added, marked "new"
 kb folders ignore [<name|dir>] | unignore <dir>  [--json]
                                   keep folders out of scans (no argument: list them)
-kb inbox [--plain] [--json]                interactive triage: promote / redirect / discard
-kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage (no terminal needed)
+kb inbox [--plain] [--json]                interactive triage: promote / keep / redirect / discard
+kb inbox <id> promote <type>|keep|redirect|discard [--json]   non-interactive triage (no terminal needed)
+                                  keep: a note with no Diataxis type, in notes/
 kb triage [--json]                read-only overdue-inbox report
 kb links <id> [--json]            forward links + backlinks
 kb show <id> [--json]             print an entry's full content by id, or an added
@@ -30,10 +32,11 @@ kb tag <id> [add|rm <tag>...] [--json]     view/add/remove tags (never hand-edit
 kb link <id> [add|rm <id>...] [--json]     view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]              delete an entry (refuses if other entries link to it,
                                   unless --force, which also cleans up those links)
-kb recent [--limit N] [--json]    the core notes changed most recently, newest first
+kb recent [--limit N] [--json]    your own notes changed most recently, newest first
 kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]
                                   replace an entry's body; refuses if it no longer has that hash
 kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry
+                                  or kept note (--type files a kept note)
 kb todo [--all] [--plain] [--json]   open bd TODOs, by priority then soonest due (undated last)
 kb todo -a ["<title>"] [-p 0-4] [-t TYPE] [-d TEXT] [-l labels] [--due WHEN] [--json]
                                   quick-add a TODO; bare -a opens bd's interactive form

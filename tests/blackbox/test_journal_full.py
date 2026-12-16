@@ -4,7 +4,7 @@ import re
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from .harness import KbTestCase
+from .harness import KbTestCase, as_python_says_it
 from .test_validate_show import FixtureTestCase
 
 
@@ -148,7 +148,7 @@ class InboxFullTest(FixtureTestCase):
         self.assertEqual(self.git("log", "-1", "--format=%s"), "inbox discard: idea.md\n")
 
     def test_errors(self):
-        self.assertEqual(self.fails("inbox", self.ID),
+        self.assertEqual(as_python_says_it(self.fails("inbox", self.ID)),
                          f"`kb inbox {self.ID}` needs an action: promote <type> | redirect | discard")
         self.assertEqual(self.fails("inbox", "1999-01-01-0000", "discard"),
                          "no inbox item with id '1999-01-01-0000'")

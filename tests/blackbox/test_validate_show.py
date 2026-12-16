@@ -82,7 +82,9 @@ class ValidateTest(FixtureTestCase):
         self.write("how-to/b.md", id="2026-01-02-0901", extension="inbox")
         self.write("how-to/c.md", id="2026-01-02-0902", type="inbox", extension="null")
         self.write("how-to/d.md", id="oops", source="elsewhere")
-        types = "('tutorial', 'how-to', 'reference', 'explanation', 'journal', 'inbox', 'source')"
+        # only the binary has the `note` type
+        note = ", 'note'" if os.environ.get("KB_BIN") else ""
+        types = f"('tutorial', 'how-to', 'reference', 'explanation', 'journal', 'inbox', 'source'{note})"
         sources = "('manual', 'beads', 'github', 'gitlab', 'memos')"
         self.assertEqual(self.errors(), sorted([
             f"how-to/a.md: invalid type 'nonsense', must be one of {types}",
