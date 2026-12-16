@@ -13,6 +13,8 @@ class RejectedTest(KbTestCase):
         # Python releases differ on whether the choices in a message are quoted
         said = [line.split("(choose from ")[0] + line.partition("(choose from ")[2].replace("'", "")
                 for line in (result.stderr.splitlines()[-1], f"{who}: error: {error}")]
+        # the lists are unquoted by now, so the binary's extra choice reads `, inbox)`
+        said[0] = said[0].replace(", inbox)", ")").replace(", note)", ")")
         self.assertEqual((result.returncode, result.stdout, said[0]), (2, "", said[1]), result.stderr)
         self.assertTrue(result.stderr.startswith(f"usage: {who} "), result.stderr)
 

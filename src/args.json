@@ -57,7 +57,8 @@
      "tutorial",
      "how-to",
      "reference",
-     "explanation"
+     "explanation",
+     "note"
     ],
     "required": false,
     "flags": [
@@ -211,7 +212,8 @@
      "tutorial",
      "how-to",
      "reference",
-     "explanation"
+     "explanation",
+     "inbox"
     ],
     "required": true,
     "name": "type",
@@ -358,7 +360,8 @@
     "choices": [
      "promote",
      "redirect",
-     "discard"
+     "discard",
+     "keep"
     ],
     "required": false,
     "name": "action",

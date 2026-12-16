@@ -6,10 +6,10 @@ use regex::Regex;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{params_from_iter, Connection};
 
-use crate::new::CORE_TYPES;
+use crate::new::OWN_TYPES;
 use crate::{index, semantic};
 
-const CORE: &str = "('tutorial', 'how-to', 'reference', 'explanation')";
+const OWN: &str = "('tutorial', 'how-to', 'reference', 'explanation', 'note')";
 const LIMIT: usize = 50;
 
 fn regex(pattern: &str) -> Regex {
@@ -135,7 +135,7 @@ fn matching(db: &Connection, expression: String, query: &Query) -> rusqlite::Res
     let mut wheres = vec!["fts MATCH ?".to_string()];
     let mut values = vec![expression];
     if !query.all {
-        wheres.push(format!("fts.type IN {CORE}"));
+        wheres.push(format!("fts.type IN {OWN}"));
     }
     if let Some(kind) = query.kind {
         wheres.push("fts.type = ?".into());
@@ -231,7 +231,7 @@ pub fn search(
     let wanted = |kind: &str, tags: &str| {
         let kind_fits = match query.kind {
             Some(wanted) => kind == wanted,
-            None => query.all || CORE_TYPES.contains(&kind),
+            None => query.all || OWN_TYPES.contains(&kind),
         };
         let tag = query
             .tag
@@ -302,7 +302,7 @@ pub fn recent(root: &Path, limit: i64) -> Result<Option<Vec<Row>>, String> {
     }
     let db = open(root)?;
     let sql = format!(
-        "SELECT id, title, type, path, updated FROM files WHERE type IN {CORE} ORDER BY updated DESC, id DESC LIMIT {}",
+        "SELECT id, title, type, path, updated FROM files WHERE type IN {OWN} ORDER BY updated DESC, id DESC LIMIT {}",
         limit.max(0)
     );
     rows(&db, &sql, &[])

@@ -67,7 +67,7 @@ examples:
 kb operates on a data repo found by walking up from the current directory to a
 .pkb/ directory. Run 'kb <command> -h' for details on a specific command.
 === search
-usage: kb search [-h] [--type {tutorial,how-to,reference,explanation}]
+usage: kb search [-h] [--type {tutorial,how-to,reference,explanation,note}]
                  [--tag TAG] [--all] [--project NAME] [--plain] [--json]
                  [--keyword | --semantic]
                  query
@@ -80,7 +80,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --type {tutorial,how-to,reference,explanation}
+  --type {tutorial,how-to,reference,explanation,note}
                         restrict to one Diataxis type
   --tag TAG             restrict to entries with this tag
   --all                 include journal/inbox/sources (default: core content
@@ -98,13 +98,13 @@ options:
 in a real terminal, this opens an interactive picker by default: select a result (with a live file preview), then an action (view/edit/links). --plain always skips it.
 === new
 usage: kb new [-h] [--tags TAG,TAG] [--links ID,ID] [--body TEXT] [--json]
-              {tutorial,how-to,reference,explanation} title
+              {tutorial,how-to,reference,explanation,inbox} title
 
-Scaffold a new core entry with valid frontmatter.
+Scaffold a new core entry with valid frontmatter, or capture to the inbox to file later.
 
 positional arguments:
-  {tutorial,how-to,reference,explanation}
-                        Diataxis type
+  {tutorial,how-to,reference,explanation,inbox}
+                        Diataxis type, or inbox
   title                 entry title
 
 options:
@@ -161,7 +161,7 @@ with no DATE (the default), and in a real terminal, this opens an interactive pi
   kb journal list --limit 20 --before 2026-07-01
 === inbox
 usage: kb inbox [-h] [--plain] [--json]
-                [id] [{promote,redirect,discard}]
+                [id] [{promote,redirect,discard,keep}]
                 [{tutorial,how-to,reference,explanation}]
 
 List inbox contents with age.
@@ -169,7 +169,7 @@ List inbox contents with age.
 positional arguments:
   id                    inbox item id -- with an action, resolve it non-
                         interactively
-  {promote,redirect,discard}
+  {promote,redirect,discard,keep}
   {tutorial,how-to,reference,explanation}
                         Diataxis type, required for `promote`
 
@@ -180,10 +180,11 @@ options:
   --json                machine-readable output: the item list, or the result
                         of promote/redirect/discard
 
-with no arguments, and in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then promote (to a Diataxis type), redirect (into that day's journal entry), or discard -- resolving it, not just reporting on it. --plain always skips it, falling back to a plain list.
+with no arguments, and in a real terminal, this opens an interactive picker by default: select an item (with a live preview), then promote (to a Diataxis type), keep (as a note with no type), redirect (into that day's journal entry), or discard -- resolving it, not just reporting on it. --plain always skips it, falling back to a plain list.
 
 for scripted/non-interactive use (no picker available), resolve one item directly by id instead:
   kb inbox <id> promote how-to     move into core content as that type
+  kb inbox <id> keep               keep it as a note with no type
   kb inbox <id> redirect           append into that day's journal entry
   kb inbox <id> discard            delete it outright
 === triage
@@ -334,7 +335,7 @@ usage: kb mv [-h] [--type {tutorial,how-to,reference,explanation}]
              [--title TITLE] [--json]
              id
 
-Move a core entry (tutorial/how-to/reference/explanation) to a different Diataxis type and/or rename its title -- the sanctioned way to fix a miscategorized or mistitled file, since moving it yourself would desync `type` from the directory it lives in. Inbox items use `kb inbox <id> promote` instead.
+Move a core entry (tutorial/how-to/reference/explanation) to a different Diataxis type and/or rename its title -- the sanctioned way to fix a miscategorized or mistitled file, since moving it yourself would desync `type` from the directory it lives in. Also renames a kept note, or gives it a type. Inbox items use `kb inbox <id> promote` instead.
 
 positional arguments:
   id                    entry id, e.g. 2026-08-31-1423
@@ -847,7 +848,7 @@ Add a page in the right quadrant.
 
 positional arguments:
   {tutorial,how-to,reference,explanation}
-                        Diataxis type
+                        Diataxis type, or inbox
   title                 page title
 
 options:

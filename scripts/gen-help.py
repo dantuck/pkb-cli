@@ -23,7 +23,24 @@ RUST_WORDING = [
     ("an fzf picker", "a picker"),
     ("fzf + a terminal make", "a terminal would make"),
     ("rg, fzf, sops", "rg, sops"),
+    ("Scaffold a new core entry with valid frontmatter.",
+     "Scaffold a new core entry with valid frontmatter, or capture to the inbox to file later."),
+    ("Diataxis type\n  title", "Diataxis type, or inbox\n  title"),
+    ("Inbox items use `kb inbox <id> promote` instead.",
+     "Also renames a kept note, or gives it a type. Inbox items use `kb inbox <id> promote` instead."),
+    ("then promote (to a Diataxis type), redirect", "then promote (to a Diataxis type), keep (as a note with no type), redirect"),
+    ("  kb inbox <id> redirect ", "  kb inbox <id> keep               keep it as a note with no type\n  kb inbox <id> redirect "),
 ]
+
+
+# What only the binary does (spec 0005): extra choices, and the help text that goes with them.
+RUST_CHOICES = [("new", "type", "inbox"), ("search", "--type", "note"), ("inbox", "action", "keep")]
+
+
+def add_rust_choices(parsers):
+    for command, name, choice in RUST_CHOICES:
+        action = next(a for a in parsers[command]._actions if name in (a.dest, *a.option_strings))
+        action.choices = [*action.choices, choice]
 
 
 def pages(parser, path=()):
@@ -57,7 +74,9 @@ def arguments(parser):
 
 def main():
     out, takes = [], {}
-    for name, parser in pages(cli.build_parser()):
+    parsers = dict(pages(cli.build_parser()))
+    add_rust_choices(parsers)
+    for name, parser in parsers.items():
         takes[name] = arguments(parser)
         # the heading Python 3.10 and later use, whichever Python runs this
         text = parser.format_help().replace("\noptional arguments:\n", "\noptions:\n")

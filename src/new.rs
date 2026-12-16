@@ -1,4 +1,4 @@
-//! `kb new`: create a core entry.
+//! `kb new`: create a core entry, or capture to the inbox.
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
@@ -17,12 +17,16 @@ pub struct NewEntry<'a> {
 
 pub const CORE_TYPES: [&str; 4] = ["tutorial", "how-to", "reference", "explanation"];
 
-/// The folder a core type's entries live in.
+/// The types of your own notes: the four, and `note`, which is one kept without a type.
+pub const OWN_TYPES: [&str; 5] = ["tutorial", "how-to", "reference", "explanation", "note"];
+
+/// The folder a type's entries live in.
 pub fn folder(kind: &str) -> &str {
-    if kind == "tutorial" {
-        "tutorials"
-    } else {
-        kind
+    match kind {
+        "tutorial" => "tutorials",
+        "note" => "notes",
+        "source" => "sources",
+        other => other,
     }
 }
 
@@ -87,7 +91,9 @@ pub fn create(root: &Path, entry: &NewEntry) -> Result<(String, String), String>
     let clock = chrono::Local::now();
     let id = free_id(&clock.format("%Y-%m-%d-%H%M").to_string(), &ids);
     let now = repo::now_iso();
-    let fields = json!({"id": id, "created": now, "updated": now, "type": entry.kind, "extension": null,
+    // only core content has no extension
+    let extension = (!CORE_TYPES.contains(&entry.kind)).then_some(entry.kind);
+    let fields = json!({"id": id, "created": now, "updated": now, "type": entry.kind, "extension": extension,
                         "source": "manual", "source_id": null, "tags": tags, "links": links,
                         "title": entry.title});
     let folder = folder(entry.kind);

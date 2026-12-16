@@ -7,7 +7,10 @@ ingestion (usememos, GitLab issues, GitHub issues, beads).
 Non-negotiable principles, in priority order:
 
 1. **Diataxis is the only classification for knowledge content.** Four
-   types, full stop: `tutorial`, `how-to`, `reference`, `explanation`.
+   types, full stop: `tutorial`, `how-to`, `reference`, `explanation`. A note
+   can be kept unclassified on purpose, as type `note`
+   ([decision 0004](../decisions/0004-keep-a-note-without-a-type-as-a-fifth-type-note.md)):
+   that is the absence of a classification, not another one.
 2. **Portability.** The source of truth is a git repository of plain
    markdown files. No server, database daemon, or network access required to
    read, write, or search it.
@@ -16,7 +19,7 @@ Non-negotiable principles, in priority order:
    *ingestion* step, never a runtime dependency.
 4. **Non-core content never competes with core content.** Journals, inbox
    captures, and raw synced source dumps are extensions that link to or feed
-   into the Diataxis core — they are never a fifth content type.
+   into the Diataxis core — they are never further content types.
 5. **Idempotent, incremental everything.** Ingestion and indexing must be
    safe to re-run and must not reprocess unchanged data.
 

@@ -32,11 +32,12 @@ const APP: [(&str, &[u8]); 5] = [
     ),
 ];
 /// The folders of a data repo whose files may be fetched. Never .pkb.
-const CONTENT: [&str; 7] = [
+const CONTENT: [&str; 8] = [
     "tutorials",
     "how-to",
     "reference",
     "explanation",
+    "notes",
     "journal",
     "inbox",
     "sources",

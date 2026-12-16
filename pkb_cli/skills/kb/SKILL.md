@@ -57,11 +57,13 @@ kb mv <id> [--type T] [--title "..."]` recategorizes
   not `rm`/`mv` on the filesystem, which would leave the search index (and,
   for `rm`, any backlinks) stale.
 - **Check what's pending triage**: `kb inbox` (interactive picker: promote to
-  a Diataxis type / redirect into the journal / discard) or `kb triage`
+  a Diataxis type / keep as a note with no type / redirect into the journal / discard) or `kb triage`
   (read-only, exit-code-friendly and `--json`-able, good for scripts). No
   interactive picker is available here (no terminal) -- resolve an item
-  directly instead: `kb inbox <id> promote <type>` / `kb inbox <id> redirect`
-  / `kb inbox <id> discard`.
+  directly instead: `kb inbox <id> promote <type>` / `kb inbox <id> keep`
+  / `kb inbox <id> redirect` / `kb inbox <id> discard`. Keep a note that fits none
+  of the four types.
+- **Capture without choosing a type**: `kb new inbox "<title>" [--body TEXT]`.
 - **Check TODOs**: `kb todo` lists open items from `bd` (beads), sorted by
   priority then soonest due (`--json` for machine-readable). Act on one with `kb bd show <id>`
   / `kb bd close <id>` / `kb bd comment <id> "..."`. Add one with
@@ -136,6 +138,7 @@ You never get a TTY, so the fzf pickers never open. Rules of thumb:
   | `kb recent` | `[{id, title, type, path, updated, excerpt}]` |
   | `kb inbox` | `[{id, name, title, age_days, created}, ...]` |
   | `kb inbox <id> promote <type>` | `{action, id, type, path}` |
+  | `kb inbox <id> keep` | `{action, id, type, path}` |
   | `kb inbox <id> redirect` | `{action, id, path}` |
   | `kb inbox <id> discard` | `{action, name}` |
   | `kb todo -a "<title>"` | bd's issue JSON for the new TODO |
@@ -214,7 +217,7 @@ personal kb, so they survive sessions:
 
 ```
 kb new <type> "<title>" [--tags a,b] [--links id,id] [--body TEXT] [--json]
-                                  type: tutorial|how-to|reference|explanation
+                                  type: tutorial|how-to|reference|explanation|inbox
 kb journal list [--before DATE] [--limit N] [--json]  dates with entries, newest first; read-only
 kb journal [<date>] [-m [TEXT]] [--json]  today (default) or YYYY-MM-DD; -m TEXT quick-adds,
                                   bare -m opens $EDITOR for multiline input
@@ -225,8 +228,8 @@ kb folders add <path> [--name NAME] | rm <name> | list | scan <dir> [--depth N] 
                                   markdown in other folders, read in place
 kb folders ignore [<name|dir>] | unignore <dir>  [--json]
                                   keep folders out of scans (no argument: list them)
-kb inbox [--plain] [--json]       interactive triage: promote / redirect / discard
-kb inbox <id> promote <type>|redirect|discard [--json]   non-interactive triage (no terminal needed)
+kb inbox [--plain] [--json]       interactive triage: promote / keep / redirect / discard
+kb inbox <id> promote <type>|keep|redirect|discard [--json]   non-interactive triage (no terminal needed)
 kb triage [--json]                read-only overdue-inbox report
 kb links <id> [--json]            forward links + backlinks
 kb show <id> [--json]             print an entry's content by id, or a folder page by <folder>:<path>
@@ -234,9 +237,9 @@ kb tags [--json]                  list every tag in use
 kb tag <id> [add|rm <tag>...] [--json]   view/add/remove tags (never hand-edit frontmatter)
 kb link <id> [add|rm <id>...] [--json]   view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]     delete an entry (--force also cleans up backlinks)
-kb recent [--limit N] [--json]   core notes changed most recently, newest first
+kb recent [--limit N] [--json]   your own notes changed most recently, newest first
 kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]   replace an entry's whole body
-kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry
+kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry or kept note
 kb todo [--all] [--plain] [--json]   open bd TODOs, by priority then soonest due
 kb todo -a ["<title>"] [-p 0-4] [-t TYPE] [-d TEXT] [-l labels] [--due WHEN] [--json]
                                   quick-add a TODO; bare -a opens bd's interactive form

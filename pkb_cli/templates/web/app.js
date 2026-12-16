@@ -706,7 +706,7 @@ async function apiFetch(url, method, body) {
 }
 
 const CORE_TYPES = ["tutorial", "how-to", "reference", "explanation"];
-const ALL_TYPES = ["tutorial", "how-to", "reference", "explanation", "journal", "inbox", "source"];
+const ALL_TYPES = ["tutorial", "how-to", "reference", "explanation", "note", "journal", "inbox", "source"];
 const THEME_KEY = "kb-theme";
 const ADMIN_STATUS_POLL_MS = 120000;
 

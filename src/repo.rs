@@ -39,11 +39,12 @@ pub fn ids(root: &Path) -> HashSet<String> {
         .collect()
 }
 
-const CONTENT_DIRS: [&str; 7] = [
+const CONTENT_DIRS: [&str; 8] = [
     "tutorials",
     "how-to",
     "reference",
     "explanation",
+    "notes",
     "journal",
     "inbox",
     "sources",

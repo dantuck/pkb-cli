@@ -4,7 +4,7 @@ use std::path::Path;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::new::{folder, slugify, CORE_TYPES};
+use crate::new::{folder, slugify, CORE_TYPES, OWN_TYPES};
 use crate::{frontmatter, index, repo};
 
 /// An entry's list field; like Python, a bare string reads one character at a time.
@@ -230,7 +230,7 @@ pub fn delete(root: &Path, id: &str, force: bool) -> Result<(String, usize), Str
     Ok((target, linking.len()))
 }
 
-/// Change a core entry's type and/or title, moving the file to match. Returns its new path.
+/// Change a core entry's or kept note's type and/or title, moving the file to match. Returns its new path.
 pub fn move_entry(
     root: &Path,
     id: &str,
@@ -246,7 +246,7 @@ pub fn move_entry(
         .get("type")
         .and_then(Value::as_str)
         .unwrap_or("None");
-    if !CORE_TYPES.contains(&current) {
+    if !OWN_TYPES.contains(&current) {
         return Err(format!(
             "'{id}' is type '{current}' -- kb mv only handles core content ({}); \
              inbox items use `kb inbox <id> promote`",
@@ -270,6 +270,9 @@ pub fn move_entry(
         return Ok(found.path);
     }
     fields.insert("type".into(), kind.clone().into());
+    if CORE_TYPES.contains(&kind.as_str()) {
+        fields.insert("extension".into(), Value::Null);
+    }
     fields.insert("title".into(), title.clone().into());
     touch(&mut fields);
     let new_path = format!("{}/{id}-{}.md", folder(&kind), slugify(&title));

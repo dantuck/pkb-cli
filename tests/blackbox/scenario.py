@@ -15,7 +15,7 @@ import subprocess
 import time
 from datetime import datetime, timedelta, timezone
 
-from .harness import KbTestCase, kb_argv
+from .harness import KbTestCase, as_python_says_it, kb_argv
 
 GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden")
 
@@ -134,6 +134,7 @@ class Scenario(KbTestCase):
         text = re.sub(r"(\[ok\]\s+)pkb-cli [^\\\"\n]*", r"\1<UPDATE STATE>", text)
         text = re.sub(r'("version": )"[^"]*"', r'\1"<VERSION>"', text)
         text = text.replace(", fzf (`fzf`)", "")
+        text = as_python_says_it(text)
         return re.sub(r"(?m)^\d+ items? needs? attention\.$", "<N> need attention.", text)
 
     def normalised(self):

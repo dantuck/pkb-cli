@@ -177,7 +177,7 @@ class InboxTest(PickerCase):
         t.send(item)
         t.see("1/2")
         t.send(ENTER)
-        t.see("promote/redirect/discard/cancel")
+        t.see("promote/keep/redirect/discard/cancel")
         for prompt, answer in answers:
             t.see(prompt) if prompt else None
             t.send(answer + ENTER)
@@ -192,7 +192,7 @@ class InboxTest(PickerCase):
         t = self.run_kb("inbox")
         t.see("inbox> ")
         t.send(ENTER)
-        t.see("promote/redirect/discard/cancel")
+        t.see("promote/keep/redirect/discard/cancel")
         t.send("promote" + ENTER)
         t.see("promote to which Diataxis type?")
         t.send("how-to" + ENTER)

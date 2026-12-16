@@ -53,7 +53,7 @@ use std::process::ExitCode;
 
 use serde_json::{json, Value};
 
-use crate::new::{NewEntry, CORE_TYPES};
+use crate::new::{NewEntry, CORE_TYPES, OWN_TYPES};
 
 /// The options that take no value.
 pub const SWITCHES: [&str; 17] = [
@@ -348,7 +348,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             return Some(with_root(false, |root| Ok(cmd_validate(root))))
         }
         ("show", [_]) => cmd_show,
-        ("new", [kind, _]) if CORE_TYPES.contains(kind) => cmd_new,
+        ("new", [kind, _]) if CORE_TYPES.contains(kind) || *kind == "inbox" => cmd_new,
         ("mv", [_])
             if args
                 .flag("--type")
@@ -364,7 +364,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         ("search", [_])
             if args
                 .flag("--type")
-                .is_none_or(|kind| CORE_TYPES.contains(&kind)) =>
+                .is_none_or(|kind| OWN_TYPES.contains(&kind)) =>
         {
             return Some(search_command(&args))
         }
@@ -391,7 +391,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         {
             cmd_journal
         }
-        ("inbox", [] | [_] | [_, "redirect" | "discard"] | [_, "promote"]) => cmd_inbox,
+        ("inbox", [] | [_] | [_, "keep" | "redirect" | "discard"] | [_, "promote"]) => cmd_inbox,
         ("inbox", [_, "promote", kind]) if CORE_TYPES.contains(kind) => cmd_inbox,
         ("edit", [_]) if args.flag("--body").is_some() => cmd_edit,
         _ => return None,
@@ -830,7 +830,7 @@ fn cmd_inbox(root: &Path, args: &Args) -> Result<(), String> {
     };
     let Some((action, kind)) = rest.split_first() else {
         return Err(format!(
-            "`kb inbox {id}` needs an action: promote <type> | redirect | discard"
+            "`kb inbox {id}` needs an action: promote <type> | keep | redirect | discard"
         ));
     };
     let item = inbox::find(root, id).ok_or_else(|| format!("no inbox item with id '{id}'"))?;
@@ -842,6 +842,7 @@ fn cmd_inbox(root: &Path, args: &Args) -> Result<(), String> {
                 CORE_TYPES.join(", ")
             ));
         }
+        ("keep", _) => inbox::keep(root, item)?,
         ("redirect", _) => inbox::redirect(root, item)?,
         _ => inbox::discard(root, item)?,
     };
@@ -946,7 +947,7 @@ fn cmd_search(root: Option<&Path>, args: &Args) -> Result<ExitCode, String> {
         if pages.is_empty() {
             println!("no FTS index found. Run `kb index` first, or use ripgrep directly:");
             println!(
-                "  rg --heading -n '{}' tutorials how-to reference explanation",
+                "  rg --heading -n '{}' tutorials how-to reference explanation notes",
                 query.text
             );
             return Ok(ExitCode::FAILURE);
