@@ -12,6 +12,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Whether the change reaches the Rust code or what it is tested against. A change to docs alone
+  # (`docs/`, top-level `*.md`) does not, so the slow `rust` job below is skipped for it. The Python
+  # jobs always run: they are the required checks, and some of them read the docs.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.files.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # no usable base (a first push, a force push): run everything
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then echo "rust=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git diff --name-only "$BASE...$GITHUB_SHA" | tee changed.txt
+          if grep -qvE '^(docs/|[^/]+\.md$)' changed.txt; then echo "rust=true"; else echo "rust=false"; fi >> "$GITHUB_OUTPUT"
   # lint, the wheel and the Worker are each seconds of work, so they share one runner
   checks:
     runs-on: ubuntu-latest
@@ -64,6 +83,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python3 -m unittest discover -s tests -v
   rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     # spec 0004, R9: the Rust code is tested on every platform kb ships for. On macOS and Linux the
     # same build then moves real old installs to the binary (T11), so it is built once per platform.
     strategy:
