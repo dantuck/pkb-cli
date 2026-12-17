@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.4](https://github.com/dantuck/pkb-cli/compare/v0.31.3...v0.31.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* correct the kb skill's notes on the picker, network use and kb edit ([#114](https://github.com/dantuck/pkb-cli/issues/114)) ([5d29b80](https://github.com/dantuck/pkb-cli/commit/5d29b809d4fbc7d468e113fb589ecc5fc8a2acda))
+
 ## [0.31.3](https://github.com/dantuck/pkb-cli/compare/v0.31.2...v0.31.3) (2026-12-17)
 
 
