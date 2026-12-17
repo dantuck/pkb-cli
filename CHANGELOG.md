@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.2](https://github.com/dantuck/pkb-cli/compare/v0.31.1...v0.31.2) (2026-12-17)
+
+
+### Documentation
+
+* say where the cursor starts on a new note (spec 0005) ([#109](https://github.com/dantuck/pkb-cli/issues/109)) ([f384040](https://github.com/dantuck/pkb-cli/commit/f384040fb579f29a82f734d11aafa915d0981294))
+
 ## [0.31.1](https://github.com/dantuck/pkb-cli/compare/v0.31.0...v0.31.1) (2026-12-17)
 
 
