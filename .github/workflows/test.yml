@@ -112,7 +112,12 @@ jobs:
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          if [ "$RUNNER_OS" = macOS ]; then brew install pipx; fi
+          # pipx 1.21 refuses the runner's framework Python (group-writable), so give the tests uv's own
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install pipx
+            "$HOME/.local/bin/uv" python install 3.12
+            echo "UPGRADE_PYTHON=$("$HOME/.local/bin/uv" python find --managed-python 3.12)" >> "$GITHUB_ENV"
+          fi
       - if: runner.os != 'Windows'
         name: Old releases move to the binary
         run: PKB_UPGRADE_TESTS=1 python3 -m unittest discover -s tests/upgrade -v
