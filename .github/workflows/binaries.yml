@@ -66,8 +66,14 @@ jobs:
     # Linux builds on Alpine, whose C++ compiler targets musl: the model library has C++ in it.
     container: ${{ matrix.container || '' }}
     steps:
+      # retried: a passing DNS failure here has cost a release its binaries
       - if: matrix.container
-        run: apk add --no-cache build-base bash python3
+        run: |
+          for attempt in 1 2 3 4; do
+            apk add --no-cache build-base bash python3 && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}

@@ -3,9 +3,10 @@ name: release
 # Versioning and releases are driven by conventional commits on main:
 #  - release-please keeps a "release PR" open that bumps pyproject.toml's version
 #    and CHANGELOG.md from the commits since the last release.
-#  - merging that PR tags vX.Y.Z and creates the GitHub release (which is what
-#    `kb update` and install.sh look for); the publish job then attaches the
-#    built sdist/wheel to it.
+#  - merging that PR tags vX.Y.Z and creates a draft GitHub release; the jobs
+#    below attach the built sdist/wheel and the binaries to it.
+#  - only then is it published. `kb update` and install.sh do not see drafts, so
+#    a release still building, or one whose build failed, is never offered.
 
 on:
   push:
@@ -48,7 +49,7 @@ jobs:
       - name: Attach the build to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" dist/*
+        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" dist/* --clobber
 
   # spec 0004, R4
   binaries:
@@ -70,4 +71,22 @@ jobs:
       - name: Attach the binaries to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" dist/* --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+
+  # If a job above fails, the release stays a draft: re-run the failed jobs.
+  go-live:
+    needs: [release-please, publish, attach-binaries]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          # a re-run of an older release must not take "latest" from a newer one
+          published=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --limit 100 --json tagName --jq '.[].tagName')
+          top=$(printf '%s\n%s\n' "$published" "$TAG" | sort -V | tail -n 1)
+          latest=false
+          if [ "$top" = "$TAG" ]; then latest=true; fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
