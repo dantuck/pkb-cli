@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.0](https://github.com/dantuck/pkb-cli/compare/v0.30.1...v0.31.0) (2026-12-17)
+
+
+### Features
+
+* capture to the inbox, and keep a note without a type ([c872515](https://github.com/dantuck/pkb-cli/commit/c872515e9fe618cc9c98d86d9b1af4f59be6c83b))
+
+
+### Documentation
+
+* tick the Jotlet tasks of spec 0005 ([8230616](https://github.com/dantuck/pkb-cli/commit/8230616b011d0b48abb256c5c06e3cd08a44a806))
+
 ## [0.30.1](https://github.com/dantuck/pkb-cli/compare/v0.30.0...v0.30.1) (2026-12-16)
 
 
