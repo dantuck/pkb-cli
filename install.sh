@@ -96,7 +96,7 @@ trap 'rm -rf "$WORK"' EXIT
 echo "downloading $ASSET from $REPO"
 for file in "$ASSET" "$ASSET.sha256"; do
   curl -fsSL -o "$WORK/$file" "$FROM/$file" ||
-    fail "couldn't download $FROM/$file -- a new release gets its binaries a few minutes after it appears"
+    fail "couldn't download $FROM/$file -- see https://github.com/$REPO/releases for what there is"
 done
 
 if command -v sha256sum >/dev/null 2>&1; then

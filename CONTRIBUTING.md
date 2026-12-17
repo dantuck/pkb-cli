@@ -23,6 +23,12 @@ The Rust `kb` prints Python's help pages from `src/help.txt`: after changing a c
 CI runs both on every push and PR, plus a type-check of the Worker
 (`pnpm --dir pkb_cli/templates/worker check`) and `node --check` on the front-end JS.
 
+## Releases
+
+Merging release-please's PR tags the version and creates a draft release. CI attaches the files and
+then publishes it. If a job fails, the release stays a draft that nobody is offered: re-run the
+failed jobs (`gh run rerun <run-id> --failed`).
+
 ## Code map
 
 The Rust modules in `src/` are named after the Python ones below.
