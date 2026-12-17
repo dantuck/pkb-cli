@@ -39,7 +39,8 @@ Capture:
     and is listed by `kb inbox`. It can be promoted, redirected and discarded.
 - R2: Jotlet's New Note saves to the inbox unless you pick a type.
   - Accept: the picker starts on Inbox each time a new note is started, ⌘↩ runs `kb new inbox`,
-    and the four types can still be picked. A restored draft keeps the type it had.
+    and the four types can still be picked. A restored draft keeps the type it had. An inbox note
+    starts with the cursor in its content; picking a type moves it to the title.
 - R3: An inbox capture needs no title.
   - Accept: with the title empty, the first non-blank line of the content becomes the title, cut to
     60 characters, and the content is kept whole. With both empty, nothing is saved. A typed note
