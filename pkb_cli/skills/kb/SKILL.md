@@ -16,7 +16,7 @@ the data repo.
 
 - **Look something up**: `kb search "<query>"` (add `--type how-to` etc. to
   narrow to one Diataxis type, `--all` to also include journal/inbox/sources).
-  Opens an interactive picker if fzf + a real terminal are available; add
+  Opens an interactive picker in a real terminal; add
   `--plain` for script-parseable output. If the `semantic` extra is installed
   the default ranking also matches by *meaning* (so a query can use different
   words than the note); `--keyword` forces exact FTS5 matching, `--semantic`
@@ -50,8 +50,8 @@ the data repo.
   sanctioned way to change `tags`/`links` after creation -- see below.
 - **Delete or move a core entry**: `kb rm <id>` deletes it (refuses if other
   entries still link to it, unless `--force`, which also strips it from those
-  entries' `links`). `kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]   replace an entry's whole body
-kb mv <id> [--type T] [--title "..."]` recategorizes
+  entries' `links`). `kb edit <id> --body TEXT` replaces an entry's whole
+  body. `kb mv <id> [--type T] [--title "..."]` recategorizes
   and/or renames it, relocating the file to match. These are the sanctioned
   way to remove or reorganize a file created under the Diataxis structure --
   not `rm`/`mv` on the filesystem, which would leave the search index (and,
@@ -111,7 +111,7 @@ kb mv <id> [--type T] [--title "..."]` recategorizes
 
 ## Driving kb from an agent (no terminal)
 
-You never get a TTY, so the fzf pickers never open. Rules of thumb:
+You never get a TTY, so the interactive pickers never open. Rules of thumb:
 
 - **Always pass the id and every argument explicitly.** A command that would
   open a picker (`kb tag`/`kb link` with the id or values left out, bare
@@ -210,8 +210,9 @@ personal kb, so they survive sessions:
   hand (never the frontmatter). `kb validate` catches structural mistakes
   before they're committed (also runs automatically as a pre-commit hook
   once `kb setup` has been run in the data repo).
-- **`kb sync` and `kb update` are the only commands that touch the network**;
-  search, journal, inbox, and links all work fully offline.
+- **`kb sync`, `kb update`, `kb push` and `kb remind push` use the network**, as
+  do writes when `auto_push: true` is set. Search, journal, inbox, and links work
+  offline.
 
 ## Command reference
 
