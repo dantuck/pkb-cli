@@ -3,7 +3,7 @@ id: 0005
 title: "Capture to the inbox, and keep a note without a type"
 status: implementing
 created: "2026-12-14T18:49:59.742493-07:00"
-updated: "2026-12-16T14:51:28.920135-07:00"
+updated: "2026-12-17T08:26:04.098644-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
@@ -99,7 +99,7 @@ pkb-cli, capture:
 
 jotlet, after that release:
 
-- [ ] T2: Default New Note to Inbox, take the title from the first line, and handle an older `kb`; [bd:kb-51ce]
+- [x] T2: Default New Note to Inbox, take the title from the first line, and handle an older `kb`; [bd:kb-51ce]
   update `docs/reference/actions.md`, the in-app help and the demo backend (R2, R3, R8)
 
 pkb-cli, keep:
@@ -112,7 +112,7 @@ pkb-cli, keep:
 
 jotlet, after that release:
 
-- [ ] T7: Add Keep and treat kept notes as your own notes, with docs, help and demo backend [bd:kb-i76u]
+- [x] T7: Add Keep and treat kept notes as your own notes, with docs, help and demo backend [bd:kb-i76u]
   (R7, R8)
 
 ## Decided
