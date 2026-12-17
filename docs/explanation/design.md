@@ -9,7 +9,7 @@ Non-negotiable principles, in priority order:
 1. **Diataxis is the only classification for knowledge content.** Four
    types, full stop: `tutorial`, `how-to`, `reference`, `explanation`. A note
    can be kept unclassified on purpose, as type `note`
-   ([decision 0004](../decisions/0004-keep-a-note-without-a-type-as-a-fifth-type-note.md)):
+   ([decision 0004](https://github.com/dantuck/pkb-cli/blob/main/docs/decisions/0004-keep-a-note-without-a-type-as-a-fifth-type-note.md)):
    that is the absence of a classification, not another one.
 2. **Portability.** The source of truth is a git repository of plain
    markdown files. No server, database daemon, or network access required to

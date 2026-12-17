@@ -48,4 +48,4 @@ People who already updated keep it. Publish `beta.4` with the fix, and they move
 Merge the release-please PR as usual. The final `0.31.0` is newer than every `0.31.0-beta.N`, so beta
 users are moved to it, and stable users get it too.
 
-See [spec 0006](../specs/0006-a-beta-channel-for-kb-releases.md) for why it works this way.
+See [spec 0006](https://github.com/dantuck/pkb-cli/blob/main/docs/specs/0006-a-beta-channel-for-kb-releases.md) for why it works this way.
