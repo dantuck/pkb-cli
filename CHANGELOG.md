@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.3](https://github.com/dantuck/pkb-cli/compare/v0.31.2...v0.31.3) (2026-12-17)
+
+
+### Documentation
+
+* link to decisions and specs on GitHub from published pages ([#111](https://github.com/dantuck/pkb-cli/issues/111)) ([530c2b5](https://github.com/dantuck/pkb-cli/commit/530c2b50fd0f95d378c71e4368aa1488ddf42080))
+
 ## [0.31.2](https://github.com/dantuck/pkb-cli/compare/v0.31.1...v0.31.2) (2026-12-17)
 
 
