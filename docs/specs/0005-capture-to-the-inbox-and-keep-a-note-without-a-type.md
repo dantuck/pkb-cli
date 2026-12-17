@@ -1,9 +1,9 @@
 ---
 id: 0005
 title: "Capture to the inbox, and keep a note without a type"
-status: implementing
+status: done
 created: "2026-12-14T18:49:59.742493-07:00"
-updated: "2026-12-17T08:26:04.098644-07:00"
+updated: "2026-12-17T11:15:28.947191-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
