@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.1](https://github.com/dantuck/pkb-cli/compare/v0.31.0...v0.31.1) (2026-12-17)
+
+
+### Documentation
+
+* spec 0005 is done ([#107](https://github.com/dantuck/pkb-cli/issues/107)) ([3d0e96a](https://github.com/dantuck/pkb-cli/commit/3d0e96a558f70c3740c676a2f43abec210de51a8))
+
 ## [0.31.0](https://github.com/dantuck/pkb-cli/compare/v0.30.1...v0.31.0) (2026-12-17)
 
 
