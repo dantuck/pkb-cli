@@ -189,6 +189,18 @@ class InstallScriptTest(unittest.TestCase):
         self.assertIn("couldn't list the releases", done.stderr)
         self.assertEqual(os.listdir(self.bin) if os.path.isdir(self.bin) else [], [])
 
+    def test_no_install_tells_setup_to_install_nothing_else(self):
+        self.release()
+        done = self.install("--no-install")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.read("kb.log"), b"setup --yes --no-install\n")
+
+    def test_no_install_with_beta(self):
+        self.releases("v1.3.0-beta.1", "v1.2.3")
+        done = self.install("--beta", "--no-install")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.read("kb.log"), b"config channel beta\nsetup --yes --no-install\n")
+
     def test_an_option_it_does_not_know_installs_nothing(self):
         self.release()
         done = self.install("--nightly")
