@@ -3,9 +3,11 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | bash -s -- --beta
+#   curl -fsSL https://raw.githubusercontent.com/dantuck/pkb-cli/main/install.sh | bash -s -- --no-install
 #
 # --beta installs the newest release including betas, and joins the beta channel (`kb config
 # channel beta`), so that `kb update` keeps taking betas. `kb config channel stable` leaves it.
+# --no-install is passed on to `kb setup`, which then installs no other tools (no Homebrew packages).
 #
 # This installs the TOOL only. It has no opinion about your personal pkb data
 # repo (tutorials/how-to/journal/inbox/sources/etc) -- that's a separate,
@@ -30,10 +32,12 @@ fail() {
 }
 
 BETA=""
+SETUP=(--yes)
 for option in "$@"; do
   case "$option" in
     --beta) BETA=yes ;;
-    *) fail "unknown option '$option' -- the only one is --beta (install the newest beta and join the beta channel)" ;;
+    --no-install) SETUP+=(--no-install) ;;
+    *) fail "unknown option '$option' -- there are --beta (install the newest beta and join the beta channel) and --no-install" ;;
   esac
 done
 
@@ -121,7 +125,7 @@ echo "installed $version at $KB"
 [ -z "$NOTE" ] || echo "$NOTE"
 [ -z "$BETA" ] || "$KB" config channel beta
 
-"$KB" setup --yes
+"$KB" setup "${SETUP[@]}"
 if [ -n "$again" ]; then
   # restart anything still running the old binary
   "$KB" service refresh || true

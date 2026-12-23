@@ -34,7 +34,8 @@ on your `PATH` and run `kb setup`.
 
 Without a terminal, `kb setup` takes each prompt's default, which includes
 installing missing optional tools with Homebrew. A script or app that
-shouldn't do that can run `kb setup --no-install`.
+shouldn't do that can run `kb setup --no-install`, or install with
+`| bash -s -- --no-install`.
 
 Update with `kb update`. To build it yourself, `git clone` the repo and run
 `cargo build --release`; the binary is `target/release/kb`.
