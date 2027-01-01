@@ -9,7 +9,7 @@ writing for four different needs.
   (pointing `kb` at a data repo, searching without the CLI, searching by
   meaning, triaging the
   inbox, setting up ingestion credentials, installing the Claude Code skill,
-  using the web UI, getting [reminded about a TODO](how-to/get-reminded-about-a-todo.md)
+  using the web UI, [attaching images and files](how-to/attach-files.md), getting [reminded about a TODO](how-to/get-reminded-about-a-todo.md)
   on your desktop or [your phone](how-to/get-phone-reminders.md),
   [browsing your projects' docs](how-to/browse-project-docs.md),
   [joining the beta channel](how-to/join-the-beta-channel.md) (and [publishing a beta](how-to/publish-a-beta.md)), and

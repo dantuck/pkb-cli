@@ -35,6 +35,9 @@ kb rm <id> [--force] [--json]              delete an entry (refuses if other ent
 kb recent [--limit N] [--json]    your own notes changed most recently, newest first
 kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]
                                   replace an entry's body; refuses if it no longer has that hash
+kb attach <id> <file>... [--no-append] [--json]
+                                  copy files into assets/<id>/ and link them in the entry (<id> may be
+                                  today or a date, for the journal)
 kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry
                                   or kept note (--type files a kept note)
 kb todo [--all] [--plain] [--json]   open bd TODOs, by priority then soonest due (undated last)

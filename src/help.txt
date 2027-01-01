@@ -26,6 +26,7 @@ commands:
     rm          delete an entry
     recent      list the notes changed most recently
     edit        replace an entry's body
+    attach      attach files to an entry (kb binary only)
     mv          move an entry to a different Diataxis type and/or rename it
     todo        list open bd (beads) TODOs, sorted by priority
     remind      list or announce TODOs that are due; schedule the check
@@ -330,6 +331,23 @@ options:
   --expect-sha256 HEX  only save if the current body has this SHA-256 (it
                        hasn't changed meanwhile)
   --json               machine-readable output: {id, title, body}
+=== attach
+usage: kb attach [-h] [--no-append] [--json] id file [file ...]
+
+Copy files into the data repo under assets/<id>/ and link them at the end of an entry. Images are shown inline. Each file may be at most attach.max_mb (10 MB), and is committed to git.
+
+positional arguments:
+  id           entry id, a YYYY-MM-DD journal date, or 'today'
+  file         file to attach
+
+options:
+  -h, --help   show this help message and exit
+  --no-append  copy only, and print the Markdown to link each file
+  --json       machine-readable output: {id, files: [{path, markdown}]}
+
+examples:
+  kb attach today ~/Desktop/screenshot.png
+  kb attach 2026-08-20-0900 report.pdf
 === mv
 usage: kb mv [-h] [--type {tutorial,how-to,reference,explanation}]
              [--title TITLE] [--json]

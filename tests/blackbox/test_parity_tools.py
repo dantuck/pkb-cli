@@ -239,6 +239,8 @@ class WebScenarioTest(WebScenario):
 
 
 class LookBackScenario(Scenario):
+    looks_back = True
+
     def test_journal_looks_back_from_today(self):
         for label, day in self.look_back_days():
             year, month, _ = day.split("-")

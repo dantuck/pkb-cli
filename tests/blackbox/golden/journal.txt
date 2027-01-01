@@ -62,10 +62,10 @@ no journal entries tagged 'nothing'
 $ kb journal 2026-01-15  # exit 0
 
 $ kb journal today -m now  # exit 0
-added -> journal/2026/12/<TODAY>.md
+added -> journal/<Y>/<M>/<TODAY>.md
 
 $ kb journal -m bare  # exit 0
-added -> journal/2026/12/<TODAY>.md
+added -> journal/<Y>/<M>/<TODAY>.md
 
 $ kb journal 2026-01-15 -m unicode café ünïcode ✓  # exit 0
 added -> journal/2026/01/2026-01-15.md
@@ -192,7 +192,7 @@ title: "2026-02-03"
 
 - <HM>  feb note
 
-### journal/2026/12/<TODAY>.md
+### journal/<Y>/<M>/<TODAY>.md
 ---
 id: <NEWID>
 created: "<TIME>"

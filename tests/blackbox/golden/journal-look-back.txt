@@ -21,7 +21,7 @@ recent entries:
   <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
 
 $ kb journal --plain --json  # exit 0
-{"body": "\n# <TODAY>\n\n", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "<NEWID>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "<TODAY>", "type": "journal", "updated": "<TIME>"}, "id": "<NEWID>", "path": "journal/2026/12/<TODAY>.md"}
+{"body": "\n# <TODAY>\n\n", "frontmatter": {"created": "<TIME>", "extension": "journal", "id": "<NEWID>", "links": [], "source": "manual", "source_id": null, "tags": [], "title": "<TODAY>", "type": "journal", "updated": "<TIME>"}, "id": "<NEWID>", "path": "journal/<Y>/<M>/<TODAY>.md"}
 
 $ kb journal list --limit 3  # exit 0
 <TODAY>
@@ -68,7 +68,7 @@ recent entries:
   <TODAY-3y>  journal/<Y>/<M>/<TODAY-3y>.md
 
 $ kb journal -m today note  # exit 0
-added -> journal/2026/12/<TODAY>.md
+added -> journal/<Y>/<M>/<TODAY>.md
 
 $ kb journal --plain  # exit 0
 on this day:

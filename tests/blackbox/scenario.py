@@ -21,6 +21,9 @@ GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden")
 
 
 class Scenario(KbTestCase):
+    #: whether the test makes entries on the days `kb journal` looks back to
+    looks_back = False
+
     def setUp(self):
         super().setUp()
         self.log = []
@@ -124,6 +127,8 @@ class Scenario(KbTestCase):
         text = "\n".join(out)
         # Python 3.12 no longer quotes the choices in an argparse error
         text = re.sub(r"\(choose from [^)]*\)", lambda m: m.group(0).replace("'", ""), text)
+        # Python 3.15 suggests a choice
+        text = re.sub(r", maybe you meant '[^']*'\?", "", text)
         # why a connection failed is the operating system's wording (and Python's)
         text = re.sub(r"(?m)(failed to reach memos API at .*?update_time\+asc|failed to reach memos API at http\S+?)(: | <urlopen).*?(\"|$)",
                       r"\1: <REASON>\3", text)
@@ -147,10 +152,15 @@ class Scenario(KbTestCase):
         text = text.replace(" (install fzf and run from a terminal for a picker)", " (run from a terminal for a picker)")
         text = re.sub(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(\+00:00|Z)?", "<TIME>", text)
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        for label, day in self.look_back_days():
+        # only where a test made entries on those days: elsewhere a date of its own can be one of them
+        for label, day in self.look_back_days() if self.looks_back else []:
             text = text.replace(day, f"<TODAY{label}>")
-        text = re.sub(r"journal/\d{4}/\d{2}/(<TODAY)", r"journal/<Y>/<M>/\1", text)
         text = text.replace(today, "<TODAY>")
+        text = re.sub(r"journal/\d{4}/\d{2}/(<TODAY)", r"journal/<Y>/<M>/\1", text)
+        text = text.replace(f'"months": ["{today[:7]}"]', '"months": ["<THIS MONTH>"]')
+        # the month `kb journal rollup` takes when none is named
+        last_month = (datetime.now(timezone.utc).replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+        text = text.replace(f"no journal entries found for {last_month}", "no journal entries found for <LAST MONTH>")
         text = re.sub(r"<TODAY>-\d{4}(-\d+)?", "<NEWID>", text)
         text = re.sub(r"(?<![\d:])\d{2}:\d{2}(?![\d:])", "<HM>", text)
         text = re.sub(r"\b[0-9a-f]{40}\b", "<SHA>", text)

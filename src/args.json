@@ -23,6 +23,7 @@
     "rm",
     "recent",
     "edit",
+    "attach",
     "mv",
     "todo",
     "remind",
@@ -715,6 +716,51 @@
     "required": true,
     "name": "id",
     "nargs": null
+   }
+  ],
+  "sub": null
+ },
+ "attach": {
+  "options": [
+   {
+    "int": false,
+    "float": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--no-append"
+    ],
+    "value": "none",
+    "group": null
+   },
+   {
+    "int": false,
+    "float": false,
+    "choices": null,
+    "required": false,
+    "flags": [
+     "--json"
+    ],
+    "value": "none",
+    "group": null
+   }
+  ],
+  "positionals": [
+   {
+    "int": false,
+    "float": false,
+    "choices": null,
+    "required": true,
+    "name": "id",
+    "nargs": null
+   },
+   {
+    "int": false,
+    "float": false,
+    "choices": null,
+    "required": true,
+    "name": "file",
+    "nargs": "+"
    }
   ],
   "sub": null

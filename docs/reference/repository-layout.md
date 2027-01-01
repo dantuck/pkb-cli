@@ -27,6 +27,9 @@ pkb/
 
   inbox/
 
+  assets/
+    <entry id>/         # files attached with kb attach
+
   sources/
     memos/
     gitlab/
@@ -56,6 +59,8 @@ pkb/
   purpose. See [journal](journal.md).
 - `inbox/` — landing zone for anything not yet triaged. Nothing is permanent
   here — see [how-to: triage the inbox](../how-to/triage-the-inbox.md).
+- `assets/<entry id>/` — files [attached](../how-to/attach-files.md) to that entry,
+  committed with the rest.
 - `sources/<tool>/` — raw, machine-written mirrors of external systems. Never
   hand-edited — files are written read-only (mode 0444), and `kb tag`,
   `kb link`, and the web UI refuse to modify them, since the next sync would

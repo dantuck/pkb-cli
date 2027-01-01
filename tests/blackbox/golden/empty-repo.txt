@@ -111,7 +111,7 @@ error: no inbox item with id '1999-01-01-0000'
 
 $ kb journal rollup  # exit 1
 --stderr--
-error: no journal entries found for 2026-11
+error: no journal entries found for <LAST MONTH>
 
 $ kb journal rollup 2026-01  # exit 1
 --stderr--

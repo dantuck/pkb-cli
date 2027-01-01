@@ -694,6 +694,11 @@ def cmd_edit(args):
     return 0
 
 
+def cmd_attach(args):
+    """Only the binary attaches files (spec 0008); this parser is where its help comes from."""
+    return _fail("kb attach needs the kb binary -- run `kb update`", args.json)
+
+
 def cmd_mv(args):
     """Move an entry to a different Diataxis type and/or rename its title --
     the sanctioned way to recategorize or retitle a file created under the
@@ -1573,6 +1578,20 @@ def build_parser():
                    help="only save if the current body has this SHA-256 (it hasn't changed meanwhile)")
     p.add_argument("--json", action="store_true", help="machine-readable output: {id, title, body}")
     p.set_defaults(func=cmd_edit)
+
+    p = sub.add_parser(
+        "attach", help="attach files to an entry (kb binary only)",
+        description="Copy files into the data repo under assets/<id>/ and link them at the end of "
+                    "an entry. Images are shown inline. Each file may be at most attach.max_mb "
+                    "(10 MB), and is committed to git.",
+        epilog="examples:\n  kb attach today ~/Desktop/screenshot.png\n  kb attach 2026-08-20-0900 report.pdf",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument("id", help="entry id, a YYYY-MM-DD journal date, or 'today'")
+    p.add_argument("files", nargs="+", metavar="file", help="file to attach")
+    p.add_argument("--no-append", action="store_true", help="copy only, and print the Markdown to link each file")
+    p.add_argument("--json", action="store_true", help="machine-readable output: {id, files: [{path, markdown}]}")
+    p.set_defaults(func=cmd_attach)
 
     p = sub.add_parser(
         "mv", help="move an entry to a different Diataxis type and/or rename it",
