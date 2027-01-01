@@ -50,7 +50,7 @@ $ kb inbox nothing discard  # exit 1
 error: no inbox item with id 'nothing'
 
 $ kb inbox 2026-01-01-0001 redirect  # exit 0
-redirected -> journal/2026/12/<TODAY>.md
+redirected -> journal/<Y>/<M>/<TODAY>.md
 
 $ kb inbox 2026-01-01-0001 redirect nothing  # exit 2
 --stderr--
@@ -188,7 +188,7 @@ title: Deep
 ---
 text
 
-### journal/2026/12/<TODAY>.md
+### journal/<Y>/<M>/<TODAY>.md
 ---
 id: <NEWID>
 created: "<TIME>"

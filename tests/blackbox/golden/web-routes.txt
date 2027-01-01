@@ -71,7 +71,7 @@ POST /api/capture {"text": "  "}  # 400
 {"error": "empty"}
 
 POST /api/capture {"text": "a captured thought"}  # 201
-{"path": "journal/2026/12/<TODAY>.md", "time": "<HM>"}
+{"path": "journal/<Y>/<M>/<TODAY>.md", "time": "<HM>"}
 
 POST /api/capture {not json  # 400
 {"error": "empty"}
@@ -227,10 +227,10 @@ GET /api/admin/triage  # 200
 {"ok": true, "output": "triage: inbox is empty"}
 
 GET /api/admin/journal-months  # 200
-{"months": ["2026-12"]}
+{"months": ["<THIS MONTH>"]}
 
 POST /api/admin/rollup {}  # 200
-{"ok": false, "output": "error: no journal entries found for 2026-11"}
+{"ok": false, "output": "error: no journal entries found for <LAST MONTH>"}
 
 POST /api/admin/rollup {"month": "2026-01"}  # 200
 {"ok": false, "output": "error: no journal entries found for 2026-01"}
@@ -329,7 +329,7 @@ GET /api/entries/2026-01-01-0001  # 200
 {"body": "\nnew body", "frontmatter": {"created": "<TIME>", "extension": null, "id": "2026-01-01-0001", "links": ["2026-01-01-0002"], "source": "manual", "source_id": null, "tags": ["x"], "title": "New title", "type": "how-to", "updated": "<TIME>"}, "id": "2026-01-01-0001", "path": "how-to/e0.md", "readonly": null}
 
 GET /api/feed  # 200
-{"items": [{"created": "<TIME>", "id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md", "snippet": "", "tags": [], "title": "From the web", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md", "snippet": "text", "tags": ["a", "b"], "title": "From the web", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "<NEWID>", "path": "journal/2026/12/<TODAY>.md", "snippet": "- <HM>  a captured thought", "tags": [], "title": "<TODAY>", "type": "journal", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "tags": [], "title": "Entry 1", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "new body", "tags": ["x"], "title": "New title", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0003", "path": "how-to/2026-01-01-0003-a-thought.md", "snippet": "text", "tags": [], "title": "a thought", "type": "how-to", "updated": "<TIME>"}], "next": null}
+{"items": [{"created": "<TIME>", "id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md", "snippet": "", "tags": [], "title": "From the web", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "<NEWID>", "path": "how-to/<NEWID>-from-the-web.md", "snippet": "text", "tags": ["a", "b"], "title": "From the web", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "<NEWID>", "path": "journal/<Y>/<M>/<TODAY>.md", "snippet": "- <HM>  a captured thought", "tags": [], "title": "<TODAY>", "type": "journal", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0002", "path": "reference/e1.md", "snippet": "body", "tags": [], "title": "Entry 1", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0001", "path": "how-to/e0.md", "snippet": "new body", "tags": ["x"], "title": "New title", "type": "how-to", "updated": "<TIME>"}, {"created": "<TIME>", "id": "2026-01-01-0003", "path": "how-to/2026-01-01-0003-a-thought.md", "snippet": "text", "tags": [], "title": "a thought", "type": "how-to", "updated": "<TIME>"}], "next": null}
 
 === files ===
 
@@ -410,7 +410,7 @@ title: "From the web"
 # From the web
 
 
-### journal/2026/12/<TODAY>.md
+### journal/<Y>/<M>/<TODAY>.md
 ---
 id: <NEWID>
 created: "<TIME>"
