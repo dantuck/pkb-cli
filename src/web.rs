@@ -32,7 +32,7 @@ const APP: [(&str, &[u8]); 5] = [
     ),
 ];
 /// The folders of a data repo whose files may be fetched. Never .pkb.
-const CONTENT: [&str; 8] = [
+const CONTENT: [&str; 9] = [
     "tutorials",
     "how-to",
     "reference",
@@ -41,6 +41,16 @@ const CONTENT: [&str; 8] = [
     "journal",
     "inbox",
     "sources",
+    "assets",
+];
+/// For a file that came from elsewhere: opened by itself, an HTML or SVG one could otherwise run
+/// script as this page.
+pub const SANDBOX: &[(&str, &str)] = &[
+    (
+        "Content-Security-Policy",
+        "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+    ),
+    ("X-Content-Type-Options", "nosniff"),
 ];
 const MAX_HEAD: u64 = 64 * 1024;
 const MAX_BODY: u64 = 16 * 1024 * 1024;
@@ -211,7 +221,11 @@ fn static_file(root: &Path, path: &str) -> Reply {
     };
     let top = relative.split_once('/').map(|(top, _)| top);
     if top.is_some_and(|top| CONTENT.contains(&top)) {
-        return file_under(root, relative, &[]);
+        // attachments, but for PDFs: a browser will not show a sandboxed one
+        let outside = matches!(top, Some("assets" | "sources"));
+        let pdf = relative.to_ascii_lowercase().ends_with(".pdf");
+        let extra = if outside && !pdf { SANDBOX } else { &[] };
+        return file_under(root, relative, extra);
     }
     match APP.iter().find(|(name, _)| *name == relative) {
         Some((name, bytes)) => Reply::File {

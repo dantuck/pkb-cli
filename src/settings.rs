@@ -72,6 +72,7 @@ fn merge(base: &mut Value, over: Value) {
 
 fn defaults() -> Value {
     json!({"inbox_triage_days": 14, "fts_default_scope": "core", "auto_push": false,
+        "attach": {"max_mb": 10},
         "semantic": {"enabled": true, "model": "minishlab/potion-base-8M"},
         "sync": {
             "memos": {"base_url_env": "PKB_MEMOS_URL", "token_env": "PKB_MEMOS_TOKEN", "inbox_min_length": 280},

@@ -2,6 +2,7 @@
 mod admin;
 mod agentfiles;
 mod argcheck;
+mod attach;
 mod config;
 mod editor;
 mod folders;
@@ -56,13 +57,14 @@ use serde_json::{json, Value};
 use crate::new::{NewEntry, CORE_TYPES, OWN_TYPES};
 
 /// The options that take no value.
-pub const SWITCHES: [&str; 17] = [
+pub const SWITCHES: [&str; 18] = [
     "--add",
     "--all",
     "--ask",
     "--check",
     "--force",
     "--full",
+    "--no-append",
     "--guard",
     "--hook",
     "--keyword",
@@ -236,6 +238,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
         "edit" => &["--body", "--expect-sha256"],
         "mv" => &["--type", "--title"],
         "rm" => &["--force"],
+        "attach" => &["--no-append"],
         "journal" => &["-m", "--tag", "--before", "--limit", "--plain"],
         "inbox" => &["--plain"],
         "index" => &["--full"],
@@ -357,6 +360,7 @@ fn run(command: &str, rest: &[&str]) -> Option<ExitCode> {
             cmd_mv
         }
         ("rm", [_]) => cmd_rm,
+        ("attach", [_, _, ..]) => cmd_attach,
         ("tag", [] | [_] | [_, "add" | "rm", ..]) => cmd_tag,
         ("link", [] | [_] | [_, "add" | "rm", ..]) => cmd_link,
         ("links", [_]) => cmd_links,
@@ -659,6 +663,25 @@ fn cmd_rm(root: &Path, args: &Args) -> Result<(), String> {
             format!("deleted {path}{note}")
         },
     );
+    Ok(())
+}
+
+fn cmd_attach(root: &Path, args: &Args) -> Result<(), String> {
+    let (id, files) = args.words.split_first().expect("an id and a file");
+    let target = match *id {
+        "today" => attach::Target::Day(chrono::Local::now().date_naive()),
+        id => journal::parse_date(id).map_or(attach::Target::Id(id), attach::Target::Day),
+    };
+    let append = !args.switches.contains(&"--no-append");
+    let (id, attached) = attach::attach(root, target, files, append)?;
+    let files: Vec<Value> = attached
+        .iter()
+        .map(|file| json!({"path": file.path, "markdown": file.markdown}))
+        .collect();
+    emit(args, json!({"id": id, "files": files}), || {
+        let links: Vec<&str> = attached.iter().map(|a| a.markdown.as_str()).collect();
+        links.join("\n")
+    });
     Ok(())
 }
 

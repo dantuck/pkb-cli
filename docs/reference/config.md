@@ -11,6 +11,7 @@ rest.
 | `inbox_triage_days` | `14` | Age in days after which `kb triage` flags an inbox item as overdue. |
 | `fts_default_scope` | `core` | Which content `kb search` covers by default (`--all` widens it). |
 | `auto_push` | `false` | Push after every auto-commit. See [how-to: use a data repo](../how-to/use-a-data-repo.md). |
+| `attach.max_mb` | `10` | Largest file `kb attach` accepts. See [how-to: attach files](../how-to/attach-files.md). |
 | `semantic.enabled` | `true` | Use meaning-based search. `false` also stops `kb index` and `kb setup` fetching the model. See [how-to: search by meaning](../how-to/search-by-meaning.md). |
 | `semantic.model` | `minishlab/potion-base-8M` | Embedding model: a Hugging Face id or a local directory. `$PKB_SEMANTIC_MODEL` overrides it per machine. |
 | `sync.memos.base_url_env` / `token_env` | `PKB_MEMOS_URL` / `PKB_MEMOS_TOKEN` | Names of the env vars holding the usememos URL and token. |

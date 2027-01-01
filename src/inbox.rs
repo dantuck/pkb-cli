@@ -5,7 +5,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::{json, Map, Value};
 
 use crate::new::{folder, slugify, CORE_TYPES};
-use crate::{index, journal, modify, repo};
+use crate::{attach, index, journal, modify, repo};
 
 pub struct Item {
     pub name: String,
@@ -194,6 +194,9 @@ pub fn redirect(root: &Path, item: Found) -> Done {
 
 pub fn discard(root: &Path, item: Found) -> Done {
     remove(&item.path)?;
+    if let Some(id) = item.fields.get("id").and_then(Value::as_str) {
+        attach::remove_unlinked(root, id)?;
+    }
     index::saved(root, &format!("inbox discard: {}", item.name));
     let value = json!({"action": "discard", "name": item.name});
     Ok((value, format!("discarded {}", item.name)))

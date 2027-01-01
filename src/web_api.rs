@@ -302,16 +302,8 @@ fn folder_page(name: &str, path: &str) -> Reply {
 
 /// An image or video a page refers to, from inside its folder.
 fn folder_file(name: &str, path: &str) -> Reply {
-    // an SVG opened by itself could run script as this page: sandbox whatever is served
-    const SANDBOX: &[(&str, &str)] = &[
-        (
-            "Content-Security-Policy",
-            "sandbox; default-src 'none'; style-src 'unsafe-inline'",
-        ),
-        ("X-Content-Type-Options", "nosniff"),
-    ];
     match folders::media(name, path) {
-        Some((base, file)) => web::file_under(&base, &file.to_string_lossy(), SANDBOX),
+        Some((base, file)) => web::file_under(&base, &file.to_string_lossy(), web::SANDBOX),
         None => error(404, "not found"),
     }
 }

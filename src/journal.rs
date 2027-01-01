@@ -52,7 +52,7 @@ pub fn ensure(root: &Path, day: NaiveDate) -> Result<PathBuf, String> {
 }
 
 /// The body with `text` added: a bullet for one line, a headed block for several.
-fn appended(body: &str, time: &str, text: &str) -> String {
+pub fn appended(body: &str, time: &str, text: &str) -> String {
     let block = if text.contains('\n') {
         format!("## {time}\n\n{text}\n")
     } else {

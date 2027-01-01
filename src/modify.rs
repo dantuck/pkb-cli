@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::new::{folder, slugify, CORE_TYPES, OWN_TYPES};
-use crate::{frontmatter, index, repo};
+use crate::{attach, frontmatter, index, repo};
 
 /// An entry's list field; like Python, a bare string reads one character at a time.
 pub fn list(fields: &Map<String, Value>, key: &str) -> Vec<String> {
@@ -58,7 +58,7 @@ fn missing(id: &str) -> String {
 }
 
 /// Synced mirrors are left read-only on disk; changing one would be undone by the next sync.
-fn refuse_mirror(path: &Path, body: &str) -> Result<(), String> {
+pub fn refuse_mirror(path: &Path, body: &str) -> Result<(), String> {
     if !path
         .metadata()
         .is_ok_and(|meta| meta.permissions().readonly())
@@ -226,6 +226,7 @@ pub fn delete(root: &Path, id: &str, force: bool) -> Result<(String, usize), Str
     let path = root.join(&target);
     let _lock = lock(&path)?;
     std::fs::remove_file(&path).map_err(|error| error.to_string())?;
+    attach::remove_unlinked(root, id)?;
     index::saved(root, &format!("rm: {id}"));
     Ok((target, linking.len()))
 }
@@ -288,7 +289,7 @@ pub fn move_entry(
     Ok(new_path)
 }
 
-fn lock(path: &Path) -> Result<std::fs::File, String> {
+pub fn lock(path: &Path) -> Result<std::fs::File, String> {
     let mut lock_path = path.as_os_str().to_owned();
     lock_path.push(".lock");
     repo::lock(Path::new(&lock_path)).map_err(|error| error.to_string())

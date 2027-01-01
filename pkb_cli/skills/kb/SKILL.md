@@ -43,6 +43,9 @@ the data repo.
   the path -- edit that path to fill in the body, or pass `--body "..."` to
   set it in the same call. `--tags a,b` and `--links <id>,<id>` set those at
   creation time too (link targets must already exist).
+- **Attach an image or file**: `kb attach <id|today|date> <file>...` copies it into
+  the data repo and links it at the end of the entry. It is committed to git, so
+  only attach what the user asked for.
 - **Tag or link an existing entry**: `kb tag <id> add <tag>...` /
   `kb tag <id> rm <tag>...` (bare `kb tag <id>` lists current tags).
   `kb link <id> add <target-id>...` / `kb link <id> rm <target-id>...` (bare
@@ -240,6 +243,9 @@ kb link <id> [add|rm <id>...] [--json]   view/add/remove links, same reasoning
 kb rm <id> [--force] [--json]     delete an entry (--force also cleans up backlinks)
 kb recent [--limit N] [--json]   your own notes changed most recently, newest first
 kb edit <id> --body TEXT [--expect-sha256 HEX] [--json]   replace an entry's whole body
+kb attach <id> <file>... [--no-append] [--json]
+                                  copy files into assets/<id>/ and link them in the entry (<id> may be
+                                  today or a date, for the journal)
 kb mv <id> [--type T] [--title "<title>"] [--json]   recategorize and/or rename a core entry or kept note
 kb todo [--all] [--plain] [--json]   open bd TODOs, by priority then soonest due
 kb todo -a ["<title>"] [-p 0-4] [-t TYPE] [-d TEXT] [-l labels] [--due WHEN] [--json]
