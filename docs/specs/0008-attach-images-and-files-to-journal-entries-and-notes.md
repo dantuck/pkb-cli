@@ -53,8 +53,8 @@ Jotlet:
 - R6: Attached images, including synced memo images, show in the entry.
   - Accept: only files inside the data repo's two attachment folders are read. Remote images stay
     blocked.
-- R7: Clicking an attached image or PDF opens it in the default app; any other file is shown in
-  Finder and never run.
+- R7: Clicking an attached image or PDF opens it in the default app; any other file, SVG included
+  (it could run script in a browser), is shown in Finder and never run.
 - R8: With a `kb` that is too old, Jotlet says to run `kb update`, and nothing typed is lost.
 
 ## Design
