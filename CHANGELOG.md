@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.32.0](https://github.com/dantuck/pkb-cli/compare/v0.31.4...v0.32.0) (2027-01-01)
+
+
+### Features
+
+* attach images and files to entries ([#118](https://github.com/dantuck/pkb-cli/issues/118)) ([be49688](https://github.com/dantuck/pkb-cli/commit/be49688aec0706bb63df7a5d94cc4c161118f75d))
+* let install.sh set up kb without installing other tools ([#116](https://github.com/dantuck/pkb-cli/issues/116)) ([2c6c7b1](https://github.com/dantuck/pkb-cli/commit/2c6c7b131e89c87fc427607ac5bfe0cdb7ca265b))
+
 ## [0.31.4](https://github.com/dantuck/pkb-cli/compare/v0.31.3...v0.31.4) (2026-12-17)
 
 
