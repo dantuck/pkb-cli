@@ -1,9 +1,9 @@
 ---
 id: 0008
 title: "Attach images and files to journal entries and notes"
-status: implementing
+status: done
 created: "2027-01-01T14:29:55.864284-07:00"
-updated: "2027-01-01T14:51:17.446007-07:00"
+updated: "2027-01-01T19:54:17.875917-07:00"
 tags: [pkb-cli, jotlet]
 ---
 
@@ -53,8 +53,8 @@ Jotlet:
 - R6: Attached images, including synced memo images, show in the entry.
   - Accept: only files inside the data repo's two attachment folders are read. Remote images stay
     blocked.
-- R7: Clicking an attached image or PDF opens it in the default app; any other file is shown in
-  Finder and never run.
+- R7: Clicking an attached image or PDF opens it in the default app; any other file, SVG included
+  (it could run script in a browser), is shown in Finder and never run.
 - R8: With a `kb` that is too old, Jotlet says to run `kb update`, and nothing typed is lost.
 
 ## Design
@@ -82,9 +82,9 @@ pkb-cli:
 
 jotlet, after that release:
 
-- [ ] T4: Show attached images and open attached files (R6, R7) [bd:kb-5w3p]
-- [ ] T5: Attach by paste and file picker, with docs, help and demo backend (R5, R8) [bd:kb-6a2o]
-- [ ] T6: Attach by drag and drop (R5) [bd:kb-570k]
+- [x] T4: Show attached images and open attached files (R6, R7) [bd:kb-5w3p]
+- [x] T5: Attach by paste and file picker, with docs, help and demo backend (R5, R8) [bd:kb-6a2o]
+- [x] T6: Attach by drag and drop (R5) [bd:kb-570k]
 
 ## Open questions
 
