@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/dantuck/pkb-cli/compare/v0.32.0...v0.32.1) (2027-01-02)
+
+
+### Documentation
+
+* record spec 0008 progress and how SVG attachments open ([#119](https://github.com/dantuck/pkb-cli/issues/119)) ([11d16da](https://github.com/dantuck/pkb-cli/commit/11d16da5d826dc36b1952f0e556e5049492665d0))
+
 ## [0.32.0](https://github.com/dantuck/pkb-cli/compare/v0.31.4...v0.32.0) (2027-01-01)
 
 
